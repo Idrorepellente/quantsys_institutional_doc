@@ -4,7 +4,7 @@
 \section{L'editor di codice: riquadri, menu, Optimize}\label{sez:studio-editor-codice}
 
 L'editor delle strategie --- in Studio dentro l'iframe (\vediSez{studio-banco})
-e da solo in \percorsoHTTP{/editor} --- è CodeMirror~5 con tre strati sopra:
+e da solo in \percorsoHTTP{/editor} --- è CodeMirror~5 con quattro strati sopra:
 
 \begin{center}
 \begin{tabular}{@{}L{44mm}L{94mm}@{}}
@@ -18,13 +18,34 @@ e da solo in \percorsoHTTP{/editor} --- è CodeMirror~5 con tre strati sopra:
 \file{static/js/editor\_codice.js} & I riquadri, il menu del tasto destro,
   il pulsante \pulsante{Optimize} e il suo pannello. \\
 \rigaTenue
+\file{static/js/editor\_allineamento.js} & Le misure di CodeMirror
+  allineate a ciò che si vede: la colonna dei numeri di riga accanto al
+  codice, non sopra (sotto). \\
 \file{dashboard/ottimizza.py} & Optimize: la copia degli indicatori, la
   prova contro l'originale, la riscrittura delle letture. \\
+\rigaTenue
 \file{core/indicator\_lib.py} & Ciò che il codice di un indicatore vede, per
   l'interprete e per le copie. \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\paragraph{La colonna dei numeri di riga.} CodeMirror ricorda lo scorrimento
+orizzontale (\cod{doc.scrollLeft}) e vi allinea la colonna dei numeri, che
+resta ferma mentre il codice scorre. Se lo scorrimento vero e quello ricordato
+si separano --- per esempio quando cambia mentre l'iframe di Studio è
+nascosto, perché CodeMirror ignora gli eventi di scroll di un editor senza
+altezza --- la colonna resta allineata a uno scorrimento che non c'è: si
+sposta a destra, lascia una striscia vuota al suo posto e copre l'inizio delle
+righe; né tornare visibile né cambiare dimensione la rimettono a posto.
+\file{editor\_allineamento.js} rifà le misure (\cod{cm.refresh()}) quando
+l'editor cambia dimensione, quando arriva un carattere, quando si apre un
+file e, in Studio, quando l'iframe torna visibile: un iframe già mostrato
+tiene la sua dimensione anche nascosto, quindi dentro non arriva un
+\cod{resize}, e lo dice la pagina che lo ospita
+(\file{studio/editor\_strategie.js}: un \cod{ResizeObserver} sull'iframe, il
+comando \cod{rinfresca}). A ogni aggiornamento o movimento del cursore
+riporta lo scorrimento ricordato a quello vero.
 
 \subsection{I riquadri}
 
@@ -140,5 +161,7 @@ stream del live, le API dell'editor e il marketplace che accetta le copie.
 Node. \file{tests/e2e\_editor\_codice.js} nel browser: i riquadri anche
 scritti a mano, il menu e i suoi sottomenu, il codice di decisione
 sottolineato, Optimize con il pannello e l'annullamento, il pulsante nella
-testa di Studio; una strategia con bypass non ha Optimize né le voci dei
+testa di Studio, la colonna dei numeri riallineata tornando alla vista Code
+e cambiando dimensione (senza \file{editor\_allineamento.js} le due prove
+falliscono); una strategia con bypass non ha Optimize né le voci dei
 segnali, che tornano quando il bypass si toglie.

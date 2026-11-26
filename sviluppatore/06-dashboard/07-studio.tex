@@ -143,6 +143,18 @@ sotto i \num{620}. \enquote{Run backtest} apre \percorsoHTTP{/run?focus=<nome>}:
 \simbolo{evidenziaRichiesta} in \file{runner.js} porta la scheda a vista e la
 accende per un momento.
 
+\paragraph{Il caricamento.} I mattoni arrivano con
+\percorsoHTTP{/genetic/api/config}, poi l'elenco delle strategie evolute:
+fino ad allora la colonna di destra era vuota e la pagina sembrava ferma.
+\cod{\#gnLibAttesa} (\cod{role="status"}) sta dove poi compaiono l'albero
+della pagina vuota o la tabella, con lo stesso albero: i nodi si accendono
+dalla radice alle foglie (\cod{gx-attesa-nodo}) e la riga dice che cosa sta
+arrivando, \enquote{Loading the building blocks\ldots} e poi
+\enquote{Loading the evolved strategies\ldots}. È nel template, quindi c'è
+dal primo disegno; \simbolo{fineAttesa} lo toglie quando
+\simbolo{disegnaElenco} disegna l'elenco o se uno dei due caricamenti non
+riesce. Con le animazioni ridotte l'albero sta fermo.
+
 \subsection{I colori delle candele nella View}
 
 \percorsoHTTP{/api/visual/prefs}: \cod{GET} i colori salvati, \cod{POST
