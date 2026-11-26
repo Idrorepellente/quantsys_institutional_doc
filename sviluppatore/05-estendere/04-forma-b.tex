@@ -31,7 +31,7 @@ Entrambe le famiglie accettano sia un modulo singolo
 (\file{weights/<chiave>/weight\_mode.py}, da preferire per i nuovi). La
 scoperta ha un ripiego che vale la pena conoscere:
 
-\begin{codiceInterno}{python}{Il ripiego sulle cartelle senza \_\_init\_\_.py}{weights/\_\_init\_\_.py:38}
+\begin{codiceInterno}{python}{Il ripiego sulle cartelle senza \_\_init\_\_.py}{weights/\_\_init\_\_.py:46}
 def _nomi_disponibili():
     """I nomi da provare: moduli, package e CARTELLE SENZA __init__.py.
 
@@ -50,7 +50,7 @@ si adatta a come il marketplace impacchetta.
 
 \subsection{Il registro si costruisce all'import}
 
-\begin{codiceInterno}{python}{La costruzione del registro}{weights/\_\_init\_\_.py:124}
+\begin{codiceInterno}{python}{La costruzione del registro}{weights/\_\_init\_\_.py:132}
 for _nome in _nomi_disponibili():
     if not _ammesso(_nome):
         continue

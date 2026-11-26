@@ -650,6 +650,14 @@ timeframe the instrument should have but does not --- the minute of an
 instrument with a footprint but no one-minute candles yet --- is greyed out,
 and hovering on it says why and what to do.
 
+\paragraph{While it loads.} Three dots in the middle of the chart mean the
+data is on its way, not that the page has stopped. They are there as soon as
+the View opens, until the first candles are drawn. When you change
+instrument or timeframe they appear only if the new candles take more than
+an instant, and the chart you were looking at fades a little underneath until
+they arrive. If you have asked your system to reduce motion, the dots stay
+still.
+
 \figuraSchermata{1.0}{figure/schermate/visual-editor.png}
   {The indicator editor at the bottom of the page, with a preview on the
    chart: the bands on the price and the ATR in a pane of its own, just above
@@ -709,9 +717,10 @@ the results: the drawings are only something to look at.
     \voce{Strategy plots} group of the panel (the gear) turn off the
     drawings, or only the lines, rectangles and labels.
   \item \textbf{The replay.} During the replay (\vediSez{view-replay}) you
-    see only what existed at the bar of the cursor: a stop the strategy
+    see only what existed at the last complete bar: a stop the strategy
     removed at the exit is there while the position is open, and goes with
-    it.
+    it. On a bar still forming the drawings wait for its close, as the
+    strategy does.
   \item \textbf{Other timeframes.} The chart opens on the strategy's
     timeframe. On another one the drawings follow: a daily value sits on the
     last candle of its day, a daily background colours all the candles of
@@ -759,22 +768,65 @@ instead.
 
 \voce{Replay} plays the chart back one bar at a time, as if what follows had
 not happened yet. Click \voce{Replay}, then the bar to start from: the chart
-stops there. The bar at the bottom of the page moves it one bar forward or
-back (the arrow keys do the same), or forward on its own at the speed you
-choose (the space bar starts and stops it).
+stops at its close. The bar at the bottom of the page moves it one bar forward
+or back (the arrow keys do the same), or forward on its own at the speed you
+choose (the space bar starts and stops it). Its first button goes back to
+where you started; a click on a candle already shown moves there and makes it
+the new start.
 
-\pulsantesec{LONG}, \pulsantesec{SHORT} and \pulsantesec{CLOSE} trade at the
-close of the bar under the cursor: the price you see is the price you get.
-\pulsantesec{SHORT} while you are long turns the position around. The button
-with the list opens the panel of the trades: the result, the win rate, the
-drawdown, and every trade with its dates and prices.
+\paragraph{One moment, every chart.} The replay stops at a moment in time, not
+at a bar. Change the timeframe, the asset or the strategy and it stays at the
+same moment: the new chart shows what had happened by then, and nothing after.
+Stopped at 10:37 on the 1-minute chart, the hourly chart ends with the 10:00
+candle \emph{still forming}: the open, high and low of its first 37 minutes,
+and the price of 10:37 as its close --- the candle a live chart would show at
+10:37. The whole hour would show 23 minutes that have not happened yet. The
+line at the bottom says it: \texttt{10:00 forming, up to 10:37 (from 1-minute
+bars)}.
+
+\begin{itemize}
+  \item \textbf{Forward} completes the forming candle, then goes on one candle
+    at a time; \textbf{back} goes to the candle before it.
+  \item \textbf{The forming candle} is built from the asset's finer candles,
+    the 1-minute ones if there are any. Without finer candles before that
+    moment it stays hidden, and the line at the bottom says why.
+  \item \textbf{Indicators}, your Python indicators and the assets you compare
+    show their value at that moment too, on the forming candle. An indicator
+    that reads the order flow or the liquidity heatmap has none there, since
+    those readings cover whole bars: the line at the bottom names it.
+  \item \textbf{The strategy's drawings} stop at the last complete candle: the
+    strategy decides at the close.
+\end{itemize}
+
+\figuraSchermata{1.0}{figure/schermate/view-replay-forming.png}
+  {A replay stopped at 10:37, seen on the hourly chart. The last candle is the
+   10:00 one, still forming: built from the 1-minute candles up to 10:37, like
+   the value of the 20-period average on it.}
+  {view-replay-forming}
+
+\paragraph{Trading.} \pulsantesec{LONG}, \pulsantesec{SHORT} and
+\pulsantesec{CLOSE} trade the asset on the chart at the price you see: the
+close of the last candle, the forming one included. \pulsantesec{SHORT} while
+you are long turns the position around. Each asset has its own position, which
+stays open when you move to another chart, with its entry line on every
+timeframe of that asset. A position is measured on the chart you opened it on:
+opened on the 1-minute chart, its result follows the 1-minute prices even
+while you look at the hourly one. The candles of two timeframes can come from
+different sources --- daily prices adjusted for dividends, intraday ones not
+--- and mixing them would give a wrong result.
+
+\noindent
+The button with the list opens the panel of the trades: the result, the win
+rate, the drawdown, and every trade with its dates, times and prices, and its
+asset when you traded more than one.
 
 \begin{itemize}
   \item \textbf{Trades move forward in time.} You can step back to look again
     at what happened, but not trade before your last move: the line at the
     bottom of the chart says how far forward to go.
-  \item \textbf{\pulsantesec{Clear trades}} starts over from the bar you are
-    on: what you saw before it no longer counts.
+  \item \textbf{\pulsantesec{Clear trades}} starts over from the moment you
+    are at: open positions are dropped, and what you saw before no longer
+    counts.
   \item \textbf{\voce{Test trades}} keeps your last trades hidden from the
     agent (next section). With six trades or more the panel proposes to keep
     about a quarter of them, at least two; \voce{None} shows them all, and
@@ -793,7 +845,9 @@ drawdown, and every trade with its dates and prices.
 \pulsantesec{Code it with the agent} saves your trades and opens the
 \voce{Agent} page with a message ready to send: the bars you saw, your trades
 with their dates and prices, how many you kept hidden, and a line for the
-rules you followed. That line is already selected: type over it. The more
+rules you followed. Each asset you traded is a replay of its own, on the
+finest timeframe you traded it on: a trade opened while looking at the hourly
+chart and closed on the 1-minute one is measured on the 1-minute bars. That line is already selected: type over it. The more
 precise the rules, the better the strategy --- \enquote{long when the 10-day
 average is above the 30-day one} is a rule, \enquote{when it looks strong} is
 not.

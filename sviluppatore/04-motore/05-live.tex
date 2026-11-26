@@ -692,7 +692,9 @@ in \file{data/.dati\_live.json} (fuori da \file{data/live}, che si cancella).
 Spento, l'ambito scrive in una cartella temporanea
 (\file{<tmp>/lyra-live/<pid>-<hash>}) tolta alla chiusura dell'app, e quelle
 rimaste da una chiusura improvvisa all'avvio dopo; ciò che \file{data/live}
-aveva resta leggibile. Vale dal prossimo avvio di un runner.
+aveva resta leggibile. Vale dal prossimo avvio di un runner. Spegnerlo spegne
+anche i dati di debug del live, che senza non si accendono
+(\vediSez{live-debug}).
 
 \paragraph{La pulizia della cartella temporanea} (\file{data/vivo\_pulizia.py}).
 L'app può restare aperta per mesi con i runner accesi: senza pulizia la

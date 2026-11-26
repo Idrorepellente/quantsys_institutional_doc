@@ -140,26 +140,177 @@ clic sul bordo di un riquadro sotto uno di loro arrivava al grafico. Il palco ha
 le due linguette per una serie di pulsanti e darebbe loro il raggio piccolo
 dei gruppi.
 
-\paragraph{Il replay.} Le operazioni fatte a mano nel replay vanno
-all'agente, che le usa per misurare una strategia: le barre viste, il verso
-del tempo e la verifica stanno in \vediSez{fedelta}.
+\paragraph{Il replay.} Segue un istante, non le barre del grafico
+(\vediSez{view-replay-istante}). Le operazioni fatte a mano vanno all'agente, che le
+usa per misurare una strategia: le barre viste, il verso del tempo e la
+verifica stanno in \vediSez{fedelta}.
 
 \subsection{Il codice della pagina, un file per responsabilità}
 
 Il grafico era un file solo, \file{static/js/visual.js}, quattromila righe
-in un'unica IIFE. Ora sono diciotto file in \file{static/js/visual/}, che
+in un'unica IIFE. Ora sono ventitré file in \file{static/js/visual/}, che
 \file{templates/visual.html} carica in ordine: \file{stato.js} (lo stato e
-la creazione del grafico), \file{riquadri.js}, \file{legenda.js},
+la creazione del grafico), \file{attesa.js} (i pallini del caricamento),
+\file{riquadri.js}, \file{legenda.js},
 \file{strumenti.js} (la barra in alto e i timeframe), \file{caricamento.js},
 \file{bande\_vp.js}, \file{disegno.js}, \file{righello.js},
 \file{volume\_profile.js}, \file{liquidita.js} (la heatmap),
-\file{controlli.js}, \file{replay.js}, \file{replay\_operazioni.js},
-\file{editor\_indicatori.js}, \file{confronto.js}, \file{colori.js},
-\file{footprint.js} e \file{avvio.js}. Il codice è quello di prima, nello
+\file{controlli.js}, i sei del replay (\file{replay\_tempo.js},
+\file{replay.js}, \file{replay\_in\_corso.js}, \file{replay\_posizioni.js},
+\file{replay\_operazioni.js}, \file{replay\_agente.js},
+\vediSez{view-replay-istante}), \file{editor\_indicatori.js}, \file{confronto.js},
+\file{colori.js}, \file{footprint.js} e \file{avvio.js}. Il codice è quello di prima, nello
 stesso ordine; ciò che i file condividono passa da \simbolo{window.LyraView}
 (qui \cod{LV}): ogni file esporta lì le sue funzioni, e le poche variabili
 riassegnate vivono solo nel file che le riassegna. \cod{window.\_\_lyraView}
 resta l'accesso delle prove.
+
+\subsection{Il replay a un istante}\label{sez:view-replay-istante}
+
+Il bar replay non conta le barre del grafico: segue un istante $T$
+(\cod{state.replay.t}, secondi unix), la fine dell'ultima barra rivelata.
+Cambiando timeframe, asset o strategia \simbolo{loadChart} non esce più dal
+replay: chiede le candele con \cod{?t=} e il grafico si taglia a $T$
+(\simbolo{replayDopoCaricamento}). A $T$ una barra $[\text{inizio},
+\text{fine})$ è completa se $\text{fine} \le T$; quella che contiene $T$ è
+\emph{in formazione}. Passando dal minuto all'ora alle 10:37, l'ora delle
+10:00 intera conterrebbe 23 minuti che non sono ancora successi.
+
+% longtable: la tabella si spezza fra due pagine invece di lasciarne mezza vuota
+\begin{center}
+\begin{longtable}{@{}L{46mm}L{92mm}@{}}
+\toprule
+\textbf{Dove} & \textbf{Che cosa} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Dove} & \textbf{Che cosa} \\
+\midrule\endhead
+\rigaTenue
+\file{visual/replay\_tempo.js} & L'aritmetica, senza stato: la fine delle
+  barre (\simbolo{fineBarra}: mese e anno dal primo giorno, settimana dalla
+  domenica, gli altri con la loro durata), quante sono finite a $T$
+  (\simbolo{finite}), la barra in formazione, il passo avanti (la fine della
+  prima barra che finisce dopo $T$: da una barra in formazione la completa) e
+  indietro (la fine dell'ultima finita prima di $T$). \\
+\file{visual/replay.js} & Il grafico a $T$: candele e serie tagliate
+  (\simbolo{replayVisibile}, il valore in formazione in fondo), i passi
+  (avanti fra barre intere con \cod{update}, il resto ridisegnando), il salto
+  (\simbolo{replayVaiA}: un clic sul grafico, \enquote{inizio}), le barre
+  viste per asset, la riga di stato, il play. \\
+\rigaTenue
+\file{visual/replay\_in\_corso.js} & La barra in formazione: la candela
+  arriva con le candele; i valori di indicatori, indicatori Python
+  (\cod{state.customCode}) e confronti con una richiesta sola, ripetuta
+  quando una sovrapposizione arriva sul grafico
+  (\simbolo{serieArrivata}, in \simbolo{storeFull}). Valgono per strategia,
+  asset, timeframe e istante. \\
+\file{visual/replay\_posizioni.js} & Una posizione per asset (sotto). \\
+\rigaTenue
+\file{visual/replay\_operazioni.js} & Il pannello delle operazioni e le
+  metriche, l'entrata, l'uscita, la scelta del punto di partenza. \\
+\file{visual/replay\_agente.js} & Il replay all'agente, un segmento per
+  asset (\vediSez{fedelta}). \\
+\rigaTenue
+\file{dashboard/replay\_barre.py} & \simbolo{fine\_barre},
+  \simbolo{barra\_in\_corso}, \simbolo{serie\_al}. \\
+\file{dashboard/replay\_valori.py} & I valori in formazione delle
+  sovrapposizioni. \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\paragraph{La candela in formazione} (\simbolo{barra\_in\_corso}). Si
+costruisce con le sole barre \emph{finite entro $T$} del file più fine
+dell'asset che copre la barra, il minuto se c'è. Un file si salta se comincia
+dentro la barra (ne darebbe un pezzo), se una sua barra ne scavalca il bordo
+(ore alle :30 sotto un giorno su 24 ore: mescolerebbe la barra con la
+precedente) o se costerebbe più di 200.000 righe (l'anno dal minuto). Senza
+un file che la copra la barra non si mostra, e la riga di stato lo dice.
+Due file dello stesso asset possono avere livelli diversi --- il giornaliero
+rettificato per i dividendi, l'intraday grezzo, due fornitori ---: dal file
+fine si prende la forma, l'apertura viene dalla serie della View, che a $T$ è
+nota, e $\text{scala} = \text{apertura della serie} / \text{apertura del
+file fine}$; con file dello stesso fornitore, o con una serie aggregata da
+quel file, è 1. Il volume si porta nelle unità della serie con il rapporto
+della barra completa prima. La serie della View resta in memoria
+(\simbolo{serie\_vista}: otto, finché i file del simbolo non cambiano); il file
+fine si legge solo nel tratto che serve, con i filtri di pyarrow.
+
+\paragraph{Sulla barra in formazione.} Le rotte che servono hanno \cod{t}:
+\cod{/chart?t=} restituisce anche \cod{in\_corso}, \cod{/zones?t=} calcola il
+volume profile su \simbolo{serie\_al} (un intervallo fisso finisce a $T$),
+\cod{/footprint?fino=} somma solo le righe di base finite entro $T$
+(\simbolo{per\_la\_vista}), \cod{POST /api/visual/<s>/in\_corso/<simbolo>}
+dà candela, valori e confronti. Indicatori integrati e indicatori Python si
+calcolano su \simbolo{serie\_al}: uno causale dà sulle barre complete gli
+stessi valori di sempre, e sulla barra in formazione quello con il prezzo
+fino a $T$, come un grafico dal vivo. Un indicatore Python che legge l'order
+flow o la heatmap non ha valore lì (quelle letture prenderebbero la barra
+intera): il server lo dice in \cod{note}, e la riga di stato del replay lo
+nomina finché è sul grafico (\simbolo{senzaValore}). I disegni della strategia, l'MMS e la heatmap
+della liquidità si fermano all'ultima barra completa; i marker della
+strategia restano spenti.
+
+\paragraph{Le posizioni.} \pulsantesec{LONG}, \pulsantesec{SHORT} e
+\pulsantesec{CLOSE} agiscono sull'asset del grafico, al prezzo che si vede:
+la chiusura dell'ultima candela, quella in formazione se c'è. Ogni asset ha la
+sua posizione (\cod{state.replay.posizioni}), che resta aperta cambiando
+grafico. Una posizione si valuta sempre sulla serie su cui è stata aperta
+(asset e timeframe, le cui candele tiene con sé): un'entrata letta sul
+giornaliero rettificato e un'uscita sull'intraday grezzo darebbero un
+risultato falso. Se a $T$ quella serie ha una barra in formazione, il prezzo è
+la chiusura che ne costruisce il server (\simbolo{candela}, una richiesta per
+serie e istante); senza dati più fini, l'ultima barra finita. La linea
+dell'entrata, su un altro timeframe dello stesso asset, si porta al suo
+livello nello stesso istante. Le operazioni vanno solo avanti nel tempo
+(\cod{state.replay.ultimaMossa}). Nel pannello, con più asset, ogni riga dice
+l'asset; i prezzi hanno i decimali del loro asset; la durata media è in barre
+se tutte le operazioni stanno su un timeframe, altrimenti in tempo.
+
+\paragraph{Le prove.} \file{tests/prova\_replay\_barre.py}: la fine delle
+barre; la candela in formazione con livelli e volumi diversi e i casi senza;
+\emph{niente dal futuro}: cambiando tutti i dati dopo $T$ --- anche massimo,
+minimo e chiusura delle barre cominciate prima --- candele in formazione di
+ogni timeframe, serie a $T$, indicatori, indicatori Python, zone e valori
+restano uguali; le rotte; l'agente. \file{tests/e2e\_replay\_multi.js}, nel
+browser sullo studio finto con \cod{--replay}: dal minuto all'ora e ritorno,
+la SMA e un indicatore Python in formazione, uno che legge l'order flow
+nominato dalla riga di stato, il volume profile a $T$, avanti,
+indietro, inizio, una posizione valutata sul minuto guardando l'ora, un altro
+asset, il confronto, il pannello, l'agente, l'uscita.
+\file{tests/e2e\_footprint.js}: il footprint della barra in formazione.
+
+\subsection{I pallini del caricamento}\label{sez:view-attesa}
+
+Un grafico vuoto, o fermo mentre arrivano i dati, sembra bloccato. Mentre
+\simbolo{loadChart} (\file{caricamento.js}) carica dati diversi dagli ultimi
+chiesti --- un altro asset, timeframe o strategia, con la chiave
+\cod{strategia|origine|simbolo|timeframe} in \cod{state.\_richiesto} --- al
+centro del grafico c'è \cod{\#vd-attesa}: tre pallini con
+\cod{role="status"} e un testo per i lettori di schermo.
+
+\begin{itemize}
+  \item \textbf{All'apertura} il palco nasce con \cod{data-attesa="primo"}
+        nel template, quindi i pallini ci sono dal primo disegno, prima di
+        ogni script.
+  \item \textbf{A un cambio} (\simbolo{LV.attesa.inizia} con un grafico già
+        disegnato) compaiono dopo 150~ms, così un caricamento rapido non
+        lampeggia, e \cod{data-attesa="cambio"} porta il grafico di prima a
+        opacità 0{,}55 finché non arrivano le barre nuove.
+  \item \textbf{Si spengono} quando le candele sono disegnate
+        (\cod{state.\_disegno}), a un errore, o in \simbolo{loadSymbols}
+        quando non c'è nulla da disegnare (nessuno strumento, una ricerca che
+        li nasconde tutti, un errore).
+\end{itemize}
+
+\noindent
+Ogni caricamento ha un numero e lo chiude solo l'ultimo
+(\simbolo{LV.attesa.fine}): con due cambi di fila i pallini restano finché
+non arriva il secondo. Il confronto è con l'ultima richiesta e non con ciò che
+è disegnato proprio per questo: tornare al timeframe di prima mentre il primo
+cambio è in corso è un caricamento nuovo. Le ricariche degli stessi dati
+(uscita dal replay, riquadri) non mostrano nulla; con le animazioni ridotte i
+pallini stanno fermi. Prove: \file{tests/e2e\_view\_attesa.js}.
 
 \subsection{I timeframe di ogni asset}
 

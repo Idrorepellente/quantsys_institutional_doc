@@ -124,7 +124,8 @@ parte; nessuna parte legge il DOM di un'altra.
   \cod{metrics}, \cod{robustness}, \cod{yearly}, \cod{stream\_weights},
   \cod{weights\_info}, \cod{correlation\_matrix},
   \cod{drawdown\_attribution.\_summary}. Le risposte restano in
-  \cod{S.ensCache}. \\
+  \cod{S.ensCache} finché la pagina è aperta, e sul server finché il
+  progetto non cambia (\vediSez{overview-risultati}). \\
 \percorsoHTTP{/api/overview/prefs} & Progetto scelto e metriche visibili, in
   ordine. \\
 \rigaTenue
@@ -142,6 +143,62 @@ pagina scrive \enquote{Inverse-Cov}, non \cod{inverse\_cov}. Le preferenze
 di comodità stanno in \cod{localStorage}: \cod{lyra-ov-chart} (periodo, SPY,
 drawdown), \cod{lyra-ov-filters} (ordinamento e filtri), \cod{lira\_fav\_streams}
 (le stelle), \cod{lyra-ov-side} (la scheda aperta).
+
+\subsection{Il progetto non si ricalcola a ogni ritorno}\label{sez:overview-risultati}
+
+Ogni pagina è un documento nuovo (\vediSez{pagina-pronta}): \cod{S.ensCache}
+sparisce con la pagina, e tornare in Overview chiedeva di nuovo il progetto al
+server, che lo ricalcolava --- secondi, con molti stream o un metodo di
+pesatura che si ristima a ogni ribilanciamento. Ora
+\percorsoHTTP{/api/ensemble\_custom} tiene i risultati per \emph{impronta}.
+
+\begin{itemize}
+  \item \file{dashboard/impronta\_progetto.py} calcola l'impronta di tutto
+        ciò da cui dipende il risultato: la composizione del progetto (stream
+        nell'ordine, metodo di pesatura, overlay, costo e banda del
+        turnover); i rendimenti di ogni stream com'è adesso nel registro,
+        oppure il fatto che è vuoto o assente; SPY; le serie esterne degli
+        overlay attivi (\simbolo{DataLayer.ingressi\_overlay}, la stessa
+        funzione che usa il calcolo) e i file delle categorie di dati che il
+        metodo e gli overlay dichiarano in \cod{required\_external\_data}; i
+        libri della correzione di sovrapposizione, se è accesa; i file degli
+        ETF dei fattori; il codice del metodo e degli overlay; il codice del
+        sistema che compone il progetto e le costanti dell'ensemble.
+  \item \file{dashboard/risultati\_progetti.py} tiene il testo della
+        risposta: in memoria gli ultimi 8, su disco gli ultimi 40 usati
+        (\file{output/cache/progetti/<impronta>.json.gz}, validi anche dopo
+        un riavvio). Più richieste uguali insieme --- la Overview ne fa
+        partire più d'una --- aspettano il primo calcolo. Un calcolo non
+        riuscito non si tiene.
+\end{itemize}
+
+\noindent
+Così si ricalcola quando il progetto cambia, quando uno dei suoi stream viene
+cancellato, svuotato o rifatto (dopo la ricarica del registro), quando
+cambiano i dati che legge o il codice che usa; rimesso tutto com'era, torna il
+risultato di prima senza calcolo. La risposta è identica byte per byte a
+quella calcolata, e l'intestazione \cod{X-Lyra-Result} dice da dove viene
+(\cod{memoria}, \cod{disco}, \cod{calcolato}). Ne approfittano anche la
+pagina Projects e quella del progetto.
+
+\begin{perche}{Il codice dei plugin com'era quando è stato caricato}
+L'impronta del metodo e degli overlay non è quella dei loro file su disco ma
+quella presa quando sono stati importati (\cod{weights.IMPRONTE},
+\cod{overlays.IMPRONTE}, da \simbolo{impronta\_artefatto} in
+\file{core/artefatti.py}). Un file cambiato a mano gira con il codice vecchio
+finché il registro non si ricarica: con l'impronta del file, il risultato
+calcolato con il codice vecchio sarebbe finito sotto la chiave del codice
+nuovo, e lì sarebbe rimasto anche dopo il riavvio.
+\end{perche}
+
+\begin{nota}{Che cosa non entra}
+Le chiusure degli asset con cui la correzione di sovrapposizione stima le
+correlazioni: lette come rendimenti, non cambiano per le barre aggiunte dopo
+la fine degli stream né per le rettifiche dei dividendi, che moltiplicano la
+storia precedente per lo stesso numero. Le metriche personali
+(\percorsoHTTP{/api/metrics/compute}) si calcolano ancora a ogni apertura:
+possono leggere dati del sistema che l'impronta non conosce.
+\end{nota}
 
 \subsection{Quale progetto: \enquote{Automatic}}
 
@@ -204,11 +261,16 @@ interno uguale a quello della pagina, le linee, gli allineamenti al titolo e
 ai bordi), il portafoglio (menu, periodi, serie, mirino col mouse
 e con la tastiera), le metriche (valori uguali all'API, riordino, una metrica
 creata ed eliminata), le schede, la tabella (ordinamento, ricerca, filtri,
-progetti, stelle, idoneità) e le finestre strette (sezioni impilate, tabella
-che scorre con la pagina, intestazione ferma sotto la striscia).
+progetti, stelle, idoneità), le finestre strette (sezioni impilate, tabella
+che scorre con la pagina, intestazione ferma sotto la striscia) e il ritorno
+alla Overview da un'altra pagina, che non ricalcola il progetto finché non lo
+si modifica. \file{tests/prova\_risultati\_progetti.py} prova l'impronta e il
+deposito senza browser: che cosa la cambia e che cosa no, il disco dopo un
+riavvio, le richieste insieme, gli errori.
 
 \begin{codiceInterno}{console}{Le prove della Overview}{}
 python tests/prova_overview.py
+python tests/prova_risultati_progetti.py
 PLAYWRIGHT_DIR=... CHROME_BIN=/usr/bin/google-chrome node tests/e2e_overview.js
 python tests/studio_finto.py --porta 5075 --sessione /tmp/sessione.txt --stream
 \end{codiceInterno}

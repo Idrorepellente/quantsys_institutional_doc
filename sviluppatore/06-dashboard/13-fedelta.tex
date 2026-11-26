@@ -15,9 +15,11 @@ più è quella che il modello non ha visto.
 \textbf{Dove} & \textbf{Che cosa} \\
 \midrule
 \rigaTenue
-\file{static/js/visual/replay\_operazioni.js} & Le barre viste, le
-  operazioni solo in avanti, la verifica nel pannello, il salvataggio e il
-  messaggio pronto (il replay in sé è \file{visual/replay.js}). \\
+\file{static/js/visual/replay\_posizioni.js},
+  \file{replay\_operazioni.js}, \file{replay\_agente.js} & Le posizioni e le
+  operazioni solo in avanti, le barre viste e la verifica nel pannello, il
+  salvataggio e il messaggio pronto (il replay in sé:
+  \vediSez{view-replay-istante}). \\
 \file{dashboard/fedelta\_manuale.py} & Gli insiemi e il loro controllo, il
   testo per l'agente, la misura, ciò che vede il modello, il riquadro;
   \cod{POST /api/manual-sets}. \\
@@ -35,11 +37,12 @@ più è quella che il modello non ha visto.
 
 \subsection{Dalla View all'insieme}
 
-Il replay ricorda le barre \emph{viste} (\cod{state.replay.viste}, intervalli
-di indici fusi quando si toccano): quelle state sotto il cursore, le sole su
-cui si poteva decidere. Le operazioni vanno solo avanti nel tempo
-(\simbolo{primaDellUltimaMossa}): tornati indietro a guardare, aprire o
-chiudere prima dell'ultima mossa avrebbe prodotto operazioni sovrapposte.
+Il replay ricorda le barre \emph{viste} (\cod{state.replay.viste}: per
+asset, gli istanti in cui era sotto il cursore, intervalli fusi quando si
+toccano): le sole su cui si poteva decidere. Le operazioni vanno solo avanti
+nel tempo (\cod{state.replay.ultimaMossa}): tornati indietro a guardare,
+aprire o chiudere prima dell'ultima mossa avrebbe prodotto operazioni
+sovrapposte.
 \pulsantesec{Clear trades} fa ripartire le barre viste dal cursore. Il pannello
 propone quante delle ultime operazioni tenere per la verifica: nessuna sotto
 le sei, poi circa un quarto, almeno due.
@@ -47,7 +50,22 @@ le sei, poi circa un quarto, almeno due.
 \simbolo{segmento\_dalla\_view} controlla tutto sulle barre che la View ha
 mostrato --- lo stesso \simbolo{load\_ohlc}, quindi gli stessi istanti ---:
 simbolo e timeframe validi, ogni istante una barra che c'è, nessuna
-sovrapposizione. I prezzi sono le chiusure dei dati. Il \emph{confine} del
+sovrapposizione. I prezzi sono le chiusure dei dati.
+
+\paragraph{Istanti e più asset.} Il replay segue un istante
+(\vediSez{view-replay-istante}), quindi si opera guardando un timeframe e poi un
+altro, e su più asset. \file{replay\_agente.js} manda un segmento per asset
+con \cod{"istanti": true}, sul timeframe più fine a cui vi si è operato: la
+risoluzione di ogni entrata e uscita è il timeframe del grafico, o il file da
+cui viene la candela in formazione, così ogni istante cade alla fine di una
+barra del segmento. Il server porta un'entrata o un'uscita sull'ultima barra
+del segmento finita entro l'istante (\simbolo{fine\_barre}) e un tratto visto
+sulle barre finite dentro; senza \cod{istanti} i tempi sono l'inizio di una
+barra, come prima. Le operazioni della verifica sono le ultime dell'elenco
+delle chiuse, le aperte per ultime: per ogni asset sono le sue ultime, che è
+ciò che il segmento chiede. \cod{POST /api/manual-sets} con \cod{segmenti}
+li salva tutti o nessuno (\simbolo{salva\_segmenti}), e l'errore dice quale
+asset non torna con i dati. Il \emph{confine} del
 contesto sta a metà fra l'ultima barra dell'ultima operazione vista e
 l'ingresso della prima nascosta; in un'inversione è la barra dell'inversione:
 l'uscita si vede, ciò che segue no. Gli insiemi (\cod{ms-xxxxxx}) stanno nella

@@ -225,7 +225,10 @@ almeno una barra visibile ha i dati, \simbolo{fpAttivo} rende trasparente la
 serie --- resta per la scala, il mirino e i marker --- e la primitiva disegna
 tutte le barre visibili: footprint dove ci sono i dati, candela dove mancano.
 Scorre gli indici logici visibili con \simbolo{dataByIndex}: nel replay la
-serie ha solo le barre fino al cursore, e il footprint non va oltre.
+serie ha solo le barre fino al cursore, e il footprint non va oltre. La barra
+in formazione (\vediSez{view-replay-istante}) ha il footprint fino all'istante del
+cursore (\simbolo{inCorso}, \cod{/footprint?fino=}): finché non arriva si
+disegna come candela.
 
 \noindent
 Una barra: a sinistra la candela sottile, a destra le righe. Il numero di

@@ -224,11 +224,39 @@ ogni quindici secondi al più, se la fine non è cambiata.
 istanti che il deposito non ha. Un footprint da file non si aggiorna: la nota
 arriva all'indicatore e, da lì, agli avvisi dello stream.
 
-\subsection{I dati di debug del live}
+\subsection{I dati di debug del live}\label{sez:live-debug}
 
 \cod{vivo.impostazioni()["debug"]} (Settings → Data → Live data), letto al
 più ogni due secondi da \simbolo{vivo\_debug.attivo}: vale dalla barra dopo,
-senza riavviare. Nello stream:
+senza riavviare.
+
+\paragraph{Vuole i dati del live tenuti.} La View disegna il debug sulle
+barre del live; con il salvataggio spento quelle barre stanno nella cartella
+temporanea, che sparisce alla chiusura dell'app (\vediSez{live-dati-vivo}), e
+i disegni resterebbero senza candele. Quindi:
+
+\begin{itemize}
+  \item \simbolo{vivo.impostazioni} dà \cod{debug} acceso solo con
+    \cod{salva} acceso: un file scritto prima con il debug acceso e il
+    salvataggio spento vale debug spento, e si corregge alla prima scrittura;
+  \item \simbolo{vivo.imposta} spegne il debug quando spegne il salvataggio e
+    rifiuta di accenderlo senza, anche nella stessa richiesta
+    (\cod{ValueError} con il testo di \simbolo{vivo.SERVE\_SALVA}; la rotta
+    risponde 400 con quel testo). Accenderli insieme si può; riaccendere il
+    salvataggio non riaccende il debug;
+  \item il salvataggio vale dall'avvio di un runner (\cod{Ambito.salva}):
+    \simbolo{\_debug\_acceso} non registra in un ambito senza salvataggio,
+    anche con tutti e due accesi, e lo dice una volta nel registro del
+    runner;
+  \item la pagina Data (\file{static/js/data\_live.js},
+    \simbolo{statoDebug}) tiene l'interruttore spento e disattivato, con il
+    perché; con un runner acceso partito senza salvataggio
+    (\cod{temporanea.accesi}) la riga del debug acceso dice che registra dal
+    suo prossimo avvio.
+\end{itemize}
+
+\noindent
+Nello stream:
 
 \begin{itemize}
   \item \simbolo{\_debug\_prima}, prima di \simbolo{generate\_signals}: se
@@ -266,7 +294,8 @@ la sua fine, così i raggi di una sessione finiscono con lei),
 \midrule
 \rigaTenue
 \cod{GET /api/data/live} & Anche \cod{debug}: le strategie registrate. \\
-\cod{POST /api/data/live/settings} & Anche \cod{\{"debug": bool\}}. \\
+\cod{POST /api/data/live/settings} & Anche \cod{\{"debug": bool\}}; 400 con
+  il perché se il salvataggio resta spento. \\
 \rigaTenue
 \cod{POST /api/data/live/debug/delete} & \cod{\{"strategy"\}} o tutte. \\
 \cod{GET /api/visual/live\_debug} & Le voci \enquote{· live} della View. \\
@@ -298,15 +327,20 @@ compresa). Le strategie generate prima continuano con il loro file.
 
 \subsection{Le prove}
 
-\file{tests/prova\_indicatori\_flusso.py} (circa due minuti, 109 controlli):
+\file{tests/prova\_indicatori\_flusso.py} (circa due minuti, 117 controlli):
 una barra di footprint fatta a mano con ogni misura calcolata a mente, le
 somme di EURUSD uguali a quelle della View, la causalità dei tratti; il
 runtime con i suoi errori e gli esempi della guida; i valori nel motore
 confrontati con il calcolo fino alla decisione, il timeframe aggiuntivo, un
 indicatore che guarda avanti, gli errori che fermano il backtest; il live con
-gli stessi valori, il debug spento, acceso, spento a metà, riacceso, le rotte;
+gli stessi valori, il debug spento, acceso, spento a metà, riacceso, un
+runner partito senza salvataggio che non registra, le rotte (il debug che
+vuole il salvataggio);
 l'order flow nel live con la fonte finta; la genetica fino a una strategia
 generata che gira; le verifiche dell'agente.
-\file{tests/e2e\_indicatori.js} (31 controlli) prova nel browser il registro
-dell'editor, la View sul live e la sezione della pagina Data
+\file{tests/e2e\_indicatori.js} (38 controlli) prova nel browser il registro
+dell'editor, la View sul live e la sezione della pagina Data, con
+l'interruttore del debug disattivato senza salvataggio
 (\file{tests/studio\_finto.py --footprint --live-debug}).
+\file{tests/prova\_pulizia\_live.py} (sezione A) prova la regola
+nell'impostazione.

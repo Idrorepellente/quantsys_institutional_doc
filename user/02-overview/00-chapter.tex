@@ -29,6 +29,14 @@ Any other choice is remembered, on this computer and the next time you open
 the page. At the bottom of the same menu, \pulsante{Open in Ensemble} opens
 the project that is on screen.
 
+\paragraph{Computed once.} The numbers of a project are computed the first
+time and then kept, also after Lyra restarts: going to another page and back
+to Overview shows them at once. They are computed again only when something
+they depend on changes --- you edit the project, you delete one of its
+streams or run its backtest again, the data an overlay reads or the code of
+a weight mode changes. Your own metrics are still computed each time you open
+the page.
+
 The small label after the name is the robustness check of the whole
 portfolio: \voce{Robust}, \voce{Doubtful} or \voce{Likely overfit}, with a
 score from 0 to 100. It weighs whether the Sharpe ratio is statistically

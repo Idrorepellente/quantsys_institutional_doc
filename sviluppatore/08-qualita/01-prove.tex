@@ -108,10 +108,11 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
     preferenze, regole tutte dentro \cod{\#ov-root}, il colore dei pannelli
     solo a menu e pop-up (\vediSez{overview-pagina}). \\
 \rigaTenue
-\file{e2e\_overview.js} & \num{484}
+\file{e2e\_overview.js} & \num{521}
   & La Overview in Chrome, con i dati e da utente nuovo: sezioni sul fondo
     della pagina e allineate al titolo, portafoglio, mirino, metriche, schede,
-    tabella, finestre strette (\vediSez{overview-pagina}). \\
+    tabella, finestre strette, il ritorno da un'altra pagina senza ricalcolo
+    (\vediSez{overview-pagina}). \\
 \file{prova\_grafici.py} & \num{523}
   & I disegni delle strategie: la libreria non solleva mai e fuori da un
     backtest non fa nulla, il motore dà le stesse operazioni con e senza
@@ -188,6 +189,16 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
   & Le novità della beta in Chrome: le metriche che girano in Studio, i timeframe della View, il Live con TEST e MetaTrader~5 soli. \\
 \file{prova\_fine\_serie.py} & \num{464}
   & La serie di un titolo che finisce prima del backtest: chiusura all'ultima chiusura con i costi, il margine di sette giorni, le gambe, i segnali che non tolgono spazio, l'uscita da un indice affidata alla strategia, il live che non la applica (\vediSez{barra-fine-serie}). \\
+\rigaTenue
+\file{prova\_risultati\_}\allowbreak\mbox{\file{progetti.py}} & \num{343}
+  & I risultati dei progetti tenuti per impronta: che cosa la cambia e che cosa no, la risposta identica, il disco dopo un riavvio, le richieste insieme, gli errori (\vediSez{overview-risultati}). \\
+\file{e2e\_view\_attesa.js} & \num{249}
+  & I pallini del caricamento della View in Chrome: all'apertura, al cambio di asset e di timeframe con il grafico trasparente, due cambi di fila, le ricariche degli stessi dati, le animazioni ridotte, i due temi (\vediSez{view-attesa}). \\
+\rigaTenue
+\file{prova\_replay\_barre.py} & \num{436}
+  & Il replay a un istante: la fine delle barre, la candela in formazione da un file più fine con livelli e volumi diversi, i casi senza, niente dal futuro (cambiando i dati dopo l'istante nulla cambia), le rotte, gli istanti per l'agente (\vediSez{view-replay-istante}). \\
+\file{e2e\_replay\_multi.js} & \num{399}
+  & Il replay in Chrome su più timeframe e asset: dal minuto all'ora e ritorno, i valori in formazione, avanti, indietro, inizio, le posizioni per asset, il confronto, l'agente, l'uscita. \\
 \bottomrule
 \end{longtable}
 \end{center}

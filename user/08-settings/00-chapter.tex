@@ -317,6 +317,7 @@ one running at the same moment.
     merge. While the application stays open, what the runners no longer need
     is deleted from it at the cadence you choose (below). A change applies
     from the next start of a runner; the page says which runners are on.
+    Turning it off also turns off \voce{Save debug data} (below).
   \item[The summary] One line per area --- category rows, instrument bars,
     regime drivers, computed series, the context cache --- with files, rows
     and period; below, the last merge and the runner sessions that wrote.
@@ -332,6 +333,15 @@ recorded with its drawings and its trades, one session each time a runner
 starts, in \file{output/live\_debug}; the View shows them as
 \voce{<strategy> \textperiodcentered{} live} (\vediSez{view-live}). The
 setting applies from the next bar, without restarting the runners.
+
+It needs \voce{Keep the data the live downloads} on. The View draws the debug
+data on the bars of the live, and with that setting off those bars are
+deleted when the application closes: there would be nothing to draw on. So,
+with it off, \voce{Save debug data} is off and cannot be turned on, and the
+line below it says why. Turning \voce{Keep the data the live downloads} back
+on leaves the debug data off until you choose them again. A runner started
+while the live data were not kept records from its next start, and the page
+names it.
 
 \figuraSchermata{0.9}{figure/schermate/data-live-debug.png}
   {\voce{Save debug data} on, with the strategy it recorded: its timeframe,

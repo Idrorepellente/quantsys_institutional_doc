@@ -58,7 +58,7 @@ artefatto scritto a runtime --- dallo Studio, dall'agente, dal marketplace ---
 esiste su disco e non compare. \cod{reload\_registry()} risolve, ma deve fare
 due cose che non sono ovvie:
 
-\begin{codiceInterno}{python}{Le due accortezze}{overlays/\_\_init\_\_.py:131}
+\begin{codiceInterno}{python}{Le due accortezze}{overlays/\_\_init\_\_.py:140}
     Due accortezze necessarie perche' la ricarica sia davvero visibile:
     - COMPUTERS viene aggiornato SUL POSTO: `reporting.ensemble` ne tiene un
       riferimento preso all'import, e rilegarlo qui non lo aggiornerebbe;
@@ -70,7 +70,7 @@ due cose che non sono ovvie:
 Per le modalità di pesatura c'è un terzo punto, ed è quello che produce il
 sintomo più sconcertante:
 
-\begin{codiceInterno}{python}{Il terzo oggetto da aggiornare}{weights/\_\_init\_\_.py:172}
+\begin{codiceInterno}{python}{Il terzo oggetto da aggiornare}{weights/\_\_init\_\_.py:185}
     try:                      # l'attributo di classe e' legato alla creazione
         from reporting.ensemble import EnsembleEngine
         EnsembleEngine.WEIGHTING_MODE_REGISTRY = REGISTRY

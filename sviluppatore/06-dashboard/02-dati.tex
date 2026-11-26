@@ -28,13 +28,15 @@ Gli stream si caricano all'avvio; due serie costose no.
 \begin{codiceInterno}{python}{Due eccezioni dichiarate}{dashboard/data\_layer.py:135}
         # Stress di mercato (iso_stress) e risk-off macro (macro_regime): caricati o
         # CALCOLATI ON-DEMAND e cacheati (lazy), solo quando l'overlay corrispondente e'
-        # attivo -> vedi _get_market_stress / _get_macro_riskoff. Nessun calcolo a startup.
+        # attivo -> vedi ingressi_overlay. Nessun calcolo a startup.
 \end{codiceInterno}
 
 \noindent
 Il criterio: una serie che serve solo a un overlay si calcola quando
 quell'overlay è attivo. Caricarla all'avvio allungherebbe la partenza per
-tutti, a beneficio di chi usa una funzione fra le sette.
+tutti, a beneficio di chi usa una funzione fra le sette. Quali serie ricevono
+gli overlay attivi lo dice \simbolo{ingressi\_overlay}, in un posto solo: lo
+leggono il calcolo del progetto e la sua impronta (\vediSez{overview-risultati}).
 
 \subsection{Gli ensemble preconfigurati non esistono più}
 
@@ -60,7 +62,7 @@ del payload (\percorsoHTTP{/api/stream/<nome>}, \percorsoHTTP{/api/ensemble\_cus
 Per uno stream lo calcola \simbolo{\_spy\_equity\_periodo} all'avvio, con
 le altre serie:
 
-\begin{codiceInterno}{python}{Il benchmark dello stream, poi quello del registro}{dashboard/data\_layer.py:313}
+\begin{codiceInterno}{python}{Il benchmark dello stream, poi quello del registro}{dashboard/data\_layer.py:328}
             spy_eq = _spy_equity_periodo(r.index, stream.benchmark_returns, spy)
 \end{codiceInterno}
 
