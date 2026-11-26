@@ -10,7 +10,7 @@ Una strategia dice \emph{che cosa}; l'allocatore decide \emph{quanto}. Sta in
 \subsection{Le modalità}
 
 \begin{center}
-\begin{tabular}{@{}L{28mm}L{110mm}@{}}
+\begin{tabular}{@{}L{36mm}L{102mm}@{}}
 \toprule
 \cod{strategy\_mix\_mode} & \textbf{Come distribuisce} \\
 \midrule
@@ -63,7 +63,7 @@ distingue «lo voglio» da «c'era». Qui l'assenza significa qualcosa:
 \subsection{I tetti di rischio}
 
 \begin{center}
-\begin{tabular}{@{}L{44mm}R{16mm}L{76mm}@{}}
+\begin{tabular}{@{}L{52mm}R{14mm}L{70mm}@{}}
 \toprule
 \textbf{Parametro} & \textbf{Default} & \textbf{Che cosa limita} \\
 \midrule
@@ -226,9 +226,10 @@ scrive nel file del sizing e oltre \num{0.5} lo dice nel log e alla pagina
 dello stream, che mostra l'etichetta \enquote{Cap 5\% sets 82\% of sizes}.
 
 \begin{attenzione}{I checkpoint portano la firma della configurazione}
-Il walk-forward riprende da un checkpoint solo se è della versione~3 e se la
-configurazione dell'allocatore è la stessa (modalità, grado, tetti, banda).
-Prima un checkpoint fatto con un'altra modalità sarebbe stato riusato, e il
-risultato sarebbe stato un misto di due sizing senza che niente lo dicesse.
+Il walk-forward riprende da un checkpoint solo se la configurazione
+dell'allocatore è la stessa (modalità, grado, tetti, banda): è una delle
+componenti della firma della corsa (\vediSez{checkpoint-firma}). Prima un
+checkpoint fatto con un'altra modalità sarebbe stato riusato, e il risultato
+sarebbe stato un misto di due sizing senza che niente lo dicesse.
 \end{attenzione}
 

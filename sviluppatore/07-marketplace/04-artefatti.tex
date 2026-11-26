@@ -5,8 +5,8 @@
 
 \subsection{Nessuna moderazione, un filtro all'ingresso}
 
-\begin{codiceInterno}{python}{La scelta, scritta dove si applica}{dashboard/community.py:1541}
-        # CHI PUO' PUBBLICARE
+\begin{codiceInterno}{python}{La scelta, scritta dove si applica}{dashboard/community.py:1871}
+        # -- CHI PUO' PUBBLICARE ---------------------------------------
         # Solo amministratori e abbonati, anche per gli artefatti
         # gratuiti. Il motivo non e' il denaro: e' che chi pubblica
         # mette il proprio nome accanto a una strategia che altri
@@ -15,6 +15,7 @@
         #
         # Chi non e' abbonato resta un utente pieno: sfoglia, scarica,
         # compra e usa. Non puo' soltanto mettere roba in vetrina.
+        if not _puo_pubblicare(uid):
 \end{codiceInterno}
 
 \noindent

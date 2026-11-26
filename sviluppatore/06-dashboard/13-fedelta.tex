@@ -1,0 +1,163 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/13-fedelta.tex
+% ===========================================================================
+\section{Le operazioni a mano e la fedeltà}\label{sez:fedelta}
+
+Nel replay della View si opera a mano; l'agente scrive una strategia con la
+logica che l'utente descrive e la misura su quelle operazioni, usate come
+punti di interpolazione: tanto più ne riproduce, tanto più è fedele. Quanto
+vale la misura dipende da quante operazioni c'erano, e la parte che conta di
+più è quella che il modello non ha visto.
+
+\begin{center}
+\begin{tabular}{@{}L{48mm}L{90mm}@{}}
+\toprule
+\textbf{Dove} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+\file{static/js/visual/replay\_operazioni.js} & Le barre viste, le
+  operazioni solo in avanti, la verifica nel pannello, il salvataggio e il
+  messaggio pronto (il replay in sé è \file{visual/replay.js}). \\
+\file{dashboard/fedelta\_manuale.py} & Gli insiemi e il loro controllo, il
+  testo per l'agente, la misura, ciò che vede il modello, il riquadro;
+  \cod{POST /api/manual-sets}. \\
+\rigaTenue
+\file{execution/run\_walkforward.py} & Con \cod{QS\_FEDELTA}: una passata
+  del motore per finestra invece del walk-forward. \\
+\file{core/fedelta.py} & Il confronto, calcolo puro. \\
+\rigaTenue
+\file{dashboard/agent\_tools\_sistema.py} & \cod{manual\_trades},
+  \cod{measure\_fidelity}. \\
+\file{static/js/agent.js} & Il riquadro \cod{fedelta}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Dalla View all'insieme}
+
+Il replay ricorda le barre \emph{viste} (\cod{state.replay.viste}, intervalli
+di indici fusi quando si toccano): quelle state sotto il cursore, le sole su
+cui si poteva decidere. Le operazioni vanno solo avanti nel tempo
+(\simbolo{primaDellUltimaMossa}): tornati indietro a guardare, aprire o
+chiudere prima dell'ultima mossa avrebbe prodotto operazioni sovrapposte.
+\pulsantesec{Clear trades} fa ripartire le barre viste dal cursore. Il pannello
+propone quante delle ultime operazioni tenere per la verifica: nessuna sotto
+le sei, poi circa un quarto, almeno due.
+
+\simbolo{segmento\_dalla\_view} controlla tutto sulle barre che la View ha
+mostrato --- lo stesso \simbolo{load\_ohlc}, quindi gli stessi istanti ---:
+simbolo e timeframe validi, ogni istante una barra che c'è, nessuna
+sovrapposizione. I prezzi sono le chiusure dei dati. Il \emph{confine} del
+contesto sta a metà fra l'ultima barra dell'ultima operazione vista e
+l'ingresso della prima nascosta; in un'inversione è la barra dell'inversione:
+l'uscita si vede, ciò che segue no. Gli insiemi (\cod{ms-xxxxxx}) stanno nella
+cartella dello stato, \file{.lyra/manual\_sets} nell'app e
+\file{manual\_sets/} nel repository (ignorata da git): l'agente legge solo le
+cartelle degli artefatti e dei dati, quindi le operazioni della verifica non
+gli arrivano nemmeno per sbaglio. Finché il messaggio non è partito,
+\file{visual/replay\_operazioni.js} manda il replay successivo allo stesso insieme
+(\cod{sessionStorage}: \cod{qs-agent-prompt}, \cod{qs-agent-set}), e il
+server restituisce il testo di tutto l'insieme (\simbolo{testo\_prompt}), che
+sostituisce quello di prima.
+
+\subsection{La prova sul motore}
+
+\simbolo{misura} scrive in \file{output/fidelity/<insieme>/} la richiesta ---
+per ogni replay simbolo, prima e ultima barra vista e \cod{dopo}, la
+tolleranza più una barra --- e lancia lo script di backtest della strategia
+come lavoro della coda (\enquote{<nome> · fidelity check}) con
+\cod{QS\_FEDELTA}. \file{run\_walkforward.py} legge configurazione, universo e
+dati come sempre, ma carica il periodo dalla prima finestra meno
+\cod{warmup\_days}~$\times$~1,5 giorni (come i fold) e, invece del
+walk-forward, fa una passata di \simbolo{BacktestEngine} per finestra con
+\cod{warmup\_days = 1} e inizio alla prima barra vista: la prima decisione è
+alla sua chiusura, come nel replay, e la strategia parte flat. Portafoglio,
+allocatore e rischio sono quelli del backtest vero, perché la fedeltà vale
+per la strategia come gira davvero. Escono le esecuzioni sul simbolo
+(\file{<strategia>.run.json}); i risultati della strategia non si toccano.
+
+\begin{attenzione}{Solo il runner generico}
+\cod{QS\_FEDELTA} lo conosce solo \file{run\_walkforward.py}. Uno script di
+backtest scritto a mano farebbe il suo walk-forward intero, riscrivendo i
+risultati, senza misurare nulla: \simbolo{lanciatore\_generico} lo rifiuta
+prima di partire. Il nome del lavoro non è quello di un componente, quindi la
+pubblicazione automatica non scatta.
+\end{attenzione}
+
+\subsection{Il confronto}
+
+Si confrontano le \emph{barre di decisione}. Un'esecuzione \cod{rebalance}
+all'apertura di T è stata decisa alla chiusura di T$-1$, come la mossa
+manuale; un'uscita dentro la barra (\cod{exit\_trigger:*}) appartiene a T,
+dove chi opera a mano la vedrebbe. Gli eventi della strategia nascono dai
+cambi di segno della posizione (\simbolo{eventi\_strategia}): da flat un
+ingresso, a flat un'uscita, un'inversione tutti e due sulla stessa barra; i
+ribilanciamenti non sono eventi. Sulla stessa barra l'ordine è per operazione,
+e dentro un'operazione prima l'ingresso: così tornano giusti l'inversione e
+un'operazione aperta e chiusa sulla stessa barra.
+
+L'abbinamento (\simbolo{abbina\_posizioni}) è uno a uno per tipo e lato, e
+\emph{ottimo}: il massimo numero di coppie entro la tolleranza e, a parità,
+lo scarto totale minimo. Sulla retta del tempo un abbinamento ottimo senza
+incroci esiste sempre --- scambiare due coppie incrociate non rompe la
+tolleranza e non aumenta lo scarto ---, quindi basta una programmazione
+dinamica sugli elenchi ordinati. Lo usa anche lo scorer di Studio, che prima
+era greedy nell'ordine dei punti e poteva lasciarne scoperto uno.
+
+\begin{center}
+\begin{tabular}{@{}L{32mm}L{106mm}@{}}
+\toprule
+\textbf{Misura} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+fedeltà & Punti manuali riprodotti su punti (recall); quanti sulla stessa
+  barra; lo scarto medio; la curva per tolleranza da 0 a 3. \\
+almeno (95\,\%) & Il limite inferiore di Wilson: 3 su 3 vale \perc{44}, 30
+  su 30 \perc{89}. È la misura che dipende dal numero di punti. \\
+\rigaTenue
+precisione & Le operazioni della strategia abbinate su quelle cadute nelle
+  barre viste (più le abbinate appena fuori). \\
+stessa posizione & Le barre viste con lo stesso segno; l'esposizione conta
+  solo le barre in cui almeno uno dei due è in posizione. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Le misure sono separate per contesto e verifica; una coppia sta nella regione
+del punto manuale. Le barre saltate --- un clic più avanti --- non contano: lì
+non c'era una scelta con cui confrontarsi. \simbolo{memorizzazione} legge le
+costanti del codice (non commenti né docstring): una data dentro una finestra
+del replay --- in una stringa, in \cod{datetime(...)}, come intero a otto
+cifre o istante unix --- o almeno due prezzi delle operazioni rendono la
+misura non valida.
+
+\subsection{Che cosa vede il modello}
+
+\cod{manual\_trades} e \cod{measure\_fidelity} rispondono con \emph{testo}: il
+riassunto per il modello (\simbolo{risultato\_per\_il\_modello}) sostituisce
+le liste lunghe con \enquote{shown to the user}, e qui le righe sono proprio
+ciò che serve. Il modello riceve le operazioni del contesto con i numeri delle
+loro barre (\simbolo{caratteristiche}: rendimenti a 1, 5 e 20 barre, distanza
+dalle medie a 20, 50 e 200, RSI~14, ATR in percentuale, posizione nel range di
+20 barre, serie di chiusure), i punti non riprodotti e le operazioni non sue
+del contesto, ciascuno con la data e lo scarto; della verifica solo i
+conteggi. Il riquadro (\cod{dati\_interfaccia}) mostra all'utente anche le
+operazioni nascoste: per questo dalla storia dei turni successivi si tolgono
+riquadri e metadati (\vediSez{agente}), e \cod{read\_file} non apre
+\file{data/chat/}.
+
+\subsection{Le prove}
+
+\file{tests/prova\_fedelta.py}: il confronto puro (abbinamento, barre di
+decisione, inversioni, uscite dentro la barra, regioni, Wilson,
+memorizzazione, lo scorer di Studio), gli insiemi via HTTP, la misura con il
+motore vero --- chi segue la regola alla lettera ha il \perc{100} sulla stessa
+barra, due punti spostati di due barre danno i conti attesi ---, la verifica,
+un replay a 4 ore con una strategia giornaliera, un simbolo fuori
+dall'universo, le date nel codice, uno script fatto a mano, la chat con il
+modello a copione. \file{tests/e2e\_fedelta.js}, nel browser: il replay con i
+pulsanti, il pannello, il messaggio pronto, il turno dell'agente e il
+riquadro nei due temi. Il modello finto di \file{tests/studio\_finto.py},
+davanti a un insieme, fa ciò che farebbe un modello: scrive la strategia, la
+misura, ne riassume i numeri.

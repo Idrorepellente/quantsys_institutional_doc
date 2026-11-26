@@ -1,0 +1,37 @@
+% ===========================================================================
+%  rilascio/03-pubblicazione/04-sito.tex
+% ===========================================================================
+\section{La cartella del sito}\label{sez:sito-cartella}
+
+L'app chiede al sito solo operazioni che il sito conosce già, per nome: il
+loro elenco (il \emph{manifesto delle query}) sta nel progetto del sito, in
+\file{src/lib/appQueries.json}. Una versione dell'app che chiede
+un'operazione nuova, a un sito che non la conosce ancora, si vede rifiutare
+quella funzione. Per questo, prima di ogni rilascio, \file{release.py}
+controlla che il manifesto nella cartella del sito conosca tutte le query
+della versione che sta per costruire.
+
+La cartella la cerca accanto al progetto (\file{../sito}, \file{../web},
+\file{../site}, \file{../lyra-sito}). Se il sito sta altrove, diglielo una
+volta per tutte: non è un segreto, e può restare fra le variabili del tuo
+utente.
+
+\begin{codiceInterno}{console}{Una volta; poi chiudi e riapri PowerShell}{}
+[Environment]::SetEnvironmentVariable(
+    "LYRA_SITE_DIR", "C:\percorso\del\sito", "User")
+\end{codiceInterno}
+
+\begin{codiceInterno}{console}{Controllare che la trovi: l'ultima riga risponde}{build/gen\_query\_manifest.py}
+python build/gen_query_manifest.py --check
+
+manifest aggiornato                                 # trovata, e allineata
+cartella del sito non trovata: verifica saltata.    # non la trova
+\end{codiceInterno}
+
+\begin{attenzione}{Il controllo guarda il disco, non il sito in linea}
+\file{release.py} legge il manifesto nella cartella del sito sul tuo
+computer. Che quella versione del sito sia anche pubblicata, cioè che il
+sito in linea conosca le query nuove, non lo può sapere: la
+ridistribuzione del sito tocca a te, \emph{prima} del rilascio dell'app
+(\vediSez{prima-sito}).
+\end{attenzione}

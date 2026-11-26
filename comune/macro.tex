@@ -3,8 +3,8 @@
 % ===========================================================================
 %
 %  Servono a scrivere una cosa in un posto solo. Il nome di un pacchetto
-%  Python compare duecento volte nella guida: se un giorno `approaches/`
-%  diventa `overlays/`, si cambia qui e non duecento volte a mano — e
+%  Python compare duecento volte nella guida: se un giorno `weights/`
+%  diventa `pesi/`, si cambia qui e non duecento volte a mano — e
 %  soprattutto non si finisce con metà documento che dice una cosa e metà
 %  un'altra, che è il modo in cui la documentazione smette di essere creduta.
 % ===========================================================================
@@ -29,10 +29,11 @@
 % --- i pacchetti del motore -------------------------------------------------
 %  Si scrivono \pkgCore e non \file{core/}: così il giorno in cui una cartella
 %  cambia nome, cambia qui.
-\DeclareRobustCommand{\pkg}[1]{{\ttfamily\small\color{lyraInchiostro!78}#1}}
+%  \leavevmode: come per \cod{} e \file{} (comune/stile-codice.tex), il \color
+%  in testa a una cella di tabella farebbe scendere il testo di una riga.
+\DeclareRobustCommand{\pkg}[1]{\leavevmode{\ttfamily\small\color{lyraInchiostro!78}#1}}
 \newcommand{\pkgCore}{\pkg{core/}}
 \newcommand{\pkgStrategie}{\pkg{strategies/}}
-\newcommand{\pkgApprocci}{\pkg{approaches/}}
 \newcommand{\pkgPesi}{\pkg{weights/}}
 \newcommand{\pkgOverlay}{\pkg{overlays/}}
 \newcommand{\pkgRegime}{\pkg{regime/}}
@@ -100,15 +101,19 @@
     #1%
     % Dopo questi quattro caratteri la riga puo' andare a capo. Sono i punti
     % in cui un percorso o un nome di file si leggono comunque bene spezzati.
+    % Non tutti allo stesso modo: dopo la barra si va a capo volentieri,
+    % dopo «_» e «-» con un piccolo costo, e dopo il punto solo se non c'e'
+    % altro modo, perche' «release.» in fondo a una riga e «py» all'inizio
+    % della dopo si leggono come due parole.
     \ifx#1/\allowbreak\else
-      \ifx#1\_\allowbreak\else
-        \ifx#1.\allowbreak\else
-          \ifx#1-\allowbreak\fi\fi\fi\fi
+      \ifx#1\_\penalty100\relax\else
+        \ifx#1.\penalty1000\relax\else
+          \ifx#1-\penalty100\relax\fi\fi\fi\fi
     \let\lyra@prossimo\lyra@percorso
   \fi
   \lyra@prossimo}
 \DeclareRobustCommand{\percorsoHTTP}[1]{%
-  {\ttfamily\small\color{lyraInchiostro!85}%
+  \leavevmode{\ttfamily\small\color{lyraInchiostro!85}%
    \lyra@percorso#1\lyra@finePercorso}}
 \makeatother
 

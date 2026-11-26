@@ -1,0 +1,74 @@
+% ===========================================================================
+%  rilascio/03-pubblicazione/01-repository.tex
+% ===========================================================================
+\section{Il repository delle release}\label{sez:repository}
+
+Le copie installate cercano le versioni nuove in un repository GitHub, e lo
+interrogano senza credenziali. Serve quindi un repository \textbf{pubblico},
+dedicato alle release: dentro ci finiscono solo gli installer e i file che le
+copie leggono. Il codice resta dov'è, nel suo repository privato.
+
+\begin{pratica}{Crearlo}
+\begin{enumerate}
+  \item Su GitHub, il \voce{+} in alto a destra \freccia \voce{New repository}.
+  \item \voce{Owner}: il tuo account, oppure l'organizzazione di
+        \LyraCapital{} se ne avete una. \voce{Repository name}: per esempio
+        \cod{lyra-releases}. Tutti e due restano per sempre
+        (\vediSez{non-cambiano}): sceglili adesso come li vuoi.
+  \item Visibilità \voce{Public}.
+  \item Accendi \voce{Add README} (in versioni precedenti della pagina:
+        spunta \voce{Add a README file}).
+  \item \voce{Create repository}.
+\end{enumerate}
+\end{pratica}
+
+\begin{perche}{Perché il README}
+GitHub crea il tag di una release solo sopra un commit, e un repository
+appena nato non ne ha nessuno: la prima pubblicazione fallirebbe. Il README è
+il commit più semplice. Il file può restare così, o dire in due righe che
+cosa si scarica da lì.
+\end{perche}
+
+\subsection{Scriverlo nel progetto}
+
+Il repository delle release sta in \cod{build.publish} di
+\file{dashboard/electron/package.json}. Finché ci sono i segnaposto
+\cod{TUO-UTENTE-GITHUB} e \cod{TUO-REPO}, la build si ferma. Apri il file e
+scrivi il tuo account e il nome del repository:
+
+\begin{codiceInterno}{json}{Solo owner e repo cambiano}{}
+"publish": [
+  {
+    "provider": "github",
+    "owner": "tuo-utente",
+    "repo": "lyra-releases",
+    "releaseType": "release"
+  }
+]
+\end{codiceInterno}
+
+\noindent
+Poi controlla che le copie lo possano leggere:
+
+\begin{codiceInterno}{console}{La risposta giusta}{build/aggiornamenti.py}
+python build/aggiornamenti.py
+
+Build da qui in poi (C:\percorso\del\progetto\dashboard\electron\package.json):
+  Fonte          github.com/tuo-utente/lyra-releases
+  Pubblica       si' (le copie la leggono senza credenziali)
+  Ultima finale  nessuna ancora
+\end{codiceInterno}
+
+\noindent
+Se risponde che le copie «NON si aggiornerebbero», nel file ci sono ancora i
+segnaposto; se risponde «404 (privato o inesistente)», il nome è sbagliato
+o il repository non è pubblico. Quando la risposta è quella giusta, fai il
+commit del \file{package.json}: da lì vale per sempre, su ogni computer che
+costruisce.
+
+\begin{nota}{Con una variabile, invece}
+Si può anche non toccare il file: con \cod{\$env:GH\_REPO =
+"tuo-utente/lyra-releases"} la prima build (o il primo rilascio) scrive il
+repository nel \file{package.json} al posto dei segnaposto. Non sostituisce
+un repository già scritto: per cambiarlo si cambia il file.
+\end{nota}

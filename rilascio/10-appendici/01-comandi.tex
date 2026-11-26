@@ -1,0 +1,118 @@
+% ===========================================================================
+%  rilascio/10-appendici/01-comandi.tex
+%  Le opzioni sono quelle di argparse negli script di build/: se ne cambia
+%  una, va cambiata anche qui.
+% ===========================================================================
+\chapter{I comandi}\label{cap:comandi}
+
+Tutti si lanciano dalla cartella del progetto, con l'ambiente attivo. Ognuno
+risponde a \cod{--help} con l'elenco delle sue opzioni.
+
+\section{\file{build/release.py}}
+
+\begin{center}
+\begin{tabular}{@{}L{46mm}L{98mm}@{}}
+\toprule
+\textbf{Opzione} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\cod{X.Y.Z} & Il numero della versione; \cod{X.Y.Z-beta.N} o
+  \cod{X.Y.Z-alpha.N} per una pre-release. \\
+\cod{--patch}, \cod{--minor}, \cod{--major} & Al posto del numero: lo
+  calcola da quello del \file{package.json}. Da una beta porta alla sua
+  versione normale. \\
+\rigaTenue
+\cod{--publish} & Carica in una bozza, la verifica e la pubblica. Senza: solo
+  i controlli e la build. \\
+\cod{--notes FILE} & Le note della versione, testo o Markdown. \\
+\rigaTenue
+\cod{--keep-draft} & Con \cod{--publish}: carica e verifica, ma lascia la
+  bozza (\vediSez{sistemi}). \\
+\cod{--finish-draft X.Y.Z} & Pubblica una bozza lasciata da
+  \cod{--keep-draft}, senza costruire. Accetta \cod{--notes} e
+  \cod{--also-publish-to}. \\
+\rigaTenue
+\cod{--also-publish-to} \cod{OWNER/REPO} & Pubblica la stessa versione anche lì:
+  il ponte per le copie vecchie (\vediSez{gia-distribuite}). Si può
+  ripetere. \\
+\cod{--skip-site-check} & Salta il controllo del sito. Solo se le query non
+  sono cambiate e il sito è aggiornato. \\
+\rigaTenue
+\cod{--skip-tests} & Non prova il backend costruito. Sconsigliato. \\
+\cod{--allow-unsigned} & Pubblica anche senza firma: solo per un canale di
+  prova interno. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{\file{build/build\_app.py}}
+
+\begin{center}
+\begin{tabular}{@{}L{46mm}L{98mm}@{}}
+\toprule
+\textbf{Opzione} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+(nessuna) & Backend e app per il sistema su cui gira. \\
+\cod{--backend-only} & Solo il backend. \\
+\rigaTenue
+\cod{--app-only} & Solo l'app, con il backend già costruito. \\
+\cod{--version X.Y.Z} & Scrive la versione prima di costruire (prove
+  interne). \\
+\rigaTenue
+\cod{--portable} & Anche l'eseguibile portatile (\vediSez{portatile}). \\
+\cod{--require-signing} & Si ferma se la firma manca o non riesce. \\
+\rigaTenue
+\cod{--no-updates} & Costruisce anche senza una fonte degli aggiornamenti
+  pubblica: copie che non si aggiorneranno. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{\file{build/aggiornamenti.py}}
+
+\begin{center}
+\begin{tabular}{@{}L{46mm}L{98mm}@{}}
+\toprule
+\textbf{Opzione} & \textbf{Che cosa dice} \\
+\midrule
+\rigaTenue
+(nessuna) & Dove cercheranno le versioni nuove le copie costruite da qui,
+  e se ci arrivano. \\
+\cod{--installata} & Lo stesso per la copia installata, nelle cartelle
+  consuete: versione, fonte, firmatario. \\
+\rigaTenue
+\cod{--installata CARTELLA} & Lo stesso per una copia in quella cartella. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Esce con \cod{0} se le copie si aggiornano, \cod{1} se no, \cod{2} se non
+trova la copia installata: si può usare in uno script.
+
+\section{\file{build/gen\_query\_manifest.py}}
+
+\begin{center}
+\begin{tabular}{@{}L{46mm}L{98mm}@{}}
+\toprule
+\textbf{Opzione} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+(nessuna) & Rigenera il manifesto nella cartella del sito. Se non la trova,
+  lo scrive in \file{build/appQueries.json}, da copiare a mano. \\
+\cod{--check} & Controlla soltanto che il manifesto del sito sia
+  allineato. \\
+\rigaTenue
+\cod{--out FILE} & Scrive il manifesto in quel file. \\
+\cod{--prune} & Toglie le query delle versioni precedenti
+  (\vediSez{prima-sito}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{\file{build/prova\_app\_installata.py}}
+
+\cod{python build/prova\_app\_installata.py dist/lyra-backend}: i \num{33}
+controlli sul backend costruito, con uno spazio di lavoro nuovo. Esce con
+\cod{1} se uno fallisce. \file{release.py} la esegue da sé.

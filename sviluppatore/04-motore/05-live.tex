@@ -58,8 +58,8 @@ un giorno, il live no (\vediSez{ensemble}).
 
 La volatilità trailing non esiste prima di una ventina di osservazioni, e fra
 venti e sessanta è ancora rumorosa. In quel tratto il sistema mescola la
-stima con una volatilità \emph{a priori} --- per uno stream di approccio, la
-sua volatilità di backtest --- con peso lineare crescente.
+stima con una volatilità \emph{a priori} --- per lo stream di una strategia
+con bypass, la sua volatilità di backtest --- con peso lineare crescente.
 
 \begin{center}
 \begin{tabular}{@{}L{40mm}L{98mm}@{}}
@@ -93,10 +93,19 @@ cambierebbe dimensione per il solo fatto di essere stato riavviato.
 
 L'interfaccia è \simbolo{live.broker.LiveBroker}, la stessa classe che
 \pkgPorte{} ri-esporta come porta \simbolo{Broker}. Le implementazioni
-attuali coprono Interactive Brokers (\file{live/brokers/ibkr.py}),
-MetaTrader~5 (\file{live/brokers/mt5.py}), l'esecuzione su carta e un broker
-di prova con il tempo accelerato --- quest'ultimo serve alla pagina di
-simulazione, che fa passare una giornata di mercato in pochi secondi.
+attuali coprono MetaTrader~5 (\file{live/brokers/mt5.py}), l'esecuzione su
+carta e un broker di prova con il tempo accelerato --- quest'ultimo serve alla
+pagina di simulazione, che fa passare una giornata di mercato in pochi
+secondi.
+
+\begin{nota}{Interactive Brokers non c'è più}
+Nella beta il conto reale passa da MetaTrader~5. L'adattatore di Interactive
+Brokers e la sua pagina sono stati tolti: \simbolo{make\_broker} rifiuta
+\cod{ibkr} con un messaggio che indica MT5 o il broker su carta, e un runner
+salvato con IBKR resta nell'elenco ma non si avvia né si salva finché non gli
+si sceglie un broker disponibile (\cod{BROKER\_NON\_DISPONIBILI} e
+\simbolo{broker\_non\_disponibile} in \file{dashboard/live\_runners.py}).
+\end{nota}
 
 Oltre ai metodi obbligatori, cinque \emph{ganci} con un default innocuo:
 
@@ -198,35 +207,6 @@ che la strategia non ha potuto ritoccare (\vediSez{codice-marketplace}).
 \textbf{Adattatore} & \textbf{Che cosa garantisce} \\
 \midrule
 \rigaTenue
-IBKR & L'ordine va al conto indicato (\cod{order.account}) e porta il
-  riferimento del runner (\cod{orderRef} \cod{lyra:<id>}); equity e
-  posizioni si leggono di quel conto e solo per i contratti che Lyra opera
-  (\simbolo{simbolo\_da\_contratto}: \cod{STK}, \cod{CASH}, \cod{CRYPTO},
-  con i simboli di Lyra --- \cod{BRK B} diventa \cod{BRK-B}, \cod{EUR.USD}
-  \cod{EURUSD}), così un'opzione su AAPL non viene letta come azioni AAPL. Il
-  contratto di un ordine dipende dall'asset class (azioni ed ETF su
-  \cod{SMART}, cambi su \cod{IDEALPRO}, cripto su \cod{PAXOS}) ed è
-  qualificato una volta sola. Un ordine non
-  eseguito entro \cod{fill\_timeout\_s} viene cancellato; se la
-  cancellazione non arriva entro \cod{cancel\_timeout\_s} l'esito è
-  \cod{pending}, e un ordine \cod{Inactive} viene cancellato perché può
-  riattivarsi. \simbolo{equity\_in\_valuta()} converte la
-  \cod{NetLiquidation} della valuta base del conto con il tag
-  \cod{ExchangeRate} (in riserva il cambio dei dati di Lyra): senza, un
-  conto in euro risultava a equity zero. \simbolo{open\_orders()} legge
-  \simbolo{reqAllOpenOrders()} (gli stessi contratti, solo il conto);
-  \simbolo{cancel\_open\_orders()} cancella solo i riferimenti
-  \cod{lyra}. Il collegamento passa \cod{account} e un \cod{timeout} di
-  \num{20}\,s. Posizioni, valori del conto e stati degli ordini di
-  \pkg{ib\_insync} si aggiornano solo mentre il suo event loop gira, e fra
-  un ciclo e l'altro il runner dorme: prima di leggere il conto
-  \simbolo{\_aggiorna()} fa girare il loop e le posizioni si chiedono al
-  server (\simbolo{reqPositions()}), altrimenti un ordine eseguito
-  durante la notte risultava ancora da fare; se la richiesta fallisce
-  l'errore sale, senza ripiegare sulla copia locale. Le richieste bloccanti
-  hanno \cod{RequestTimeout} di \num{20}\,s (di default aspettano per
-  sempre). Si importa \pkg{ib\_async}, il seguito mantenuto, oppure
-  \pkg{ib\_insync}, nel thread che lo usa. \\
 MT5 & Il riempimento segue \cod{symbol\_info.filling\_mode} (IOC, FOK o
   Return): imporre IOC fa rifiutare ogni ordine sui simboli che non lo
   accettano. Il retcode \num{10010} è un'esecuzione parziale, il
@@ -257,10 +237,8 @@ MT5 & Il riempimento segue \cod{symbol\_info.filling\_mode} (IOC, FOK o
 \percorsoHTTP{/api/brokers/credentials} legge e scrive un file sul computer
 dell'utente. Non passano dal sito, non finiscono nel database, e non c'è
 nessun percorso che le porti in rete. Questo è il motivo per cui la porta
-della dashboard non va esposta: chi la raggiunge può leggerle. Per IBKR
-porta e client ID sono controllati al salvataggio, e
-\simbolo{live\_runners.cfg\_ibkr()} li passa al collegamento come
-\cod{broker\_cfg}. Per MT5 lo stesso file tiene i nomi dei simboli che
+della dashboard non va esposta: chi la raggiunge può leggerle. Per MT5 lo
+stesso file tiene i nomi dei simboli che
 l'abbinamento automatico non trova (\voce{MetaTrader 5 · Symbols} sulla
 pagina Live; \simbolo{leggi\_nomi\_simboli} controlla le righe al
 salvataggio, \simbolo{cfg\_mt5()} li passa come \cod{simboli}); all'avvio
@@ -274,7 +252,7 @@ Un runner su un broker vero parte in simulazione: \cod{dry\_run} vero, il
 motore calcola gli ordini e non li invia. Gli ordini reali richiedono tre
 cose insieme, e nessuna basta da sola:
 
-\begin{codiceInterno}{python}{Quando un runner invia davvero}{dashboard/live\_runners.py:216}
+\begin{codiceInterno}{python}{Quando un runner invia davvero}{dashboard/live\_runners.py:223}
 def ordini_reali(runner: dict) -> bool:
     r = runner or {}
     return (str(r.get("broker") or "") in BROKER_REALI
@@ -346,7 +324,7 @@ la storia della normalizzazione (\file{ensemble.json}), lo stato del
 
 \subsection{Dati vecchi}\label{sez:live-dati-vecchi}
 
-Su MT5 e IBKR le barre le procura il contesto (\vediSez{live-contesto}); sul
+Su MT5 le barre le procura il contesto (\vediSez{live-contesto}); sul
 broker su carta e nelle prove da terminale \simbolo{LoaderLiveFeed} legge i
 file del deposito e non scarica niente. In entrambi i casi un simbolo può
 restare indietro --- un provider irraggiungibile, una chiave rifiutata --- e
@@ -400,7 +378,7 @@ terminale guidano con il proprio orologio.
 
 I prezzi li legge il feed; tutto il resto --- utili, notizie, serie macro,
 tassi, feature MMS, i dati di una categoria dell'utente --- sta nelle
-categorie che i componenti dichiarano (\vediSez{nuova-fonte}). Su MT5 e IBKR
+categorie che i componenti dichiarano (\vediSez{nuova-fonte}). Su MT5
 il runner le tiene aggiornate con \simbolo{live.dati.ManutenzioneDati}.
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
@@ -507,7 +485,7 @@ serie datata vi si allinea.
 
 \subsection{Il contesto: le barre dal broker, completate}\label{sez:live-contesto}
 
-Su MT5 e IBKR il runner non legge più i file del deposito com'erano: si
+Su MT5 il runner non legge più i file del deposito com'erano: si
 procura le barre che i suoi componenti dichiarano. Il codice sta in
 \file{live/contesto/}; il punto d'ingresso è la classe \simbolo{ContestoLive}
 di \file{contesto.py}.
@@ -612,8 +590,8 @@ finisce.
   \item \textbf{Il libro.} \simbolo{GestoreStream.vettori} dà i pesi di ogni
         stream; il motore li pesa con l'ensemble, seminato con i ritorni
         degli stream del backtest (\file{live/semi\_backtest.py}), per gli
-        scale della normalizzazione e il fattore di regime, aggiunge gli
-        approcci, applica gli overlay (seminati con il PnL dell'ensemble del
+        scale della normalizzazione e il fattore di regime, aggiunge le
+        strategie con bypass, applica gli overlay (seminati con il PnL dell'ensemble del
         backtest e salvati su disco). \simbolo{compute\_orders} non manda un
         ridimensionamento sotto \cod{banda\_peso} (lo \num{0.2}\,\%
         dell'equity, \cod{live.rebalance\_band}).
@@ -942,11 +920,11 @@ ogni minuto.
 
 \noindent
 Ogni runner gira in un thread suo, con un proprio event loop
-\cod{asyncio}: \pkg{ib\_insync} ne ha bisogno per collegarsi, e un thread
-che non è il principale non ne ha uno. Fermato il runner, gli ordini di Lyra
-ancora aperti si cancellano (con ordini reali, sul conto verificato), il
-collegamento al broker si chiude --- altrimenti IBKR terrebbe occupato il
-client ID --- e il loop con lui. Il ciclo singolo di
+\cod{asyncio}: le librerie asincrone --- il data feed dell'order flow
+(\vediSez{orderflow-vivo}) --- ne vogliono uno, e un thread che non è il
+principale non ne ha. Fermato il runner, gli ordini di Lyra ancora aperti si
+cancellano (con ordini reali, sul conto verificato), il collegamento al
+broker si chiude e il loop con lui. Il ciclo singolo di
 \cod{/api/live/run\_cycle} fa lo stesso: apre il proprio loop e alla fine lo
 chiude, con il collegamento.
 

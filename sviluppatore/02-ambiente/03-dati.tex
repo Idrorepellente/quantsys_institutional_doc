@@ -61,6 +61,85 @@ artefatti solo nello spazio di lavoro, quelli del sistema
 (\file{scripts/download\_*.py}) nel codice. \file{build/prova\_app\_installata.py}
 lo prova su una build vera (\vediSez{rilascio}).
 
+\subsection{Che cosa vede chi apre lo spazio di lavoro}\label{sez:cartella-visibile}
+
+Sei cartelle, quelle in cui l'utente lavora: \pkgStrategie, \pkgOverlay,
+\pkg{metrics/}, \pkgPesi, \pkg{indicators/} e \pkgDati{}
+(\simbolo{VISIBILI} in \file{core/workspace.py}). La settima di prima,
+\pkg{approaches/}, non c'è più: \simbolo{prepare} la converte in strategie
+con bypass prima di copiare le librerie iniziali (\vediSez{strategia-bypass}).
+Il resto è del sistema, e resta fuori dalla vista in due modi diversi.
+
+\begin{center}
+\begin{tabular}{@{}L{42mm}L{50mm}L{52mm}@{}}
+\toprule
+\textbf{Che cosa} & \textbf{Dove} & \textbf{Perché lì} \\
+\midrule
+\rigaTenue
+I file di stato: progetti, preferenze delle pagine, chiave di sessione,
+token d'accesso, segni del seeding
+  & \leavevmode\file{.lyra/}, con lo stesso nome che avevano nella radice
+  & Un file nascosto, su Windows, non si riscrive più \\
+Le cartelle del sistema: \pkg{config/}, \pkg{logs/}, \pkg{output/},
+\pkg{regime/}, \pkg{runners/}, \pkg{.studio\_import/}
+  & Dove sono sempre state, nascoste
+  & Il codice e gli artefatti le cercano lì \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\textbf{Nascoste} vuol dire l'attributo omonimo su Windows, il flag
+\cod{UF\_HIDDEN} su macOS e l'elenco \file{.hidden} che leggono i file
+manager di Linux (\cod{nascondi}). Solo per le cartelle: su Windows
+\cod{CreateFile} con \cod{CREATE\_ALWAYS} rifiuta un file che ha
+l'attributo, e ogni \cod{open(\ldots, "w")} su un file di stato fallirebbe;
+un punto davanti al nome, poi, Esplora risorse non lo rispetta. Per questo i
+file si spostano e le cartelle no: \file{output/strategies/\ldots} è scritto
+nel descrittore di ogni strategia, anche di quelle del marketplace, e
+\file{regime/logics} negli import.
+
+\begin{pratica}{Leggere e scrivere un file di stato}
+Mai \cod{base / "projects.json"}. Si scrive con \cod{workspace.file\_stato}
+(o \cod{scrivi\_stato}, che prova i ripieghi), si legge con
+\cod{leggi\_da} o \cod{primo\_esistente}, che lo cercano anche nella
+radice, dove lo lasciava una versione di prima. Chi ha bisogno della lista
+dei ripieghi --- la cartella dell'utente, la temporanea --- usa
+\cod{candidati}: è la stessa per \cod{\_projects\_candidates} di
+\file{app.py}, \file{ui\_ext\_b.py}, \file{autopubblica.py} e
+\file{live\_runners.py}, che prima ne avevano una copia ciascuno. Un file
+nuovo va aggiunto a \simbolo{FILE\_STATO}, così chi aggiorna lo trova
+spostato.
+\end{pratica}
+
+\noindent
+All'avvio \cod{prepare} fa tre cose in quest'ordine: sposta i file di stato
+in \file{.lyra/} (\cod{sposta\_stato}), ricopia le librerie
+(\cod{seed}), nasconde (\cod{nascondi}). L'ordine conta: il seeding legge le
+esclusioni, e se \file{.seed\_esclusi.json} fosse ancora nella radice al
+primo avvio dopo l'aggiornamento, le strategie di libreria che l'utente aveva
+tolto tornerebbero. Un file che c'è già in \file{.lyra/} vince sul doppione
+della radice, che va in \file{.lyra/precedenti/}. \pkg{runners/},
+\pkg{.studio\_import/} e \file{.lyra/} si creano subito, così nascono già
+nascoste.
+
+\begin{attenzione}{Nel repository non succede niente}
+Una radice che contiene \file{core/paths.py} è il repository
+(\cod{workspace.sorgente}): i file restano nella radice, \file{.lyra/} non
+c'è e nessuna cartella si nasconde --- lì \pkg{config/} e \pkg{regime/}
+sono codice. Vale anche per l'app installata con \cod{LYRA\_HOME} puntata
+sul repository.
+\end{attenzione}
+
+La cartella si apre dall'app, \percorso{Settings \freccia Lyra folder}
+(\file{dashboard/ui\_ext\_cartella.py}, \cod{GET /api/workspace}): nell'app
+desktop la apre il processo principale di Electron, con il percorso che il
+backend ha scritto nel file di esecuzione. Il backend lo scrive due volte:
+subito, con la cartella e il log, poi con la porta; così la pagina d'errore,
+quando il server non arriva ad ascoltare, sa quale log aprire. La pagina non
+passa mai un percorso: chiede di aprire, e il processo principale apre solo
+una cartella (o un file \file{.log}).
+
 \subsection{Che cosa c'è sotto \file{data/}}
 
 \begin{center}

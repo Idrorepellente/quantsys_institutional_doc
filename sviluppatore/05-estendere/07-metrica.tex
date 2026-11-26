@@ -11,10 +11,19 @@ che il \cod{META} lo compone da sé con i campi \voce{Output} e \voce{Chart
 type}; il contratto completo, con gli esempi, è in
 \file{metrics/METRIC\_TEMPLATE.md}.
 
-Gira in \file{dashboard/metric\_runtime.py}, in una sandbox: builtins ridotti,
-niente \cod{import}, niente attributi \cod{\_\_dunder\_\_} né privati. Fino a
-questa versione vedeva soltanto l'equity della pagina e, quando la pagina lo
-passava, il benchmark. Ora legge anche i dati del sistema.
+Gira nel pacchetto \file{dashboard/metric\_runtime/}, in una sandbox:
+builtins ridotti, niente \cod{import}, niente attributi \cod{\_\_dunder\_\_}
+né privati. Il pacchetto era un file di \num{1820} righe; ora è un modulo per
+responsabilità --- \file{esecuzione.py} (\simbolo{run\_metric} con la
+strategia, \simbolo{run\_standalone} senza), \file{contesto.py} (le funzioni
+di uscita che il codice vede), \file{libreria.py} (sharpe, vol,
+drawdown\ldots), \file{serie.py}, \file{grafici.py}, \file{grafici3d.py},
+\file{tabelle.py}, \file{regressione.py}, \file{dati.py}, \file{dipendenze.py},
+\file{sandbox.py}, \file{tempo.py}, \file{limiti.py}, \file{template.py} ---
+e \file{\_\_init\_\_.py} espone la stessa API di prima, con la guardia
+installata per prima. Una metrica vedeva soltanto l'equity della pagina e,
+quando la pagina lo passava, il benchmark; ora legge anche i dati del sistema,
+e in Studio gira anche senza una strategia (\vediSez{metrica-studio}).
 
 \subsection{L'oggetto \cod{data}}
 
@@ -66,8 +75,8 @@ Tre regole fanno il comportamento.
   \item[Il timeframe predefinito] È quello della strategia dietro la pagina,
     letto dal \cod{DESCRIPTOR} per albero sintattico, senza importare la
     strategia (\cod{strategy\_timeframes}). Per una strategia su più
-    timeframe vale il più basso, cioè il più fine; per approcci e pagine
-    senza strategia D1; in un ensemble il più basso fra le strategie dei suoi
+    timeframe vale il più basso, cioè il più fine; per le strategie con
+    bypass e le pagine senza strategia D1; in un ensemble il più basso fra le strategie dei suoi
     stream. Il codice ne sceglie un altro con \cod{timeframe="H1"}.
   \item[Il timeframe che manca] Se su disco non c'è, lo si costruisce da uno
     più fine che lo divide esattamente (H4 da H1 prima che da M5, D1 da M5),
@@ -110,15 +119,25 @@ CAPITAL = 100000.0              # the account's balance at START
 t0 = pd.Timestamp(START) - pd.Timedelta(hours=UTC_OFFSET)       # UTC
 bar = equity_bars.index.to_series().diff().min()                # one bar
 closed = equity_bars.index[equity_bars.index + bar <= t0]       # closed at START
+if len(closed) == 0:
+    raise ValueError(f"no bar closed before START: the backtest starts at "
+                     f"{equity_bars.index[0]} UTC")
 eq = equity_bars[equity_bars.index >= closed[-1]]
+if len(eq) < 2:
+    raise ValueError(f"no bars after START: the backtest ends at "
+                     f"{equity_bars.index[-1]} UTC")
 curve = eq / eq.iloc[0] * CAPITAL
-plot(curve, f"Backtest from {START} ({len(eq) - 1} {bars_timeframe} bars)")
+gain = eq.iloc[-1] / eq.iloc[0] - 1.0
+plot(curve, f"Backtest from {START} (UTC{UTC_OFFSET:+g}) ({gain:+.2%}, "
+            f"{len(eq) - 1} {bars_timeframe} bars)", color="#42a5f5")
 \end{codiceInterno}
 
 \noindent
 La base è l'ultima barra \emph{chiusa} all'avvio, non la prima dopo: il primo
 ciclo del live decide su quella e opera subito dopo, con il saldo
-\cod{CAPITAL}.
+\cod{CAPITAL}. Senza una barra chiusa prima di \cod{START}, o senza barre
+dopo, la metrica si ferma con un errore che dice dove comincia o finisce il
+backtest; il titolo porta il fuso e il guadagno del tratto.
 
 \subsection{Grafici a più serie}
 
@@ -153,6 +172,58 @@ punti tengono \cod{closest}: lì la label giusta è quella del punto sotto il
 puntatore.
 \end{perche}
 
+\subsection{Eseguire una metrica in Studio, anche senza strategia}\label{sez:metrica-studio}
+
+\pulsante{Run} (o Ctrl+Invio) esegue il codice dell'editor e mostra subito
+sotto il numero, i grafici, le tabelle (\cod{table(\ldots)}) e le righe
+stampate. \voce{Run on} sceglie dove:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Auto] senza strategia se il codice non legge l'equity di una
+    strategia, altrimenti sullo stream con più dati.
+    \simbolo{dipendenze\_equity} (\file{metric\_runtime/dipendenze.py}) lo
+    dice dall'albero sintattico, con gli scope: le serie della strategia e le
+    funzioni di portafoglio chiamate senza la loro serie.
+  \item[Data only] \simbolo{run\_standalone}: niente \cod{equity},
+    \cod{returns} e simili, solo i dati del sistema. Serve a provare e
+    disegnare un modello sui dati mentre si scrive la strategia. Le funzioni di
+    portafoglio vogliono allora la serie esplicita, e la annualizzano dalla sua
+    frequenza.
+  \item[Uno stream] fra quelli con risultati (\cod{QS\_METRIC\_TARGETS}).
+\end{description}
+
+\noindent
+Senza strategia il codice legge \cod{candles("ES=F", "M15")} --- le candele
+come le vede un indicatore, con le sue funzioni, l'order flow \cod{fp} e la
+heatmap \cod{hm} (\simbolo{Bars} di \file{core/indicator\_lib.py}) ---,
+\cod{indicator("ema\_gap", "SPY")} per i valori di un indicatore della
+libreria, \cod{data}, \cod{stats} (\pkg{scipy.stats}) e \cod{ols(y, x)}, una
+regressione con $t$ e $p$. Le rotte sono di Studio:
+\rotta{POST}{/studio/api/metric/run}, \rotta{POST}{/studio/api/metric/deps},
+\rotta{GET}{/studio/api/metric/targets} e \rotta{POST}{/studio/api/metric/stop}.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[I grafici in 3D] \cod{chart3d}, \cod{surface} e \cod{scatter3d}
+    (\file{metric\_runtime/grafici3d.py}): superfici, punti e linee nello
+    spazio, con le scale di colori e gli assi di date, numeri o nomi; anche i
+    grafici 2D hanno ora gli assi di nomi. Si vedono in Studio, nelle pagine
+    dei risultati e in chat (\file{static/js/charts.js}); l'esportazione
+    (\vediSez{esportazione}) fa di una superficie la sua tabella, colorata
+    come una mappa di calore, e di punti e linee una tabella di $x$, $y$, $z$
+    per serie.
+  \item[Stop e tempo massimo] La corsa gira in un thread che si ferma con
+    un'eccezione asincrona: \pulsante{Stop} o \cod{TEMPO\_MASSIMO\_S} =
+    \num{120} secondi (\file{metric\_runtime/tempo.py}). L'eccezione deriva
+    da \cod{BaseException}, così un \cod{except Exception} nel codice della
+    metrica non la trattiene.
+  \item[I tetti] In \file{metric\_runtime/limiti.py}: otto grafici, \num{20000}
+    punti per grafico, sedici serie in un \cod{chart(\ldots)}, una superficie
+    di \num{40000} celle (oltre si dirada), otto tabelle di \num{500} righe e
+    \num{40} colonne, \num{400} righe stampate, \num{20000} caratteri di
+    codice.
+  \item[L'errore] torna con la sua riga, che l'editor segna.
+\end{description}
+
 \subsection{Le pagine dei risultati: stream ed ensemble}\label{sez:vista-metriche}
 
 Sulla pagina di uno stream e su quelle degli ensemble (builder, project,
@@ -177,8 +248,9 @@ metric} per ultima.
   vista (\cod{stream}, \cod{ensemble}): \cod{shown} (le chiavi accese) e
   \cod{known} (quelle esistenti quando la scelta è stata fatta).
   \cod{shown: null} = predefinite più personali attive \\
-\cod{vista\_metriche(vista)} & in \file{app.py}, anche funzione dei
-  template: \cod{off(chiave)} fa partire nascoste le predefinite nascoste,
+\cod{vista\_metriche(vista)} & \simbolo{PreferenzeViste.per\_pagina}
+  (\file{dashboard/preferenze\_viste.py}), anche funzione dei template
+  (\file{dashboard/template\_contesto.py}): \cod{off(chiave)} fa partire nascoste le predefinite nascoste,
   senza comparire per un istante; \cod{data} va in \cod{\#sv-data} \\
 \rigaTenue
 \cod{/api/metrics/compute} & con \cod{ids} e \cod{include\_inactive}:
@@ -250,8 +322,8 @@ scelta, sotto \cod{layout}, una per tutte le pagine della vista:
 \cod{\{shown, known\}} la scelta, \cod{\{layout\}} la disposizione
 (\cod{null} = \voce{Reset layout}, la disposizione predefinita: l'ordine
 della pagina, un riquadro per riga, salvo i vicini con lo stesso
-\cod{data-sv-row}, che stanno affiancati). Il server (\cod{\_clean\_layout} in
-\file{app.py}) controlla solo la forma; il resto lo fa la pagina, che sa
+\cod{data-sv-row}, che stanno affiancati). Il server (\simbolo{pulisci\_disposizione} in
+\file{dashboard/preferenze\_viste.py}) controlla solo la forma; il resto lo fa la pagina, che sa
 quali riquadri si vedono.
 
 \begin{perche}{Perché una riga può avere più di tre chiavi}

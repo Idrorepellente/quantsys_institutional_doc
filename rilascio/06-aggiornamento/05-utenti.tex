@@ -1,0 +1,59 @@
+% ===========================================================================
+%  rilascio/06-aggiornamento/05-utenti.tex
+% ===========================================================================
+\section{Che cosa vedono gli utenti}\label{sez:utenti}
+
+Niente da fare per loro. Una copia aperta trova la versione nuova entro sei
+ore (una chiusa, una decina di secondi dopo la riapertura) e la scarica
+mentre l'utente lavora. Poi:
+
+\begin{itemize}
+  \item in cima alla campanella compare \voce{Update available \textperiodcentered{} 1.0.1},
+        \enquote{A new version is ready --- click to restart and update.};
+  \item se \Lyra{} non è la finestra in primo piano, una notifica del sistema:
+        \enquote{Lyra 1.0.1 is ready};
+  \item \percorso{Settings \freccia Updates} dice a che punto è, in una riga.
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{@{}L{34mm}L{110mm}@{}}
+\toprule
+\textbf{Momento} & \textbf{\percorso{Settings \freccia Updates} dice} \\
+\midrule
+\rigaTenue
+controllo & \enquote{Version 1.0.0. Checking for a new version\ldots} \\
+download & \enquote{Version 1.0.1 is downloading: 42\%. This is 1.0.0.} \\
+\rigaTenue
+pronta & \enquote{Version 1.0.1 is ready. It installs when you close Lyra.} \\
+installazione & \enquote{Restarting to install version 1.0.1\ldots} \\
+\rigaTenue
+dopo & \enquote{Version 1.0.1 is the latest. Checked today at 10:42.} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+L'utente può non fare nulla: la versione nuova si installa quando chiude
+\Lyra, e alla riapertura c'è. Oppure \pulsante{Restart and update}, dalla
+campanella o dalle impostazioni: \Lyra{} si chiude, si aggiorna e si riapre.
+Se ci sono runner accesi l'app chiede prima (\enquote{Restart and
+update?}), perché il riavvio li ferma e non ripartono da soli; con
+\pulsantesec{Cancel} l'aggiornamento aspetta la chiusura.
+
+\subsection{Che cosa cambia nella cartella dell'utente}
+
+Il programma sì, i dati no: strategie scritte dall'utente, progetti,
+impostazioni, accesso e chiavi stanno nella cartella di \Lyra, fuori dal
+programma, e l'aggiornamento non li tocca. Prima di sostituire i file l'app
+chiude il backend e i processi che ha avviato (backtest in corso, calcoli):
+su Windows tenevano aperti i file del programma e l'installazione si
+fermava.
+
+\begin{attenzione}{Le librerie si completano, non si sovrascrivono}
+A ogni avvio l'app aggiunge alla cartella dell'utente i file delle librerie
+iniziali che gli mancano, e lascia com'è quello che c'è. Un artefatto
+\emph{nuovo} di una versione nuova arriva quindi anche a chi ha già
+installato; una \emph{correzione} a un artefatto di serie, invece, non
+raggiunge chi ne ha già la copia, perché quella copia ora è sua. Una
+correzione che deve arrivare a tutti va data con un nome nuovo, o detta.
+\end{attenzione}

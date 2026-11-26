@@ -189,13 +189,35 @@
 %  Resta un limite: una scatola piu' larga della giustezza sborda comunque.
 %  Per un percorso lungo si usa \file{} (testo normale, si spezza) oppure lo
 %  si mette in un blocco di codice.
+%
+%  Il \leavevmode in testa serve quando \cod{} apre una cella di tabella (una
+%  colonna p{}): lì TeX è ancora in modo verticale, e la penalità finirebbe
+%  nella lista verticale prima del testo. La cella allora non ha una prima
+%  riga a cui allinearsi, e il suo contenuto scende di una riga rispetto alle
+%  celle accanto. Dentro una frase non cambia nulla.
+%
+%  Dopo la scatola, invece, la riga va a capo liberamente solo se quello che
+%  segue non è punteggiatura: una riga che comincia con «,» o «)» staccati
+%  dal codice a cui appartengono si legge come un errore di stampa. Davanti
+%  alla punteggiatura resta una penalità alta e non infinita: TeX ci va a
+%  capo solo se l'alternativa è una riga che sborda nel margine.
+\makeatletter
 \DeclareRobustCommand{\cod}[1]{%
-  \penalty50
+  \leavevmode\penalty50
   \tcbox[on line, boxsep = 0.6pt, left = 1.4pt, right = 1.4pt, top = 0pt,
          bottom = 0pt, arc = 2pt, boxrule = 0pt,
          colback = lyraPannello, colframe = lyraPannello]
         {\ttfamily\small #1}%
-  \penalty0 }
+  \futurelet\lyra@dopoCod\lyra@codFine}
+\def\lyra@codFine{%
+  \def\lyra@codPen{\penalty5000 }%
+  \ifx\lyra@dopoCod,\else\ifx\lyra@dopoCod.\else\ifx\lyra@dopoCod;\else
+  \ifx\lyra@dopoCod:\else\ifx\lyra@dopoCod)\else\ifx\lyra@dopoCod!\else
+  \ifx\lyra@dopoCod?\else
+    \penalty0 \let\lyra@codPen\relax
+  \fi\fi\fi\fi\fi\fi\fi
+  \lyra@codPen}
+\makeatother
 
 % Percorso di file nel testo.
 %  Usa lo stesso ciclo di \percorsoHTTP (definito in comune/macro.tex): un nome
@@ -203,7 +225,9 @@
 %  di sillabazione, quindi in una colonna stretta sborda. Con i punti di
 %  interruzione dopo / _ . e - va a capo dove si legge comunque.
 %  Il ciclo richiede ASCII e niente spazi: per il resto c'e' \cod{}.
-\DeclareRobustCommand{\file}[1]{{\color{lyraInchiostro!78}\percorsoHTTP{#1}}}
+%  \leavevmode: come per \cod{}, il \color in testa a una cella di tabella
+%  farebbe scendere il testo di una riga.
+\DeclareRobustCommand{\file}[1]{\leavevmode{\color{lyraInchiostro!78}\percorsoHTTP{#1}}}
 
 % ===========================================================================
 %  Un COMMENTO del sorgente citato per esteso

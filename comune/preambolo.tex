@@ -218,6 +218,13 @@
 %  L'indice è composto con titletoc, non con tocloft: i due pacchetti si
 %  contendono le stesse macro e caricarli insieme rompe l'indice in modi che
 %  si vedono solo a documento finito.
+%
+%  Il numero di pagina sta in una cassetta larga \@pnumwidth: quella di serie
+%  (1.55em) non contiene tre cifre in grassetto, e un capitolo da pagina 100 in
+%  poi sbordava di un punto nel margine.
+\makeatletter
+\renewcommand{\@pnumwidth}{2em}
+\makeatother
 \titlecontents{chapter}[0pt]
   {\addvspace{9pt}\sffamily\bfseries}
   {\color{lyraAccentoScuro}\contentslabel{1.6em}}

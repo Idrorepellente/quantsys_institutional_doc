@@ -35,6 +35,22 @@ The job goes into the queue and the bell tells you when it is done. Below the
 fields, a line says what is already there: how many files, how much space, up
 to when they go.
 
+\paragraph{While it downloads.} The download appears under the fields, in
+\voce{Downloads}, with a bar that moves symbol by symbol: how much is done,
+what it is downloading and how many of how many (\enquote{GBPJPY (7/12)}), and
+the time left. A download made of several steps --- all the asset classes,
+or the daily and the five-minute bars together --- also says which step it is
+on. Inside a
+pair the bar keeps moving too: day by day for the ticks of the footprint,
+year by year for a long Dukascopy history. The list stays the same if you leave the page and come back;
+\pulsantesec{Stop} ends a download, \pulsantesec{Remove} and
+\pulsantesec{Clear finished} take finished ones off the list.
+
+\figuraSchermata{0.62}{figure/schermate/data-download-progress.png}
+  {A download of twelve currency pairs at the fifth: the share done, the
+   pair, and the time left.}
+  {data-download-progress}
+
 \begin{nota}{Intraday bars from Yahoo Finance}
 Yahoo Finance is free and needs no key, but keeps intraday bars only for a
 while: the last \num{60} days for 5, 15 and 30 minutes, \num{730} days for
@@ -57,8 +73,137 @@ traded in and out every month, the old way turned a Sharpe of 0.97 into
 
 The \voce{Your data} panel accepts CSV, Parquet and XLSX files dragged onto
 it. The system recognises by itself columns written in capitals, dates given
-as an index or as a column, and prefixes such as \campo{adj\_}. The
-\voce{Expected format} panel shows what it expects.
+as an index or as a column (also with the date and the time in two columns,
+and European dates such as \texttt{02/01/2024}), and prefixes such as
+\campo{adj\_}. The instrument takes the name of the file, without the words
+that say what is inside it: \texttt{AAPL\_D1.csv} becomes \texttt{AAPL},
+\texttt{EUR\_USD\_ticks.csv} becomes \texttt{EURUSD}. The
+\voce{Expected format} panel shows what it expects. A file of trades, of
+quotes or of volume at each price becomes the footprint of the instrument
+(next section); a file of the order book becomes its real liquidity
+(\vediSez{data-orderbook}). Compressed CSV files (\file{.csv.gz}) are read as
+they are.
+
+\subsection{Footprint data: the volume at each price}\label{sez:data-footprint}
+
+A candle keeps four prices and a volume. The \emph{footprint} keeps what
+happened inside the bar: at each price, how much was sold at the bid and how
+much was bought at the ask --- who took the initiative, and where. The View
+draws it when you zoom in (\vediSez{view-footprint}). It cannot be rebuilt
+from candles: it needs the single trades or, for currencies, the single
+quotes.
+
+\paragraph{Dukascopy ticks.} The candles downloaded from Dukascopy are bars
+of the bid side, without the volume at each price. For the footprint choose
+\campo{Dukascopy} as provider and \campo{Ticks --- footprint} as timeframe: a
+box opens below, where you pick the pairs and the first and last day (UTC).
+The job downloads every tick of those days and builds the footprint on
+one-minute bars, with rows of half a pip (0.005 on the yen pairs). Days
+already downloaded are skipped, and a day that fails is retried the next
+time. The five-minute candles missing for those days are built from the same
+ticks; the ones you have are not touched. Below the box, the footprints
+already on disk.
+
+\figuraSchermata{0.82}{figure/schermate/data-footprint-ticks.png}
+  {Ticks for the footprint: two pairs, two days. EURUSD is chosen to start
+   with because it has been downloaded before.}
+  {data-footprint-ticks}
+
+\begin{nota}{What the volume means on currencies}
+The currency market has no central record of trades: a tick is a change of
+the best bid or ask, not a trade. The volume of a forex footprint is the
+\emph{number of ticks}, and who took the initiative is inferred from the
+move of the mid price: up, a buyer; down, a seller; unchanged, as before.
+It is the tick-volume footprint that the trading platforms show on forex.
+On futures, stocks and crypto a file of trades gives the real volume and,
+when it has it, the real side.
+\end{nota}
+
+\paragraph{A file of your own.} Drag it onto \voce{Your data} like any
+other file. It is read in one of four shapes:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Levels] One row per bar and price, with the volume at the bid and
+    at the ask --- or the volume and the delta, or the volume and one side,
+    or the volume alone (the footprint then shows totals). With an open and a
+    close column the candles are rebuilt too.
+  \item[Levels in JSON] One row per bar, with a column holding the levels.
+  \item[Trades] One row per trade, with price, size and side. Without a
+    side, the bid and ask of the moment decide (at the ask, a buyer), then
+    the price moves.
+  \item[Quotes] One row per tick, with bid and ask: a Dukascopy tick export,
+    for example.
+\end{description}
+
+\noindent
+The names used by ATAS, Sierra Chart, Quantower, NinjaTrader, Dukascopy,
+Databento, Polygon and the crypto exchanges are recognised on their own, and
+the summary after the upload says which column was read as what. The size
+of the rows comes from the prices (0.25 on a future quoted in quarters of a
+point; half a pip on currencies); bars stamped with their end instead of
+their start are moved back when the candles already stored show it. If the
+prices do not match the candles you have --- another source, another
+contract --- the summary says so. When the times do not tell how long a bar
+is, the page asks; when the instrument is new and the file adds candles, it
+asks what kind of instrument it is.
+
+\figuraSchermata{0.6}{figure/schermate/data-footprint-upload.png}
+  {A footprint exported from a trading platform: the columns understood, the
+   size of the rows, the candles rebuilt.}
+  {data-footprint-upload}
+
+\begin{attenzione}{When a file is refused}
+A file that looks like order flow but has no price for its rows, a side
+column with values that mean neither buy nor sell, negative volumes, a single
+side with nothing to derive the other from: the upload stops, says why, and
+shows the four shapes with an example each.
+\end{attenzione}
+
+\subsection{The order book: the real liquidity}\label{sez:data-orderbook}
+
+The footprint says what was \emph{traded} at each price. The order book says
+what was \emph{waiting} to be traded: the size of the limit orders at each
+price, on the bid --- who wants to buy --- and on the ask --- who wants to sell
+--- moment by moment. Drawn over time it is the liquidity heatmap of the View
+(\vediSez{view-heatmap}), and indicators, strategies and Genetics read it too.
+Stops are not in it: until they trigger, they are not in the book.
+
+A book is a file of market depth, dragged onto \voce{Your data} like any
+other. Lyra recognises three shapes:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[A whole book per row] The price and size of each level, side by side:
+    Databento MBP-10 (\cod{bid\_px\_00}, \cod{ask\_sz\_00}\ldots), the book
+    snapshots of Tardis (\cod{bids[0].price}\ldots) and tables written the same
+    way.
+  \item[Updates] One level that changes per row, a size of zero meaning it was
+    removed: the L2 updates of Tardis.
+  \item[A long table] The whole book on several rows with the same time:
+    time, side, price, size.
+\end{description}
+
+\noindent
+Files of this kind are large, so the book is read in the background while the
+page stays usable, and \file{.csv.gz} files are read without unpacking them.
+The book changes many times a second; Lyra looks at it once a second and keeps,
+for each minute and price, the average size waiting and the size at the end of
+the minute, within 5\,\% of the price. The summary after the upload says what
+was read, how many levels per side, which column gave the time and the period
+now covered.
+
+\figuraSchermata{0.5}{figure/schermate/data-orderbook-upload.png}
+  {Half an hour of the E-mini S\&P 500 book from Databento, loaded for
+   \texttt{ES=F}: the format recognised, the period the book now covers, how it
+   was sampled.}
+  {data-orderbook-upload}
+
+\noindent
+A book needs the candles of its instrument: the heatmap is drawn on them, and
+the strategies read it there. When the name of the file is not an instrument
+you have candles for --- Databento names its files after the exchange and the
+contract, such as \texttt{GLBX\_MDP3, ESH4} --- the page asks which instrument
+the book belongs to. In the live the book of the instrument comes from the data
+feed set up on the Live page (\vediSez{orderflow-feed}).
 
 \subsection{The categories}
 
@@ -167,6 +312,30 @@ one running at the same moment.
   \item[\pulsante{Delete live data}] Removes \file{data/live}. A runner that
     is on downloads again what it needs, from where \file{data/} ends.
 \end{description}
+
+\paragraph{Debug data: what the strategies drew in the live.}
+A strategy can draw what it computes with \cod{chart(symbol)}
+(\vediSez{view-plots}). In a backtest that is always recorded; in the live
+only with \voce{Save debug data} on. Then every bar a live strategy decides is
+recorded with its drawings and its trades, one session each time a runner
+starts, in \file{output/live\_debug}; the View shows them as
+\voce{<strategy> \textperiodcentered{} live} (\vediSez{view-live}). The
+setting applies from the next bar, without restarting the runners.
+
+\figuraSchermata{0.9}{figure/schermate/data-live-debug.png}
+  {\voce{Save debug data} on, with the strategy it recorded: its timeframe,
+   sessions, period, trades and the space it takes.}
+  {data-live-debug}
+
+\noindent
+Off, \cod{chart(symbol)} does nothing in the live, as before: a drawing never
+changes a decision. What a strategy reads from your indicators with
+\cod{indicator(...)} (\vediSez{studio-indicators}) is computed either way,
+because it is part of its decisions. Each strategy with debug data has
+\pulsante{Open in the View} and \pulsante{Delete}; deleting the live data
+above does not touch them. The drawings sit on the candles of the system:
+the bars of the live appear once the live data are merged (or the period is
+downloaded), and until then the View says up to where the live ran.
 
 \paragraph{With saving off: what the runners no longer need.}
 A runner can stay on for months, and so can the temporary folder. With saving

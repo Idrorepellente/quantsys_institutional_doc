@@ -1,0 +1,211 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/12-agente.tex
+% ===========================================================================
+\section{L'agente: guide, strumenti, prova e grafici}\label{sez:agente}
+
+L'agente della pagina Agent lavora con un modello di Ollama --- il modello
+locale dell'utente, spesso piccolo --- e con gli strumenti del sistema. Tutto
+quello che legge (prompt, guide, esiti degli strumenti) è in inglese: due
+lingue nello stesso contesto confondono un modello piccolo più di qualunque
+istruzione.
+
+\begin{center}
+\begin{tabular}{@{}L{44mm}R{12mm}L{82mm}@{}}
+\toprule
+\textbf{Modulo} & \textbf{KB} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{agent.py} & \num{105} & Rotte della chat, caso d'uso, prompt, ciclo
+  collegato alla scrittura, reti di sicurezza dopo il ciclo, salvataggio. \\
+\file{agent\_guide.py} & \num{32} & Quali \emph{sezioni} delle guide entrano
+  nel prompt, il contratto per caso d'uso, \cod{read\_guide}. \\
+\rigaTenue
+\file{agent\_tools.py} & \num{40} & Protocollo, registro, ciclo, fusibile. \\
+\file{agent\_tools\_sistema.py} & \num{101} & Gli strumenti sul sistema vivo. \\
+\rigaTenue
+\file{agent\_verifiche.py} & \num{41} & La prova di un artefatto scritto. \\
+\file{agent\_blueprint.py} & \num{40} & Il grafo di nodi: catalogo, formato a
+  righe, compilazione. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Il prompt e il suo budget}
+
+\simbolo{\_system\_prompt\_steps} compone il prompt in quest'ordine: chi è
+l'agente, che cosa fa e come lavora, gli strumenti; le sezioni delle guide del
+caso d'uso; l'indice delle sezioni rimaste fuori; il protocollo (codice o
+blueprint); in fondo il \emph{contratto} del caso d'uso
+(\simbolo{agent\_guide.RIEPILOGO}), che dice anche come l'artefatto viene
+provato. L'ultima cosa letta è quella che un modello piccolo segue di più: per
+questo il contratto sta in fondo, e per ogni caso d'uso è il suo (prima in
+fondo c'era sempre quello delle strategie, anche per una metrica).
+
+Le guide si leggono a \emph{sezioni}, non per intero: \simbolo{SELEZIONE}
+elenca per ogni coppia (caso d'uso, modalità) le sezioni in ordine di
+importanza, e \simbolo{componi} le aggiunge finché c'è posto. Il posto lo
+decidono tre numeri:
+
+\begin{center}
+\begin{tabular}{@{}L{44mm}L{94mm}@{}}
+\toprule
+\textbf{Dove} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+\cod{LYRA\_AGENT\_NUM\_CTX} & Il contesto del modello in token; predefinito
+  \num{16384}. Chi lo alza riceve più guida senza toccare il codice. \\
+\cod{\_NUM\_PREDICT} & \num{4096} token per la risposta. \\
+\rigaTenue
+\cod{\_QUOTA\_PROMPT} & Il prompt prende al più il \perc{45} del contesto, a
+  \num{3.2} caratteri per token: con il predefinito circa \num{23500}
+  caratteri, di cui \num{10000}--\num{13000} di guida. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Le sezioni rimaste fuori compaiono in un indice, con l'esempio della chiamata
+che le legge (\cod{read\_guide}, a parti di \num{7000} caratteri). Le guide si
+leggono dal codice installato (\simbolo{radice\_codice}), perché alcune non
+vengono copiate nello spazio di lavoro. Rinominare una sezione di una guida
+vuol dire aggiornare \simbolo{SELEZIONE}: la prova controlla che ogni sezione
+scelta esista.
+
+La conversazione del turno si stringe \emph{prima} di mandarla
+(\simbolo{\_compatta\_storia}): la richiesta dell'utente resta intera, gli
+ultimi quattro messaggi pure; dei passi vecchi restano il senso e gli esiti,
+non il codice già scritto (che è sul disco) né i log interi. Senza, Ollama
+butta i messaggi più vecchi per far posto: per primo la richiesta. Dei
+messaggi salvati arriva il solo testo: i riquadri e i metadati in coda
+(\cod{<!--interfacce:...-->}, \cod{<!--meta:...-->}) sono per la pagina,
+costavano contesto e --- quelli della fedeltà --- mostrano le operazioni che
+l'utente tiene nascoste al modello.
+
+\subsection{Scrivere e provare}
+
+Ogni scrittura passa da \simbolo{scrivi\_artefatto}: lo strumento
+\cod{write\_artifact}, i blocchi \cod{file:} della risposta e le correzioni.
+Nell'ordine:
+
+\begin{enumerate}[leftmargin = 1.6em, itemsep = 2pt]
+  \item il \emph{perimetro}: nel caso d'uso \enquote{metrica} si scrive una
+    metrica, non una strategia (il limite sta nello strumento, non solo nel
+    prompt);
+  \item nome, file (metrica, indicatore e regola di regime sono un file solo,
+    qualunque nome abbia), codice che non è arrivato, dimensione;
+  \item la \emph{sicurezza}, prima di scrivere
+    (\simbolo{agent\_verifiche.sicurezza}): import vietati, file, rete;
+  \item la scrittura, con la copia di ciò che c'era; il \file{run\_backtest.py}
+    delle strategie lo scrive il sistema;
+  \item la \emph{prova} (\simbolo{agent\_verifiche.verifica}), l'artefatto
+    eseguito come lo esegue il sistema: una strategia si importa, si controlla
+    il \cod{DESCRIPTOR} e si chiama \cod{generate\_signals} su barre sintetiche
+    come la chiama il motore; di una strategia con bypass si controllano il
+    descrittore, la firma di \cod{build} e la scoperta del registro, perché
+    eseguire \cod{build} è già il backtest; weight mode e overlay
+    girano su stream sintetici (l'overlay anche contro lo sguardo in avanti);
+    metrica e indicatore nel loro runtime; la regola di regime su una serie;
+  \item se la prova non passa si \emph{torna indietro}, alla versione di prima
+    o a niente, e al modello arrivano l'errore con file e riga, il perché,
+    che cosa fare e, quando c'è, lo scheletro giusto.
+\end{enumerate}
+
+\cod{read\_artifact} restituisce tutti i file di un artefatto a cartella, o il
+grafo se è nato a blocchi: prima solo il file principale, e della strategia
+del \emph{Quick start} si vedeva il \cod{DESCRIPTOR} senza la classe.
+
+\subsection{Il ciclo e il fusibile}
+
+\simbolo{agent\_tools.ciclo}: modello \freccia{} blocchi file scritti e provati
+subito \freccia{} strumenti \freccia{} esiti nella conversazione \freccia{}
+modello, al più \num{12} passi. Una scrittura respinta fa proseguire il ciclo
+anche senza altre chiamate, perché si corregga nello stesso turno. Il fusibile
+ha due regole:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Letture ed esecuzioni] La firma è strumento più argomenti: la stessa
+    chiamata fallita due volte non si esegue la terza, e al modello arriva
+    l'ordine di cambiare la causa.
+  \item[Scritture] La firma comprende il \emph{contenuto}: una correzione non
+    è mai una ripetizione. Prima la firma escludeva i file, e la terza
+    scrittura di un artefatto respinto due volte --- quella corretta --- non
+    veniva eseguita. Lo stesso errore ripetuto con codici diversi riceve
+    dalla seconda volta l'ordine di rileggere il contratto e riscrivere il
+    file per intero (\simbolo{\_insisti}).
+\end{description}
+
+\noindent
+Una scrittura riuscita azzera il fusibile: il sistema è cambiato, e rilanciare
+il backtest che prima falliva è giusto.
+
+\subsection{Dopo il ciclo}
+
+\simbolo{api\_chat\_message} recupera ciò che non è passato dal ciclo: una
+risposta tagliata dentro un blocco file, codice in recinti generici, una
+richiesta di creazione rimasta senza file, un artefatto rimasto respinto (un
+giro di correzione con l'errore vero), un backtest lanciato senza attesa che
+cade nei primi secondi. Una \emph{richiesta di creazione} è un verbo che ha per
+oggetto un artefatto (\simbolo{\_caso\_da\_intento}): il sostantivo più vicino
+al verbo decide, e un progetto o un ensemble non sono artefatti da scrivere ---
+\enquote{make a project with A and B, ERC weights} chiede un progetto, e prima
+faceva generare a forza un weight mode. Se alla fine qualcosa è stato
+respinto, una nota del sistema in coda alla risposta lo dice, anche quando il
+modello ha scritto il contrario.
+
+\subsection{Progetti e grafici in chat}
+
+\cod{create\_project} passa da \simbolo{\_crea\_o\_sostituisci\_progetto}, la
+funzione della pagina Projects: stessi campi e id, lo stesso nome sostituisce,
+e di un progetto esistente restano le impostazioni che l'agente non tocca.
+Il progetto si calcola con la sua configurazione e si disegna;
+\cod{build\_ensemble} usa \cod{inverse\_cov} per difetto, come la pagina.
+
+Gli strumenti con un'\emph{interfaccia} restituiscono \cod{dati\_interfaccia};
+il ciclo li raccoglie e la risposta li salva in coda al messaggio
+(\cod{<!--interfacce:[\ldots]-->}). \file{agent.js} li disegna in SVG:
+
+\begin{center}
+\begin{tabular}{@{}L{30mm}L{42mm}L{66mm}@{}}
+\toprule
+\textbf{Tipo} & \textbf{Da} & \textbf{Contenuto} \\
+\midrule
+\rigaTenue
+\cod{grafico\_equity} & \cod{show\_stream}, \cod{compare\_streams},
+  \cod{build\_ensemble}, \cod{create\_project}, \cod{show\_project}
+  & Equity con SPY, sei metriche, i pesi dal maggiore, la tabella del
+    confronto. \\
+\cod{metrica} & \cod{run\_metric} & Il numero; i grafici del runtime:
+  \cod{line}, \cod{function}, \cod{bars}, \cod{heatmap}, \cod{figure}. \\
+\rigaTenue
+\cod{indicatore} & \cod{run\_indicator} & Il prezzo (neutro), le linee
+  sovrapposte, un pannello per quelle \cod{separate}. \\
+\cod{fedelta} & \cod{measure\_fidelity} & Le misure della fedeltà alle
+  operazioni fatte a mano, il prezzo con le operazioni, le due fasce della
+  posizione, la tabella (\vediSez{fedelta}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Le metriche di stream ed ensemble sono in punti percentuali (\cod{cagr\_pct},
+\cod{max\_dd\_pct}, \cod{vol\_annual\_pct}): il formato si sceglie dalla
+chiave, non dal valore --- prima un CAGR dello \perc{0,8} si leggeva
+\perc{+80}. \cod{run\_metric} calcola come le pagine: su uno stream, su un
+progetto con la sua configurazione o su più stream come ensemble;
+\cod{run\_indicator} sulle barre vere di un simbolo.
+
+\subsection{La prova}
+
+\file{tests/prova\_agente.py} gira su una copia dell'app con otto stream, tre
+progetti e quindici anni di barre sintetiche, e un Ollama finto \emph{a
+copione}: ogni risposta del modello è scritta nella prova e può guardare
+l'esito che il sistema gli ha appena restituito. Prova le guide e i prompt
+(sezioni esistenti, contratti, budget, lingua, nomi del contratto contro le
+enumerazioni del codice), gli esempi delle guide nella strada di scrittura,
+rifiuti e ritorni indietro, blueprint, progetti, metriche e indicatori, il
+ciclo e il fusibile, e la chat completa via HTTP: strategia respinta,
+corretta, walk-forward vero e grafico; metrica e indicatore disegnati;
+correzione dopo il turno; nota del sistema; conversazione compattata;
+blueprint dopo un JSON storto. \file{tests/e2e\_studio.js} prova i riquadri nei
+due temi e una chiamata a \cod{run\_indicator} dal vivo. Gli strumenti delle
+operazioni a mano hanno la loro prova (\vediSez{fedelta}).

@@ -1,0 +1,81 @@
+% ===========================================================================
+%  rilascio/10-appendici/03-percorsi.tex
+%  I percorsi sui computer degli utenti vengono da electron-builder (il nome
+%  del prodotto, «Lyra») e da electron-updater (il nome del pacchetto,
+%  «lyra-desktop», nel package.json): cambiarli sposta queste cartelle.
+% ===========================================================================
+\chapter{Dove stanno i file}\label{cap:percorsi}
+
+\section{Sul computer che costruisce}
+
+\begin{center}
+\begin{tabular}{@{}L{66mm}L{78mm}@{}}
+\toprule
+\textbf{Cartella} & \textbf{Che cosa contiene} \\
+\midrule
+\rigaTenue
+\file{.venv/} & L'ambiente Python del progetto. \\
+\file{dist/lyra-backend/} & Il backend costruito da PyInstaller. \\
+\rigaTenue
+\file{build/\_work/} & I file di lavoro di PyInstaller. \\
+\file{dashboard/electron/node\_modules/} & Electron e gli strumenti di
+  build (\cod{npm ci}). \\
+\rigaTenue
+\file{dashboard/electron/dist-backend/} & Il backend, dove electron-builder
+  lo prende. \\
+\file{dashboard/electron/dist/} & I pacchetti (\vediSez{dist}). \\
+\rigaTenue
+\percorsoWin{%LOCALAPPDATA%\electron-builder\Cache} & I binari che
+  electron-builder scarica alla prima build. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Tutte fuori dal repository: git le ignora.
+
+\section{Sui computer degli utenti}
+
+\begin{center}
+\begin{tabular}{@{}L{40mm}L{104mm}@{}}
+\toprule
+\textbf{Che cosa} & \textbf{Windows} \\
+\midrule
+\rigaTenue
+il programma & \percorsoWin{%LOCALAPPDATA%\Programs\Lyra} (installato «Solo
+  per me»), oppure \percorsoTesto{C:\textbackslash Program Files\textbackslash Lyra} \\
+la fonte degli aggiornamenti & \percorsoWin{resources\app-update.yml}, nella
+  cartella del programma \\
+\rigaTenue
+il backend & \percorsoWin{resources\backend\lyra-backend.exe}, nella
+  cartella del programma \\
+la cartella di \Lyra{} (i dati) & \percorsoWin{%LOCALAPPDATA%\Lyra}; altrove
+  con la variabile \cod{LYRA\_HOME} \\
+\rigaTenue
+il log del backend & \percorsoWin{logs\backend.log}, nella cartella di
+  \Lyra{} (nascosta) \\
+il log degli aggiornamenti & \percorsoWin{%APPDATA%\lyra-desktop\logs\updater.log} \\
+\rigaTenue
+la versione scaricata & \percorsoWin{%LOCALAPPDATA%\lyra-desktop-updater} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tabular}{@{}L{40mm}L{50mm}L{50mm}@{}}
+\toprule
+\textbf{Che cosa} & \textbf{macOS} & \textbf{Linux} \\
+\midrule
+\rigaTenue
+il programma & \percorsoWin{/Applications/Lyra.app} & l'AppImage, dove
+  l'utente l'ha messa \\
+la cartella di \Lyra{} & \percorsoTesto{\textasciitilde/Library/\allowbreak Application Support/\allowbreak Lyra} &
+  \percorsoWin{~/.local/share/Lyra} \\
+\rigaTenue
+il log degli aggiornamenti & \percorsoWin{~/Library/Logs/lyra-desktop} &
+  \percorsoWin{~/.config/lyra-desktop/logs} \\
+la versione scaricata & \percorsoWin{~/Library/Caches/lyra-desktop-updater} &
+  \percorsoWin{~/.cache/lyra-desktop-updater} \\
+\bottomrule
+\end{tabular}
+\end{center}

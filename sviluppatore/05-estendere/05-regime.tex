@@ -14,7 +14,7 @@ entrambe \cod{trend\_vol}, con parametri diversi.
 
 \subsection{La regola}
 
-\begin{codiceInterno}{python}{Il contratto della regola}{regime/logics/\_\_init\_\_.py:7}
+\begin{codiceInterno}{python}{Il contratto della regola}{regime/logics/\_\_init\_\_.py:9}
     META = {
         "key": "mia_regola",
         "label": "La mia regola",
@@ -64,7 +64,7 @@ Le tre regole installate:
 
 \subsection{Il mercato}
 
-\begin{codiceInterno}{python}{Il contratto del mercato}{regime/markets/\_\_init\_\_.py:12}
+\begin{codiceInterno}{python}{Il contratto del mercato}{regime/markets/\_\_init\_\_.py:14}
     META = {
         "key": "equity",
         "label": "Azioni",
@@ -81,7 +81,7 @@ Le tre regole installate:
 Un esempio reale, che mostra come si usa \cod{priority} e che cosa
 significa \cod{"self"} fra i driver:
 
-\begin{codiceInterno}{python}{Il mercato valutato per primo}{regime/markets/forex.py:17}
+\begin{codiceInterno}{python}{Il mercato valutato per primo}{regime/markets/forex.py:22}
 META = {
     "key": "forex",
     "label": "Forex",
@@ -131,7 +131,7 @@ compare con un nome e si cerca con un altro.
 I \cod{params} dichiarati dal mercato scavalcano i \cod{defaults} dichiarati
 dalla regola, e il punto in cui accade è uno solo:
 
-\begin{codiceInterno}{python}{Dove i due artefatti si incontrano}{regime/logics/\_\_init\_\_.py:89}
+\begin{codiceInterno}{python}{Dove i due artefatti si incontrano}{regime/logics/\_\_init\_\_.py:99}
 def apply(logic_key: str, close, params: dict | None = None):
     if logic_key not in REGISTRY:
         raise KeyError(f"unknown regime rule: '{logic_key}' "

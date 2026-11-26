@@ -237,8 +237,9 @@ The backtest and the live runner apply it the same way.
 
 \noindent
 When it cannot apply, the note says why: a strategy whose backtest predates
-this version has no saved positions (run it again), an approach produces only
-its curve and is left as it is, and without daily prices for an asset the
+this version has no saved positions (run it again), a strategy that computes
+its own returns produces only its curve and is left as it is, and without
+daily prices for an asset the
 correction is off for that project. You can turn it off in Config
 (\vediSez{config}).
 

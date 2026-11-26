@@ -1,0 +1,27 @@
+% ===========================================================================
+%  rilascio/07-casi/03-note.tex
+% ===========================================================================
+\section{Le note della versione}\label{sez:note}
+
+\cod{--notes FILE} mette il contenuto del file nella pagina della release su
+GitHub, quella che si apre da \pulsantesec{What's new} nell'app. Testo
+semplice o Markdown; in inglese, come l'app; scritte per chi usa \Lyra, non
+per chi la sviluppa: che cosa cambia per lui, non che cosa è cambiato nel
+codice.
+
+\begin{codiceInterno}{testo}{Un esempio}{note-versioni/1.0.1.md}
+## What's new
+
+- Backtests with more than ten strategies start up to twice as fast.
+
+## Fixed
+
+- The equity chart no longer goes blank after switching theme.
+- Exports keep the column order you chose.
+\end{codiceInterno}
+
+\noindent
+Senza \cod{--notes} la pagina ha solo i file, e \pulsantesec{What's new}
+mostra una pagina vuota. Le note di una versione già pubblicata si possono
+correggere anche dopo, a mano, dalla pagina della release su GitHub
+(\voce{Edit}): non cambiano nulla per le copie.

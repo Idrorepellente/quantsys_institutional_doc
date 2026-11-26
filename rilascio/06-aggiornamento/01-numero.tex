@@ -1,0 +1,42 @@
+% ===========================================================================
+%  rilascio/06-aggiornamento/01-numero.tex
+% ===========================================================================
+\section{Scegliere il numero}\label{sez:numero}
+
+Il numero è l'unica cosa che una copia guarda per decidere se aggiornarsi:
+se quello pubblicato è più alto del suo, lo scarica. Tre parti,
+\cod{PRINCIPALE.SECONDARIA.CORREZIONE}, e se ne alza una sola.
+
+\begin{center}
+\begin{tabular}{@{}L{56mm}L{30mm}L{28mm}L{22mm}@{}}
+\toprule
+\textbf{Che cosa cambia} & \textbf{Si alza} & \textbf{Esempio} & \textbf{Opzione} \\
+\midrule
+\rigaTenue
+solo correzioni & la terza & 1.0.0 \freccia 1.0.1 & \cod{--patch} \\
+funzioni nuove, e quello che c'era funziona come prima & la seconda; la
+  terza torna a 0 & 1.0.1 \freccia 1.1.0 & \cod{--minor} \\
+\rigaTenue
+cambiamenti che chi usa l'app deve conoscere: dati da rifare, comportamenti
+  diversi & la prima; le altre tornano a 0 & 1.4.2 \freccia 2.0.0 &
+  \cod{--major} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Al posto del numero si può dare l'opzione, e \file{release.py} lo calcola da
+quello nel \file{package.json}. Due regole, che \file{release.py} controlla
+prima di costruire:
+
+\begin{itemize}
+  \item il numero è \textbf{più alto} di tutte le versioni già pubblicate: una
+        versione più bassa, o uguale, non la riceverebbe nessuno;
+  \item un numero \textbf{non si riusa}, nemmeno dopo aver cancellato la sua
+        release: chi l'aveva già scaricata non riceverebbe quella nuova con lo
+        stesso numero.
+\end{itemize}
+
+\noindent
+Le versioni di prova per pochi si chiamano \cod{X.Y.Z-beta.N}
+(\vediSez{beta}).

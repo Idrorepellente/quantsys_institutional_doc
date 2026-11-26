@@ -1,0 +1,90 @@
+% ===========================================================================
+%  rilascio/04-build/01-comando.tex
+% ===========================================================================
+\section{La prima build}\label{sez:build}
+
+Prima di distribuire, una build di prova, da installare e guardare. Con
+l'ambiente attivo, dalla cartella del progetto:
+
+\begin{codiceInterno}{console}{Una build di prova}{build/build\_app.py}
+python build/build_app.py
+\end{codiceInterno}
+
+\noindent
+In ordine, fa questo. Ogni controllo viene prima del lavoro lungo: scoprire
+un errore dopo dieci minuti di PyInstaller non serve a nessuno.
+
+\begin{enumerate}[itemsep = 3pt]
+  \item \textbf{La fonte degli aggiornamenti}, prima di tutto: con i
+        segnaposto o con un repository che senza credenziali risponde
+        \cod{404} si ferma, perché quell'installer non si aggiornerebbe mai.
+  \item \textbf{Tre controlli sul codice}: nessun segreto scritto nei valori
+        compilati di \file{dashboard/config.py}, un solo indirizzo del sito
+        in tutto il codice, il manifesto delle query allineato
+        (\vediSez{sito-cartella}).
+  \item \textbf{Il backend}, con PyInstaller: alcuni minuti, la prima volta di
+        più. Se la firma è configurata, lo firma.
+  \item \textbf{L'app e l'installer}, con electron-builder, firmati se la firma
+        è configurata; poi il controllo della firma su ogni eseguibile.
+  \item \textbf{Il riepilogo}: che cosa ha prodotto, dove si installa, dove
+        finiranno i dati, dove le copie cercheranno le versioni nuove.
+\end{enumerate}
+
+\begin{codiceInterno}{console}{Le righe da guardare (estratto: quelle di PyInstaller ed electron-builder sono tagliate)}{build/build\_app.py}
+Aggiornamenti: le copie di questa build li cercano su github.com/tuo-utente/lyra-releases (pubblico).
+  elenco query allineato al codice
+[... PyInstaller ...]
+[1/3] backend pronto: C:\percorso\del\progetto\dist\lyra-backend
+[2/3] copiato in: C:\percorso\del\progetto\dashboard\electron\dist-backend
+
+Firma: Windows, nessuna - nessun certificato: imposta WIN_CSC_LINK, LYRA_WIN_CERT_SHA1, LYRA_WIN_CERT_SUBJECT o LYRA_WIN_SIGN_COMMAND
+
+====================================================================
+ATTENZIONE: questa build NON sara' firmata (Windows).
+[...]
+[... electron-builder ...]
+[3/3] pacchetti in: C:\percorso\del\progetto\dashboard\electron\dist
+[...]
+====================================================================
+FATTO
+====================================================================
+
+Cosa e' stato prodotto:
+  installer      C:\percorso\del\progetto\dashboard\electron\dist\Lyra Setup 1.0.0.exe
+  avvio diretto  C:\percorso\del\progetto\dashboard\electron\dist\win-unpacked\Lyra.exe   (senza installare)
+[...]
+Aggiornamenti: queste copie cercano le versioni nuove su github.com/tuo-utente/lyra-releases.
+Per pubblicarne una: python build/release.py X.Y.Z --publish
+\end{codiceInterno}
+
+\noindent
+La versione è quella scritta nel \file{package.json} (all'inizio
+\cod{1.0.0}). Una build senza firma va benissimo per provare; per
+distribuire, la firma la vuole \file{release.py} (\vediSez{firma}).
+
+\subsection{Le opzioni}
+
+\begin{center}
+\begin{tabular}{@{}L{36mm}L{108mm}@{}}
+\toprule
+\textbf{Opzione} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\cod{--backend-only} & Solo il backend. \\
+\cod{--app-only} & Solo l'app, con il backend già costruito: per riprendere
+  dopo un errore di electron-builder senza rifare PyInstaller. \\
+\rigaTenue
+\cod{--version X.Y.Z} & Scrive la versione nel \file{package.json} prima di
+  costruire. Per le prove interne: le versioni vere le decide
+  \file{release.py}. \\
+\cod{--portable} & Anche l'eseguibile portatile, che si avvia senza
+  installare e non si aggiorna (\vediSez{portatile}). \\
+\rigaTenue
+\cod{--require-signing} & Si ferma se la firma manca o non riesce, invece di
+  avvisare. Lo stesso con \cod{\$env:LYRA\_REQUIRE\_SIGNING = "1"}. \\
+\cod{--no-updates} & Costruisce anche senza una fonte degli aggiornamenti
+  pubblica. Le copie non si aggiorneranno mai, e l'app lo dice: solo per
+  prove che non escono dal tuo computer. \\
+\bottomrule
+\end{tabular}
+\end{center}

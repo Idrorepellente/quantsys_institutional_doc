@@ -1,0 +1,197 @@
+% ===========================================================================
+%  sviluppatore/05-estendere/03-bypass.tex
+% ===========================================================================
+\section{Una strategia con bypass}\label{sez:strategia-bypass}
+
+Una strategia con bypass \emph{scavalca il motore}. Non implementa
+\simbolo{AtomicStrategy}, non emette \simbolo{Signal}, non passa per
+allocatore, rischio ed esecuzione: costruisce il proprio calcolo e consegna
+direttamente la serie dei rendimenti giornalieri. È la strada per chi ha già
+una pipeline sua --- un modello addestrato sull'intero universo con finestre
+proprie, una regola di portafoglio che nasce già come serie di rendimenti.
+
+Fino alla versione precedente questa forma aveva un nome, \emph{approccio}, e
+una famiglia a sé: la cartella \pkg{approaches/}, un descrittore suo
+(\simbolo{ApproachDescriptor}), un registro suo e un esecutore suo
+(\file{execution/run\_approach.py}). Erano la stessa cosa di una strategia
+con una differenza sola, e ogni parte del sistema --- Studio, il marketplace,
+il Live, l'agente, la pubblicazione automatica --- doveva conoscerle tutte e
+due. Ora la differenza è un parametro del descrittore.
+
+\begin{center}
+\begin{tabular}{@{}L{28mm}L{52mm}L{54mm}@{}}
+\toprule
+ & \textbf{Strategia} & \textbf{Strategia con bypass} \\
+\midrule
+\rigaTenue
+File & \file{strategy.py} & \file{strategy.py} \\
+Oggetto & \cod{DESCRIPTOR} & \cod{DESCRIPTOR} con \cod{bypass=True} \\
+\rigaTenue
+Entrata & \cod{factory(params)} \freccia{} istanza & \cod{build(params)}
+  \freccia{} \cod{pd.Series} \\
+Chi esegue & il motore di backtest, fold per fold & la \cod{build} stessa,
+  una volta \\
+\rigaTenue
+Produce & segnali, poi posizioni & rendimenti giornalieri \\
+Runner & \file{execution/run\_walkforward.py} &
+  lo stesso, che passa la mano a \file{execution/bypass.py} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Il contratto}
+
+\begin{codiceInterno}{python}{Il contratto, nel docstring del descrittore}{strategies/descriptor.py:45}
+    def build(params, checkpoint=None) -> pandas.Series:
+        ...   # rendimenti DAILY (frazione), indice di date, niente lookahead
+
+    DESCRIPTOR = StrategyDescriptor(
+        name="my_pipeline", description="...", bypass=True, build=build,
+        default_params={"start": "2010-01-01"},
+    )
+\end{codiceInterno}
+
+\noindent
+Il descrittore controlla la coerenza in \cod{\_\_post\_init\_\_}: con
+\cod{bypass=True} serve una \cod{build} chiamabile, senza serve la
+\cod{factory}; chiedere un'istanza a una strategia con bypass è un
+\cod{TypeError}, perché non ne ha. \cod{category}, \cod{timeframe} e
+\cod{factory} diventano facoltativi, \cod{stream\_type} vale
+\cod{pnl\_daily} e il file dello stream, se non è dichiarato, è quello che
+avevano gli approcci --- così i risultati già calcolati restano validi:
+
+\begin{codiceInterno}{python}{Il file predefinito dei risultati}{strategies/descriptor.py:91}
+def percorso_bypass(nome: str) -> str:
+    """Il file dei risultati di una strategia con bypass, se non ne dichiara
+    uno: lo stesso che avevano gli approcci, cosi' i risultati gia' calcolati
+    restano validi."""
+    return f"output/strategies/{nome}_pnl_daily.parquet"
+\end{codiceInterno}
+
+\noindent
+Il lanciatore \file{run\_backtest.py} è quello di tutte le strategie: il
+walk-forward legge il descrittore, vede il bypass e chiama
+\simbolo{\_esegui\_bypass}, che applica la stessa configurazione e lo stesso
+periodo nascosto di un obiettivo dell'agente (\vediSez{agente-obiettivo}) e
+poi \cod{bypass.esegui}.
+
+\subsection{Che cosa fa il sistema con la serie}
+
+\file{execution/bypass.py} è ciò che prima faceva \file{run\_approach.py},
+in quattro passi: apre il checkpoint della corsa (più sotto), chiama
+\cod{build}, controlla e normalizza la serie e scrive i risultati come il
+walk-forward, compreso \file{output/strategies/wf\_<nome>.json} con metriche,
+configurazione e diagnosi di robustezza. Agente, obiettivi e pubblicazione
+automatica leggono quel file come per le altre strategie.
+
+\begin{codiceInterno}{python}{La normalizzazione: date senza fuso, ordinate, numeri}{execution/bypass.py:76}
+def normalizza(serie) -> tuple:
+    """(serie pulita, errore): indice di date senza fuso, ordinato, valori float."""
+\end{codiceInterno}
+
+\noindent
+Prima ogni approccio chiudeva la sua \cod{build} togliendo il fuso orario a
+mano --- una serie con fuso e una senza non si allineano, e un ensemble perde
+in silenzio le osservazioni di uno stream. Ora lo fa il sistema per tutte, e
+un indice che non è fatto di date, una serie vuota o valori che non sono
+numeri fermano la corsa con il motivo, invece di produrre uno stream
+sbagliato.
+
+\subsection{Il checkpoint dei passi}
+
+Una \cod{build} non ha fold: il walk-forward non può spezzarla per conto suo,
+e una pipeline che addestra un modello per anno può durare ore. Il checkpoint
+(\file{execution/checkpoint\_passi.py}) ha quindi due livelli. Il primo è
+automatico: la serie che \cod{build} restituisce si salva subito, prima dei
+controlli, e una corsa fallita dopo non la ricalcola. Il secondo lo chiede la
+strategia, accettando un secondo argomento:
+
+\begin{codiceInterno}{python}{I passi di una build}{execution/checkpoint\_passi.py:17}
+       def build(params, checkpoint=None):
+           for anno in anni:
+               modello = checkpoint.step(f"modello_{anno}", lambda: addestra(anno))
+               checkpoint.progress(i, len(anni), f"year {anno}")
+\end{codiceInterno}
+
+\noindent
+\cod{step} restituisce il valore di una corsa interrotta con la stessa
+\emph{firma} (\vediSez{checkpoint-firma}), oppure lo calcola e lo salva insieme
+alle serie che il passo ha letto: un passo ripreso non legge di nuovo, ma
+quelle serie restano fra quelle su cui la strategia è stata provata.
+\cod{progress} alimenta la barra di \voce{Run backtest}
+(\vediSez{job-avanzamento}). Una \cod{build} con un solo argomento riceve
+\simbolo{SenzaCheckpoint}, che calcola e basta: il secondo livello è
+facoltativo, il primo no.
+
+\subsection{Dal vivo}
+
+In backtest la strategia produce i suoi rendimenti; dal vivo deve dire quali
+posizioni tenere, e quel pezzo va scritto apposta. \file{live/bypass.py}
+registra i \emph{provider}: oggetti con \cod{name},
+\cod{target\_weights(history, now)} e \cod{signals(history, now)}, più
+\cod{requires\_model} quando servono modelli promossi nel
+\simbolo{ModelRegistry}. Oggi ce ne sono due, \cod{bear\_overlay} e
+\cod{ml\_residual\_ls}; una strategia con bypass senza provider non è
+selezionabile nella pagina Live.
+
+\subsection{La migrazione degli approcci}
+
+Chi aggiorna ha ancora la cartella \pkg{approaches/}. La prima cosa che fa
+l'avvio, prima del seeding delle librerie (che altrimenti ricreerebbe accanto
+le strategie di libreria che l'utente ha negli approcci), è
+\simbolo{migra} di \file{core/migrazione\_bypass.py}:
+
+\begin{enumerate}
+  \item ogni \file{approaches/<nome>/} si sposta in
+        \file{strategies/<nome>/}, o \file{strategies/<nome>\_bypass/} se il
+        nome è preso. \file{approach.py} diventa \file{strategy.py}; nel
+        codice \cod{APPROACH\_DESCRIPTOR} diventa \cod{DESCRIPTOR} e
+        \cod{ApproachDescriptor(\ldots)} diventa \cod{StrategyDescriptor(\ldots)}
+        con \cod{bypass=True}, più \cod{stream\_category="ml"} se non la
+        dichiarava (era il predefinito);
+        gli import \cod{approaches.<x>} diventano \cod{strategies.<x>} e
+        \file{run\_backtest.py} lancia il walk-forward;
+  \item i riferimenti seguono: progetti, runner del Live, esclusioni del
+        seeding, registro del codice del marketplace, il file dei risultati di
+        una strategia rinominata, i calendari del riaddestramento, e gli import
+        \cod{approaches.<x>} nel codice delle \emph{altre} strategie e degli
+        altri artefatti (\file{\_pead\_classic} usava i moduli di
+        \file{\_pead\_ml});
+  \item i file originali convertiti restano in
+        \file{.lyra/migrazione\_bypass/}, la cartella vuota se ne va.
+\end{enumerate}
+
+\noindent
+È idempotente: senza \pkg{approaches/} e senza riferimenti vecchi non fa
+nulla, e il rapporto finisce nel registro solo se ha fatto qualcosa. La stessa
+conversione (\simbolo{converti\_file}) serve a due ingressi che possono
+ancora portare un approccio: l'Import di Studio (\vediSez{importare}) e
+l'installazione dal marketplace di un artefatto pubblicato come
+\cod{APPROACH}. Il marketplace stesso mostra quegli artefatti come strategie
+(\file{dashboard/web\_db.py}, \simbolo{tipo\_artefatto}).
+
+\begin{nota}{Gli overlay non c'entrano più}
+Il registro degli approcci serviva anche le cartelle
+\file{overlays/*/approach.py}, con lo stesso contratto: «overlay» che
+producevano un PnL proprio. Ora una cartella in \pkgOverlay{} ha
+\file{overlay.py}, con \cod{META} e \cod{compute} come gli overlay a file
+(\vediSez{forma-b}); una logica che produce un PnL proprio è una strategia
+con bypass, anche quando il suo PnL si comporta da copertura
+(\cod{stream\_category="ml\_overlay"}).
+\end{nota}
+
+\begin{pratica}{Aggiungere una strategia con bypass}
+\begin{enumerate}
+  \item Cartella senza \cod{\_} in \pkgStrategie, con \file{strategy.py},
+        \file{\_\_init\_\_.py} e il \file{run\_backtest.py} standard.
+  \item \cod{def build(params, checkpoint=None) -> pd.Series}: rendimenti
+        giornalieri in frazione, indice di date, causale. Il secondo argomento
+        solo se i calcoli lunghi vanno in \cod{checkpoint.step}.
+  \item \cod{DESCRIPTOR = StrategyDescriptor(bypass=True, \ldots)} con almeno
+        \cod{name}, \cod{description}, \cod{build}.
+  \item Provarla dalla pagina \voce{Run backtest}, dove porta la categoria
+        \voce{Approach}, o da riga di comando con il suo
+        \file{run\_backtest.py}.
+  \item Per il Live, un provider in \file{live/bypass.py}.
+\end{enumerate}
+\end{pratica}

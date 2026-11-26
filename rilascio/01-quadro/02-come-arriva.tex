@@ -1,0 +1,51 @@
+% ===========================================================================
+%  rilascio/01-quadro/02-come-arriva.tex
+% ===========================================================================
+\section{Come arriva un aggiornamento}\label{sez:come-arriva}
+
+\figuraTikz{catena-rilascio}
+  {Una versione nuova, dal comando alle copie installate.}
+  {catena-rilascio}
+
+Ogni copia porta scritta, dal momento della build, la \textbf{fonte degli
+aggiornamenti}: il repository GitHub delle release, preso da
+\cod{build.publish} di \file{dashboard/electron/package.json} e copiato nel
+pacchetto, nel file \percorsoWin{resources\app-update.yml}. Da lì non cambia
+più.
+
+Una decina di secondi dopo l'avvio, e poi ogni sei ore finché l'app resta
+aperta, la copia chiede a quel repository qual è l'ultima versione
+pubblicata. Lo chiede \textbf{senza credenziali}, come farebbe un browser
+qualunque: per questo il repository delle release deve essere pubblico
+(\vediSez{repository}). Se trova una versione più alta della sua:
+
+\begin{enumerate}[itemsep = 2pt]
+  \item la scarica in background (quando può, solo le parti cambiate);
+  \item lo dice: una voce in cima alla campanella e una riga in
+        \percorso{Settings \freccia Updates};
+  \item la installa quando l'utente chiude \Lyra, oppure subito con
+        \pulsante{Restart and update}. Su Windows e Linux l'app riparte da
+        sola con la versione nuova.
+\end{enumerate}
+
+\noindent
+I dati dell'utente non si toccano: vivono fuori dal programma, in
+\percorsoWin{%LOCALAPPDATA%\Lyra} su Windows (appendice~\ref{cap:percorsi}).
+Strategie scritte da lui, impostazioni e accesso sopravvivono a ogni
+aggiornamento.
+
+Dal tuo lato, una versione nuova passa da una \textbf{bozza}:
+\file{build/release.py} carica i pacchetti in una release che nessuna copia
+vede, controlla che ci sia tutto quello che le copie scaricheranno, e solo
+allora la pubblica. Se qualcosa va storto prima di quel momento, nessuno
+riceve nulla.
+
+\begin{attenzione}{La fonte è scritta dentro ogni copia}
+Una copia costruita con una fonte sbagliata --- il segnaposto
+\cod{TUO-UTENTE-GITHUB/TUO-REPO}, o un repository privato --- non vede mai
+nessuna versione nuova, e non lo dice a nessuno: semplicemente resta
+indietro. Non c'è un modo di correggerla da lontano: va reinstallata a mano
+con una versione costruita con la fonte giusta. Per questo la Parte~I va fatta
+per intero \emph{prima} di distribuire il primo installer. Per le copie già
+distribuite c'è la \vediSez{gia-distribuite}.
+\end{attenzione}

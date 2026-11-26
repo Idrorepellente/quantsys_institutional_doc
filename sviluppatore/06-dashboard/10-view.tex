@@ -110,22 +110,26 @@ cambiano:
 \end{tabular}
 \end{center}
 
-Le misure del grafico gliele dà \file{visual.js} con \simbolo{chartMetrics}:
-la larghezza della scala dei prezzi, l'altezza dell'asse dei tempi e il
-rettangolo del logo di TradingView, che non va mai coperto perché è
-l'attribuzione chiesta dalla licenza. I pannelli si misurano con
+Le misure del grafico gliele dà \file{visual/riquadri.js} con
+\simbolo{chartMetrics}: la larghezza della scala dei prezzi e l'altezza
+dell'asse dei tempi. Prima c'era anche il rettangolo del logo di
+TradingView, che il guscio non doveva coprire; il logo ora è spento
+(\cod{attributionLogo: false} in \file{visual/stato.js}) e l'attribuzione
+chiesta dalla licenza della libreria sta in fondo al pannello delle
+impostazioni (\cod{.vd-credit} in \file{templates/visual.html}). I pannelli si misurano con
 \cod{offsetLeft} e \cod{offsetWidth}, non con \cod{getBoundingClientRect}:
 durante la transizione sono scalati, e il rettangolo trasformato darebbe
 posizioni sbagliate fino all'impaginazione successiva. Si impagina con un
 \cod{ResizeObserver} (palco, barre, legenda, etichette, pillola), al
 ridimensionamento della finestra e quando cambia la misura dell'asse dei
 tempi, con \cod{subscribeSizeChange}, che scatta anche quando si allarga la
-scala dei prezzi. \cod{o.onLayout(g)} passa a \file{visual.js} i rettangoli
+scala dei prezzi. \cod{o.onLayout(g)} passa a \file{visual/riquadri.js} i rettangoli
 del guscio sul lato sinistro, \cod{g.ostacoli}, solo quando cambiano;
 \simbolo{layoutPaneLegends} sposta la legenda di un riquadro a destra di
 quelli che la coprirebbero. Quando la colonna degli strumenti non ci sta
-fra la barra in alto e il logo (con l'editor aperto, o in una finestra
-bassa), \simbolo{impagina} la mette su due colonne (\cod{.vd-rail-2}),
+fra la barra in alto e la pillola dell'editor con la riga di stato
+(\cod{.vd-dock}, in basso a sinistra sopra l'asse dei tempi; con l'editor
+aperto, o in una finestra bassa), \simbolo{impagina} la mette su due colonne (\cod{.vd-rail-2}),
 misurando l'altezza di una colonna sola prima di decidere.
 
 \paragraph{Sovrapposizione.} \cod{\#vd-chart} ha \cod{z-index: 0}. Senza, il
@@ -136,15 +140,65 @@ clic sul bordo di un riquadro sotto uno di loro arrivava al grafico. Il palco ha
 le due linguette per una serie di pulsanti e darebbe loro il raggio piccolo
 dei gruppi.
 
+\paragraph{Il replay.} Le operazioni fatte a mano nel replay vanno
+all'agente, che le usa per misurare una strategia: le barre viste, il verso
+del tempo e la verifica stanno in \vediSez{fedelta}.
+
+\subsection{Il codice della pagina, un file per responsabilità}
+
+Il grafico era un file solo, \file{static/js/visual.js}, quattromila righe
+in un'unica IIFE. Ora sono diciotto file in \file{static/js/visual/}, che
+\file{templates/visual.html} carica in ordine: \file{stato.js} (lo stato e
+la creazione del grafico), \file{riquadri.js}, \file{legenda.js},
+\file{strumenti.js} (la barra in alto e i timeframe), \file{caricamento.js},
+\file{bande\_vp.js}, \file{disegno.js}, \file{righello.js},
+\file{volume\_profile.js}, \file{liquidita.js} (la heatmap),
+\file{controlli.js}, \file{replay.js}, \file{replay\_operazioni.js},
+\file{editor\_indicatori.js}, \file{confronto.js}, \file{colori.js},
+\file{footprint.js} e \file{avvio.js}. Il codice è quello di prima, nello
+stesso ordine; ciò che i file condividono passa da \simbolo{window.LyraView}
+(qui \cod{LV}): ogni file esporta lì le sue funzioni, e le poche variabili
+riassegnate vivono solo nel file che le riassegna. \cod{window.\_\_lyraView}
+resta l'accesso delle prove.
+
+\subsection{I timeframe di ogni asset}
+
+La barra in alto non offre più un elenco fisso. \simbolo{timeframe\_vista}
+in \file{dashboard/visual\_debug.py} li calcola per asset: dal più fine che i
+dati scaricati permettono al più grosso che si costruisce con almeno
+\cod{MIN\_CANDELE\_VISTA} (dieci) candele, fino all'anno; in mezzo tutti
+quelli costruibili, che sono multipli del più fine. Settimana, mese e anno
+(\cod{W1}, \cod{MN1}, \cod{Y1}) si costruiscono dai dati come gli altri. La
+risposta ha anche \cod{off}, i timeframe che l'asset dovrebbe avere e non ha,
+con il perché: il minuto di un asset con il footprint ma senza le candele da
+un minuto, che i tick di Dukascopy e i file di order flow ora scrivono
+insieme al footprint (i giorni scaricati prima si riscaricano).
+\file{visual/strumenti.js} li disegna spenti, con il motivo nel
+suggerimento e nella riga di stato.
+
+\subsection{La heatmap: il libro vero o il proxy}
+
+\percorsoHTTP{/api/visual/<strategia>/liquidity\_heatmap/<simbolo>} accetta
+\cod{source}: \cod{auto} (il libro vero dove è caricato, altrimenti il
+proxy MMS), \cod{real} o \cod{proxy}. Il libro vero ha i canali \cod{bid} e
+\cod{ask}, il proxy \cod{limit}, \cod{sl} e \cod{tp};
+\file{visual/liquidita.js} cambia l'elenco dei canali quando cambia la fonte
+e scrive nella riga di stato da dove viene la griglia. Il libro, la sua forma
+sul disco e chi lo legge sono in \vediSez{orderflow-vivo}.
+
 \subsection{Le prove}
 
 La sezione H di \file{tests/e2e\_grafici.js}: il grafico che riempie l'area e
 la pagina che non scorre, il titolo, le barre e la legenda al loro posto, le
-legende dei riquadri che scansano gli strumenti, il logo scoperto; ridurre e
+legende dei riquadri che scansano gli strumenti, niente logo di TradingView sul
+grafico e l'attribuzione con il collegamento in fondo al pannello; ridurre e
 riaprire (la linguetta sotto il mouse, il fuoco, la legenda che si sposta, il
 grafico che non cambia misura, lo stato dopo il ricaricamento); il pannello
 dell'editor (apertura dalla pillola, larghezza piena e altezza iniziale,
-fuoco nel codice, grafico che finisce dove lui comincia, logo e asse scoperti,
-strumenti sopra il logo, trascinamento e limiti, tastiera, massimizza e
+fuoco nel codice, grafico che finisce dove lui comincia, asse scoperto,
+strumenti sopra la pillola, trascinamento e limiti, tastiera, massimizza e
 ripristina, doppio clic, riduzione e riapertura alla stessa altezza,
-ricaricamento); lo schermo stretto.
+ricaricamento); lo schermo stretto. \file{tests/prova\_timeframe\_vista.py}
+prova i timeframe per asset (dal più fine al più grosso con dieci candele, i
+timeframe spenti con il motivo), \file{tests/e2e\_beta\_novita.js} la barra
+nel browser (il mese di SPY, il minuto di EURUSD).

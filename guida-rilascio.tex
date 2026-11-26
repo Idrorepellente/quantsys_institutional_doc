@@ -1,0 +1,122 @@
+% ===========================================================================
+%  LYRA — DALLA BUILD AL RILASCIO
+% ===========================================================================
+%
+%  Il terzo documento del progetto, in italiano come la guida dello
+%  sviluppatore e con lo stesso preambolo. Serve a chi costruisce l'app
+%  desktop e ne pubblica le versioni nuove: una procedura da seguire con il
+%  terminale aperto, non una descrizione di come è fatto il codice (quella è
+%  la guida dello sviluppatore, §8).
+%
+%  Compilazione:      make rilascio        (oppure: latexmk -pdf guida-rilascio)
+%
+%  STRUTTURA. Come la guida dello sviluppatore: un capitolo per cartella sotto
+%  rilascio/, un file per sezione, e 00-capitolo.tex con il solo titolo e
+%  l'elenco delle sezioni. Due parti, perché le cose da fare si dividono in
+%  due e confonderle è l'errore che costa di più: quelle da fare una volta
+%  sola (e che non si possono più cambiare) e quelle da rifare a ogni
+%  versione.
+%
+%  I COMANDI sono quelli di PowerShell su Windows, dove si costruisce
+%  l'installer che va agli utenti. Ogni messaggio citato fra i comandi è
+%  copiato dall'uscita vera degli script (build/*.py dell'app): se uno
+%  script cambia un messaggio, va cambiato anche qui.
+% ===========================================================================
+\documentclass[11pt, a4paper, twoside, openany]{book}
+
+\input{comune/preambolo}
+
+\hypersetup{
+  pdftitle  = {Lyra — Dalla build al rilascio},
+  pdfauthor = {Lyra Capital},
+  pdfsubject = {Costruire l'app desktop, distribuirla e pubblicarne gli aggiornamenti},
+  pdfkeywords = {Lyra, build, rilascio, aggiornamenti, electron-builder, PyInstaller, GitHub},
+}
+
+% --- un percorso di Windows nel testo ----------------------------------------
+%  \file{} non va bene per i percorsi di Windows: il suo ciclo sui caratteri
+%  vuole ASCII senza barre rovesce, e «%» aprirebbe un commento prima ancora
+%  che la macro lo veda. Il comando di url legge l'argomento con i codici di
+%  categoria cambiati, quindi \percorsoWin{%LOCALAPPDATA%\Lyra} si scrive come
+%  lo si legge e va a capo dopo le barre.
+%  Il prezzo: come \verb, non funziona dentro l'argomento di un'altra macro
+%  (titoli, \item[...], \cod{}, note a piè di pagina). Lì si scrive a mano.
+\DeclareUrlCommand\percorsoWin{\def\UrlFont{\ttfamily\small\color{lyraInchiostro!78}}}
+%  Il comando di url salta gli spazi: un percorso con uno spazio
+%  (C:\Program Files) si scrive con questo, a mano, \textbackslash compreso.
+\newcommand{\percorsoTesto}[1]{\leavevmode{\ttfamily\small\color{lyraInchiostro!78}#1}}
+
+% --- un messaggio di uno script, in una tabella -------------------------------
+%  Non \cod{}: una scatola non va a capo, e in una colonna di cinque
+%  centimetri un messaggio intero sborderebbe. Testo normale, in un carattere
+%  diverso dal resto della riga, che va a capo dove serve.
+\newcommand{\messaggio}[1]{\leavevmode{\sffamily\small\color{lyraInchiostro!85}#1}}
+
+% --- la casella dei promemoria -------------------------------------------------
+%  Un quadratino da spuntare a penna sul foglio stampato. Disegnato con TikZ
+%  perché il preambolo non carica pacchetti di simboli, e caricarne uno per
+%  un carattere solo non vale la pena.
+\newcommand{\casella}{\tikz[baseline = 0pt]\draw[lyraAccentoScuro, line width = 0.6pt,
+  rounded corners = 0.8pt] (0,-0.1ex) rectangle (1.45ex,1.35ex);}
+
+% --- le pagine finiscono dove finisce il testo -------------------------------
+%  Con il fondo pagina allineato (il comportamento del libro a due facciate)
+%  TeX allarga gli spazi attorno a tabelle e riquadri per arrivare in fondo,
+%  e una pagina con una tabella e un riquadro grandi si riempie di vuoti.
+%  Questo documento ne ha molti: meglio un fondo pagina libero.
+\raggedbottom
+%  Con il fondo libero, però, la penalità negativa che LaTeX mette davanti a
+%  ogni titolo (\@secpenalty, -300) rende quel punto il migliore per andare a
+%  capo pagina anche a metà foglio: un titolo seguito da una tabella finiva
+%  sulla pagina dopo lasciando mezza pagina vuota. A zero, la pagina va a capo
+%  davanti a un titolo solo quando quello che segue non ci sta.
+\makeatletter
+\@secpenalty = 0
+\makeatother
+
+% --- intestazioni -----------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
+\fancyhead[LE]{\sffamily\scriptsize\color{lyraInchiostro!55}\leftmark}
+\fancyhead[RO]{\sffamily\scriptsize\color{lyraInchiostro!55}\rightmark}
+\fancyfoot[LE,RO]{\sffamily\small\color{lyraInchiostro!70}\thepage}
+\fancyfoot[RE,LO]{\sffamily\scriptsize\color{lyraInchiostro!40}Lyra · Dalla build al rilascio}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[LE,RO]{\sffamily\small\color{lyraInchiostro!70}\thepage}%
+  \fancyfoot[RE,LO]{\sffamily\scriptsize\color{lyraInchiostro!40}Lyra · Dalla build al rilascio}}
+
+\begin{document}
+
+\frontmatter
+\input{comune/frontespizio-rilascio}
+
+\tableofcontents
+
+\mainmatter
+
+\input{rilascio/01-quadro/00-capitolo}
+
+% --- PARTE I — una volta sola -----------------------------------------------
+\part{Una volta sola}
+\input{rilascio/02-computer/00-capitolo}
+\input{rilascio/03-pubblicazione/00-capitolo}
+\input{rilascio/04-build/00-capitolo}
+\input{rilascio/05-prima-distribuzione/00-capitolo}
+
+% --- PARTE II — a ogni versione ---------------------------------------------
+\part{A ogni versione}
+\input{rilascio/06-aggiornamento/00-capitolo}
+\input{rilascio/07-casi/00-capitolo}
+\input{rilascio/08-problemi/00-capitolo}
+\input{rilascio/09-promemoria/00-capitolo}
+
+\appendix
+\input{rilascio/10-appendici/00-capitolo}
+
+\end{document}

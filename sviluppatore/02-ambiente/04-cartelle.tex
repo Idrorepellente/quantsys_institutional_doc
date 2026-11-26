@@ -44,28 +44,29 @@ lavoro fanno, ma quanto poco codice serve a tenere separato il resto.
 \textbf{Cartella} & \textbf{Righe} & \textbf{Che cosa contiene} \\
 \midrule
 \rigaTenue
-\pkgCore        & \num{7587} & Tipi del dominio quantitativo
+\pkgCore        & \num{16129} & Tipi del dominio quantitativo
                                (\cod{Signal}, \cod{Portfolio}, \cod{Fill}),
                                percorsi, manutenzione. \\
-\pkgBacktest    & \num{1567} & Due file. Uno è il motore di simulazione, ed è
+\pkgBacktest    & \num{1790} & Due file. Uno è il motore di simulazione, ed è
                                il punto in cui si decide che cosa è lecito
                                guardare. \\
-\pkgEsecuzione  & \num{2428} & I runner: walk-forward, backtest singolo,
-                               approcci, gestione dei job. \\
+\pkgEsecuzione  & \num{3978} & I runner: walk-forward, backtest singolo,
+                               bypass e passi salvati, la firma della
+                               corsa, gestione dei job, stima dei tempi. \\
 \rigaTenue
-\pkgDati        & \num{6251} & Caricamento, universo, categorie, qualità,
+\pkgDati        & \num{20018} & Caricamento, universo, categorie, qualità,
                                sorgenti esterne. \\
-\pkgReport      & \num{2096} & \simbolo{EnsembleEngine}: la composizione degli
+\pkgReport      & \num{2924} & \simbolo{EnsembleEngine}: la composizione degli
                                stream, i pesi, gli overlay. \\
 \rigaTenue
-\pkgLive        & \num{4170} & Lo stesso calcolo, collegato a un broker. \\
+\pkgLive        & \num{10740} & Lo stesso calcolo, collegato a un broker. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \subsection{Gli artefatti}
 
-Sono le cinque famiglie di plugin, più tre cartelle che ospitano artefatti
+Sono le quattro famiglie di plugin, più tre cartelle che ospitano artefatti
 minori. Ogni sottocartella è un artefatto, e il nome della cartella è il nome
 canonico --- non quello dichiarato dentro il file.
 
@@ -75,16 +76,13 @@ canonico --- non quello dichiarato dentro il file.
 \textbf{Cartella} & \textbf{Installati} & \textbf{Forma del contratto} \\
 \midrule
 \rigaTenue
-\pkgStrategie & \num{29}, tutte spente
-  & \cod{DESCRIPTOR} in \file{strategy.py} \\
-\pkgApprocci  & \num{7}, tutti spenti
-  & \cod{APPROACH\_DESCRIPTOR} in \file{approach.py} \\
-\rigaTenue
+\pkgStrategie & \num{36}, tutte spente
+  & \cod{DESCRIPTOR} in \file{strategy.py}; sette con \cod{bypass=True} \\
 \pkgPesi      & \num{14}
   & \cod{META} + \cod{compute} in \file{weight\_mode.py} \\
+\rigaTenue
 \pkgOverlay   & \num{7}
   & \cod{META} + \cod{compute} in \file{overlay.py} \\
-\rigaTenue
 \pkgRegime    & \num{3} regole, \num{3} mercati
   & \cod{META} + \cod{compute}, in due cartelle distinte \\
 \pkg{indicators/}, \pkg{metrics/}
@@ -98,10 +96,10 @@ canonico --- non quello dichiarato dentro il file.
 Il prefisso \cod{\_} davanti al nome della cartella è l'interruttore:
 \file{strategies/\_value/} non viene caricata, \file{strategies/value/} sì.
 Rinominare la cartella è l'unico gesto necessario --- non c'è nessun elenco da
-aggiornare da nessuna parte. Le \num{29} cartelle di libreria sotto
-\pkgStrategie{} cominciano tutte con il trattino basso, e così i \num{7}
-approcci: \voce{Run backtest} mostra solo ciò che l'utente crea o importa, e
-la libreria aspetta fra le obsolete.
+aggiornare da nessuna parte. Le \num{36} cartelle di libreria sotto
+\pkgStrategie{} cominciano tutte con il trattino basso, comprese le sette
+che erano approcci: \voce{Run backtest} mostra solo ciò che l'utente crea o
+importa, e la libreria aspetta fra le obsolete.
 
 Lo stesso gesto si fa dall'applicazione: in \voce{Run backtest} il menu di
 ogni scheda nasconde (rinomina) o elimina, e la sezione
@@ -112,8 +110,9 @@ rinomina a mano non fa:
 \begin{itemize}
   \item rifiuta se l'artefatto serve a un runner del Live, anche dentro il
         progetto del runner, o a un backtest in corso;
-  \item annota la cartella in \file{.seed\_esclusi.json}, nella radice dello
-        spazio di lavoro: l'app installata, che a ogni avvio ricopia dal
+  \item annota la cartella in \file{.seed\_esclusi.json}, nella cartella
+        dello stato dello spazio di lavoro (\file{.lyra/},
+        \vediSez{cartella-visibile}): l'app installata, che a ogni avvio ricopia dal
         pacchetto i file di libreria mancanti, non ricrea così ciò che
         l'utente ha tolto. Il ripopolamento sa anche che \file{x} e
         \file{\_x} sono la stessa strategia (\cod{\_gemelle} in

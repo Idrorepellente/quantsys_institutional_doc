@@ -1,0 +1,56 @@
+% ===========================================================================
+%  rilascio/06-aggiornamento/04-dopo.tex
+% ===========================================================================
+\section{Dopo la pubblicazione}\label{sez:dopo}
+
+\subsection{Guardarla arrivare}
+
+Su un computer con \Lyra{} installata (la tua copia di prova va benissimo):
+\percorso{Settings \freccia Updates \freccia Check now}. In pochi secondi la
+riga diventa \enquote{Version 1.0.1 is downloading}, con la percentuale, poi
+\enquote{Version 1.0.1 is ready. It installs when you close Lyra.}
+\pulsante{Restart and update} la installa subito: \Lyra{} si chiude, si
+aggiorna e si riapre, e la riga dice \enquote{Version 1.0.1 is the latest.}
+È la prova che la catena intera funziona, dal tuo comando alle copie.
+
+\subsection{Il commit e il tag}
+
+\file{release.py} ha scritto il numero nuovo nel \file{package.json} e nel
+\file{package-lock.json}. Salvali, con le note, e segna con un tag il commit
+da cui è uscita la versione:
+
+\begin{codiceInterno}{console}{Dopo ogni versione pubblicata}{}
+git add dashboard/electron/package.json dashboard/electron/package-lock.json
+git add note-versioni/1.0.1.md
+git commit -m "Versione 1.0.1"
+git tag v1.0.1
+git push
+git push origin v1.0.1
+\end{codiceInterno}
+
+\begin{perche}{Il tag}
+Quando qualcuno segnala un problema «sulla 1.0.1», il tag ti porta al codice
+esatto di quella versione (\cod{git checkout v1.0.1}), anche mesi e molte
+versioni dopo. Il tag che GitHub crea nel repository delle release non
+basta: sta sopra il README di quel repository, non sopra il tuo codice.
+\end{perche}
+
+\subsection{La pagina Documentazione del sito}\label{sez:dopo-documenti}
+
+La pagina \emph{Documentazione} del sito offre la User guide, le quattro guide
+degli artefatti in PDF e gli originali dei Markdown che l'agente legge, e dice
+che sono quelli dell'ultima versione. Se la versione appena pubblicata ne ha
+cambiato uno, la pagina va aggiornata, altrimenti chi rimette a posto una guida
+rimette quella vecchia. Dal repository della documentazione:
+
+\begin{codiceInterno}{console}{Quando cambiano il manuale o le guide}{}
+make guide-md APP=../app    # se e' cambiato un Markdown delle guide
+make                        # i PDF
+make sito APP=../app SITO=../sito
+\end{codiceInterno}
+
+\cod{make sito} scrive in \file{public/docs} del sito i PDF, i Markdown con le
+loro cartelle e uno zip con tutti, e in \file{src/content/documenti.json}
+l'elenco che la pagina legge; i Markdown sono quelli che l'agente legge
+davvero (\file{dashboard/agent\_guide.py}). Poi, nella cartella del sito,
+\cod{npm run build} e la pubblicazione, come per ogni modifica del sito.

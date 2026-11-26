@@ -1,0 +1,170 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/16-genetica.tex
+% ===========================================================================
+\section{La genetica: ritraining, strategie veloci, ripresa}\label{sez:genetica-ritraining}
+
+La pagina Genetics è descritta in \vediSez{studio-pagine}. Qui ciò che le
+sta sotto: come un'evoluzione si ripete nel tempo, come la strategia che ne
+nasce si porta dietro il suo piano, come si riaddestra dal vivo, e perché i
+suoi backtest sono veloci.
+
+\begin{center}
+\begin{tabular}{@{}L{46mm}L{92mm}@{}}
+\toprule
+\textbf{Dove} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+\file{genetic/finestre.py} & Solo le date: le finestre dei ritraining, il
+  campione stratificato degli asset. \\
+\file{genetic/simulazione.py} & L'evoluzione una finestra dopo l'altra e
+  il fuori campione cucito. \\
+\rigaTenue
+\file{genetic/riaddestra.py} & Il ritraining dal vivo, con le stesse
+  funzioni. \\
+\file{genetic/export.py} & Lo \file{strategy.py} generato (modello
+  \cod{MODELLO = 2}) e \file{gp\_piano.py}. \\
+\rigaTenue
+\file{genetic/aggiorna\_installate.py} & Le strategie installate prima,
+  portate al modello di oggi all'avvio. \\
+\file{genetic/checkpoint.py} & Lo stato di un'evoluzione, per riprenderla. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{I ritraining simulati}
+
+Il campo \voce{Retrainings} ($n$, da 1 a \cod{MAX\_RIADDESTRAMENTI} = 20)
+decide quante volte l'evoluzione si ripete. Con $n = 1$ la finestra è
+l'intera storia: training e evaluation scelgono l'espressione, il test dice
+come sarebbe andata dopo. Con $n > 1$ la finestra $W$ è un ennesimo della
+storia, e il processo si ripete come lo ripeterà il live:
+
+\begin{enumerate}
+  \item la prima strategia si evolve sul training e sull'evaluation della
+        prima finestra e vale per il suo test, $t$ (la quota di test di $W$,
+        almeno \cod{MIN\_TEST\_RIADDESTRAMENTI} = \perc{5});
+  \item ogni $t$ se ne evolve un'altra, con gli stessi settaggi, sugli
+        ultimi $W$ di dati: training = quota di training di $W$ più $t$,
+        evaluation invariata, niente test --- il test è il periodo che viene
+        dopo, in cui la strategia opera;
+  \item i periodi in cui ogni strategia è stata in vigore, messi in fila, sono
+        il fuori campione: i risultati realistici. Si restituisce l'ultima.
+\end{enumerate}
+
+\noindent
+\percorsoHTTP{/genetic/api/preview} mostra il piano con le date vere --- la
+finestra, il passo, quante evoluzioni, da quando parte il fuori campione e come
+si riaddestrerà dal vivo --- sugli asset che il campione sceglierebbe con
+quel seme, senza far partire nulla.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Una linea del tempo comune] Le date sono le stesse per tutti gli
+    asset: il test viene dopo il training per ognuno, anche quando i mercati
+    sono correlati. Tagliare la storia di ciascun asset per conto suo metteva
+    il training di un asset sulle date del test di un altro.
+  \item[Le primitive una volta, punto per punto] Si calcolano una volta su
+    tutta la storia di ogni asset, ogni barra con le sole barre fino a lì
+    (gli indicatori che guardano avanti barra per barra), e ogni finestra ne
+    prende un tratto. Calcolarle a pezzi lasciava un buco di riscaldamento
+    all'inizio di evaluation e test, e valori diversi da quelli che la
+    strategia vede in backtest e dal vivo.
+  \item[La partenza a caldo] Ogni ritraining parte dalla strategia in vigore
+    e dalle migliori della popolazione precedente (i \cod{semi} di
+    \simbolo{GeneticProgram.fit}): se nessuna nuova fa meglio sui dati
+    nuovi, resta quella.
+  \item[Il campione] \simbolo{campione} sceglie gli asset su cui valutare a
+    giro per categoria. Prima si mescolava e si prendevano i primi $n$: con
+    otto categorie e cinque asset, quali categorie entravano dipendeva dal
+    seme.
+\end{description}
+
+\noindent
+Il risultato ha le metriche per asset, la curva media con i segni dei
+ritraining e la tabella dei ritraining (\voce{Retrainings} nel riquadro dei
+risultati). Il filtro di approvazione usa l'evaluation dell'ultima finestra e
+il fuori campione.
+
+\subsection{Il piano nella strategia}
+
+La strategia installata porta il suo piano in \file{gp\_piano.py}: una
+funzione per ritraining, ognuna con la data da cui vale
+(\simbolo{build\_piano\_module}). A ogni barra si usa l'espressione in
+vigore; prima della prima data la strategia resta fuori. Il
+\cod{DESCRIPTOR} ha \cod{tags=["genetic"]} e
+\cod{maintenance.retrain\_every\_days} uguale a $t$;
+\file{gp\_riaddestramento.json} tiene i settaggi con cui è nata.
+
+\subsection{Il ritraining dal vivo}
+
+Un runner che fa girare una strategia genetica la riaddestra da sé ogni $t$
+(\file{genetic/riaddestra.py}), come nella simulazione: sugli ultimi $W$ di
+dati del deposito e del live, con gli stessi settaggi, partendo dalla
+strategia in vigore. La nuova espressione si aggiunge a \file{gp\_piano.py}
+con la data di adesso: il passato resta com'era, e lo stream ricostruito
+rigioca le espressioni di allora.
+
+\begin{nota}{La scadenza viene dal piano, non dal runner}
+\simbolo{dovuto} misura dall'ultima voce del piano: un runner fermo per mesi
+riaddestra appena riparte, uno riavviato due volte in un giorno non
+riaddestra due volte. Il ritraining gira in sottofondo, senza fermare i
+cicli, e il registro del runner dice quando è il prossimo. Lo si spegne e
+riaccende per strategia dalla pagina Genetics
+(\rotta{POST}{/genetic/api/strategies/<nome>/live}, \simbolo{imposta\_attivo}).
+Una strategia evoluta senza quota di test non si riaddestra: non ha un $t$.
+\end{nota}
+
+\subsection{Le strategie veloci}
+
+Fino al modello~1 lo \file{strategy.py} generato ricalcolava a ogni barra
+tutte le primitive sulle barre fino a lì: un backtest di anni rifaceva il
+lavoro dell'evoluzione migliaia di volte. Dal modello~2 le primitive si
+calcolano una volta per asset, e ogni espressione del piano sul suo tratto:
+stessi segnali, backtest circa \num{160} volte più veloci.
+
+Le strategie installate prima si rigenerano all'avvio
+(\simbolo{prepare} in \file{core/workspace.py} chiama
+\file{genetic/aggiorna\_installate.py}) con ciò che l'installazione ha
+lasciato nella loro cartella: primitive e soglia, espressione e modo delle
+mutazioni, data del primo ritraining, classi di asset. Il file nuovo si
+confronta con il vecchio (intestazione, \cod{DESCRIPTOR}, primitive,
+soglia, classi), e lo stesso per \file{gp\_primitives.py}; se qualcosa non
+torna --- un modello ancora più vecchio, un file toccato a mano --- la
+strategia resta com'è: più lenta, non diversa. I file di prima restano in
+\file{.lyra/genetiche\_modello\_1/<cartella>/}.
+
+\subsection{Riprendere un'evoluzione}
+
+Un'evoluzione con molti ritraining dura ore. Chiusa l'app o fermata a metà,
+riparte da dove era quando la si rilancia con gli stessi settaggi sugli
+stessi dati, anche con un altro nome (la pagina riapre con i settaggi
+dell'ultimo avvio). Lo stato sta in una cartella per firma
+(\vediSez{checkpoint-firma}):
+
+\begin{codiceInterno}{testo}{Lo stato di un'evoluzione, come lo descrive genetic/checkpoint.py}{}
+    output/checkpoints/genetic-evolutions/<firma>/
+        meta.json, in_corso.json
+        serie/<simbolo>.pkl     -- primitive e rendimenti di ogni asset
+        finestra_<i>.pkl        -- il risultato di ogni ritraining finito
+        stato_<i>.pkl           -- la generazione del ritraining in corso
+\end{codiceInterno}
+
+\noindent
+La firma è fatta dei settaggi che decidono l'evoluzione (non il nome né i
+filtri di promozione, che si applicano dopo), delle candele di ogni asset
+del campione, del codice degli indicatori usati come primitive e del codice
+del sistema che evolve. Lo stato della generazione --- popolazione,
+generatore casuale, migliore in evaluation, curva della fitness --- si scrive
+al più una volta al secondo (\cod{OGNI\_S}): un'interruzione perde al più
+quello. Con gli stessi settaggi e senza l'agente nelle mutazioni, la ripresa
+dà lo stesso risultato di una corsa mai interrotta.
+
+\subsection{Le prove}
+
+\file{tests/prova\_genetica\_ritraining.py} (le finestre e le date, la
+simulazione anche alla decisione, il piano nella strategia, il controllo del
+codice, l'interruttore del live) e \file{tests/e2e\_genetica\_ritraining.js}
+nel browser; \file{tests/prova\_genetica\_veloce.py} (gli stessi segnali del
+modello~1, l'aggiornamento all'avvio e la strategia lasciata com'è quando non
+si può, il codice nuovo che passa il controllo del marketplace);
+\file{tests/prova\_checkpoint\_genetica.py} (la ripresa con lo stesso
+risultato, una firma diversa che ricomincia).

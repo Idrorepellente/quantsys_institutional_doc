@@ -1,0 +1,153 @@
+% ===========================================================================
+%  rilascio/05-prima-distribuzione/04-gia-distribuite.tex
+% ===========================================================================
+\section{Le copie distribuite prima di questa guida}\label{sez:gia-distribuite}
+
+Se hai dato a qualcuno un installer costruito prima di aver preparato il
+repository delle release, quella copia cerca le versioni nuove dove diceva
+il progetto in quel momento, e lo farà per sempre (\vediSez{come-arriva}).
+Prima di pubblicare la prima versione, quindi, guarda dove cerca.
+
+\subsection{Dove cerca una copia}
+
+Sul computer dove è installata, se c'è anche il progetto:
+
+\begin{codiceInterno}{console}{Il caso più frequente: una copia costruita con i segnaposto}{build/aggiornamenti.py}
+python build/aggiornamenti.py --installata
+
+Copia installata: C:\Users\utente\AppData\Local\Programs\Lyra
+  Versione       1.0.0
+  Fonte          github.com/TUO-UTENTE-GITHUB/TUO-REPO
+
+  Questa copia NON si aggiorna: cerca le versioni nuove nel segnaposto
+  TUO-UTENTE-GITHUB/TUO-REPO. Due strade (build/RILASCIO.md, "Prima di tutto"):
+  reinstallarla a mano una volta (i dati restano), oppure il ponte:
+    python build/release.py X.Y.Z --publish --also-publish-to TUO-UTENTE-GITHUB/TUO-REPO
+  dopo aver creato su GitHub un'organizzazione con quel nome (se e' libero).
+\end{codiceInterno}
+
+\noindent
+Con una cartella diversa: \cod{--installata "D:\textbackslash
+App\textbackslash Lyra"}. Senza il progetto basta il Blocco note: il file
+\percorsoWin{%LOCALAPPDATA%\Programs\Lyra\resources\app-update.yml} (o lo
+stesso sotto \percorsoTesto{C:\textbackslash Program Files\textbackslash Lyra} se l'installazione era per
+tutti gli utenti) ha due righe, \cod{owner} e \cod{repo}; l'indirizzo
+\cod{https://github.com/<owner>/<repo>/releases}, aperto da una finestra
+anonima del browser, dice se le copie lo vedono.
+
+\subsection{I tre casi}
+
+\begin{description}[leftmargin = 1.6em, style = nextline, itemsep = 6pt]
+  \item[Un repository pubblico]
+    Niente da fare: quelle copie riceveranno la prima versione che pubblichi
+    lì. Se è il repository delle release che hai preparato, sei a posto.
+  \item[Il segnaposto \cod{TUO-UTENTE-GITHUB/TUO-REPO}]
+    Le copie non trovano nulla. Due strade: reinstallarle a mano, una volta
+    (sotto), oppure il \emph{ponte}.
+  \item[Un repository privato (di solito quello del codice)]
+    Le copie ricevono \cod{404} e non vedono nulla: le build di prima
+    ricavavano la fonte dal repository del codice. Due strade: reinstallarle
+    a mano, una volta, oppure dare a quel nome un repository pubblico.
+\end{description}
+
+\subsection{Reinstallare a mano}
+
+La strada sempre possibile. Mandi a chi ha la copia vecchia il link della
+\vediSez{link}; installa sopra la versione che ha, con le stesse scelte
+(\voce{Solo per me}), e i suoi dati restano dove sono: non fanno parte del
+programma. Da quella versione in poi la copia si aggiorna da sola. Se le
+copie vecchie sono poche e sai di chi sono, è anche la strada più semplice.
+
+\subsection{Il ponte, per il segnaposto}
+
+Le copie con il segnaposto cercano in \cod{github.com/TUO-UTENTE-GITHUB/TUO-REPO}.
+Se quel nome su GitHub è libero, puoi prenderlo tu e pubblicarci la versione
+nuova: le copie vecchie la trovano, la installano, e la versione nuova guarda
+già il repository vero.
+
+\begin{pratica}{Il ponte}
+\begin{enumerate}
+  \item Apri \cod{https://github.com/TUO-UTENTE-GITHUB}: se risponde con la
+        pagina «404», il nome è libero.
+  \item Su GitHub, \voce{+} \freccia \voce{New organization}, piano
+        \voce{Free}, nome \cod{TUO-UTENTE-GITHUB}.
+  \item Nell'organizzazione, un repository \voce{Public} di nome
+        \cod{TUO-REPO}, con il README (come nella \vediSez{repository}).
+  \item Un token che possa scrivere in tutti e due i repository. Quelli
+        \emph{fine-grained} valgono per un solo proprietario, quindi per
+        questo rilascio serve un token classico: \percorso{Settings \freccia
+        Developer settings \freccia Personal access tokens \freccia Tokens
+        (classic) \freccia Generate new token (classic)}, permesso
+        \cod{public\_repo}, scadenza \num{7} giorni. Cancellalo dopo.
+  \item Pubblica la versione nuova in tutti e due:
+\end{enumerate}
+\end{pratica}
+
+\begin{codiceInterno}{console}{Una volta sola: la versione nuova anche nel ponte}{build/release.py}
+$env:GH_TOKEN = "ghp_..."      # il token classico, solo per questo rilascio
+# l'accento grave in fondo alla riga: il comando continua sotto
+python build/release.py 1.0.1 --publish `
+    --also-publish-to TUO-UTENTE-GITHUB/TUO-REPO `
+    --notes note-versioni\1.0.1.md
+\end{codiceInterno}
+
+\noindent
+\file{release.py} carica la stessa build nei due repository, verifica tutte e
+due le bozze e le pubblica. Le versioni dopo si pubblicano solo nel
+repository vero: le copie che passano dalla \cod{1.0.1} non guardano più il
+ponte. Una copia rimasta spenta a lungo ci arriva in due passi: prende la
+\cod{1.0.1} dal ponte, e da lì la versione più recente.
+
+\begin{attenzione}{Il nome del segnaposto tienilo comunque}
+Anche dopo il ponte, e anche se scegli la reinstallazione a mano: finché quel
+nome su GitHub è libero, chiunque può registrarlo e pubblicarci
+«aggiornamenti» che le copie vecchie e non firmate installerebbero senza
+chiedere. L'organizzazione è gratuita: creala e lasciala lì, senza
+pubblicarci altro.
+\end{attenzione}
+
+\noindent
+La prima volta, le copie vecchie mostrano l'aggiornamento come facevano
+allora (la notifica nella campanella), e su Windows l'installer fa vedere le
+sue pagine fino a \voce{Fine}. Dalla versione nuova in poi l'installazione è
+silenziosa e l'app riparte da sola.
+
+\subsection{Il repository privato, per le copie che guardano il codice}
+
+Le copie cercano nel repository del codice, che è privato. Si può liberare
+quel nome per un repository pubblico delle release: il codice cambia nome, e
+le copie trovano le versioni nuove dove già guardano.
+
+\begin{pratica}{Rinominare il repository del codice}
+\begin{enumerate}
+  \item Su GitHub, il repository del codice \freccia \voce{Settings}
+        \freccia \voce{General} \freccia \voce{Repository name}: un nome
+        nuovo, per esempio \cod{lyra-app} \freccia \voce{Rename}.
+  \item \textbf{Prima di qualunque altra cosa}, su ogni computer che ha una
+        copia del codice (e in ogni servizio collegato a quel repository):
+\end{enumerate}
+\end{pratica}
+
+\begin{codiceInterno}{console}{Su ogni copia del codice}{}
+git remote set-url origin https://github.com/tuo-utente/lyra-app.git
+git remote -v      # deve mostrare il nome nuovo
+\end{codiceInterno}
+
+\begin{pratica}{\ldots poi}
+\begin{enumerate}[start = 3]
+  \item Crea un repository \voce{Public}, con il README, con il
+        \emph{vecchio} nome del codice.
+  \item Scrivilo nel \file{package.json} come repository delle release
+        (\vediSez{repository}): è lì che le copie già guardano.
+  \item Pubblica la versione nuova, normalmente.
+\end{enumerate}
+\end{pratica}
+
+\begin{attenzione}{L'ordine serve a non pubblicare il codice}
+Dopo un cambio di nome GitHub rimanda il vecchio indirizzo al nuovo, e i
+\cod{git push} continuano a funzionare. Smette di farlo quando nasce un
+repository con il vecchio nome: da quel momento un \cod{git push} da un
+computer con il remote vecchio manda il codice privato nel repository
+\emph{pubblico}. Per questo i remote si cambiano prima, ovunque, e il
+repository pubblico si crea dopo.
+\end{attenzione}

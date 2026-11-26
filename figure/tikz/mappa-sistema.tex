@@ -26,8 +26,8 @@
   \lyrastrato[inner sep = 10pt]{(next)(pg)}{IN RETE}
 
   % ---------- il mondo esterno --------------------------------------------
-  \node[esterno, minimum width = 34mm] at (22, 22)  (broker)   {Broker (IBKR, TEST)};
-  \node[esterno, minimum width = 34mm] at (22,-54)  (provider) {Provider dati (Polygon, FRED)};
+  \node[esterno, minimum width = 34mm] at (22, 22)  (broker)   {Broker (MT5, TEST)};
+  \node[esterno, minimum width = 34mm] at (22,-54)  (provider) {Provider dati\\{\scriptsize Polygon, FRED, dxFeed}};
   \node[esterno, minimum width = 28mm] at (128, 14) (stripe)   {Stripe};
 
   \draw[flusso] (broker)   -- (motore);

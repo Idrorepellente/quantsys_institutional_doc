@@ -1,0 +1,22 @@
+% ===========================================================================
+%  rilascio/07-casi/04-portatile.tex
+% ===========================================================================
+\section{La versione senza installazione}\label{sez:portatile}
+
+\begin{codiceInterno}{console}{Anche l'eseguibile portatile}{build/build\_app.py}
+python build/build_app.py --portable
+\end{codiceInterno}
+
+\noindent
+Accanto all'installer compare \cod{Lyra X.Y.Z.exe}: un file solo, che si
+avvia anche da una chiavetta senza installare nulla. Ha due limiti. Non si
+aggiorna da solo (\percorso{Settings \freccia Updates} lo dice): la versione
+nuova va scaricata e sostituita a mano. E al primo avvio è più lento, perché
+estrae il contenuto in una cartella temporanea. I dati, come sempre, stanno in
+\percorsoWin{%LOCALAPPDATA%\Lyra}.
+
+È per chi non può installare programmi, non un'alternativa all'installer, e
+per questo \file{release.py} non lo pubblica: la pagina di una versione ha
+solo l'installer, e chi scarica da lì riceve una copia che si aggiorna. Il
+portatile, se serve, lo costruisci con \file{build\_app.py} e lo dai a mano
+a chi ne ha bisogno.

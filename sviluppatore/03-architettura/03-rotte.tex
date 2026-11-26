@@ -1,67 +1,112 @@
 % ===========================================================================
 %  sviluppatore/03-architettura/03-rotte.tex
 % ===========================================================================
-\section{Le \num{274} rotte, e chi le registra}\label{sez:rotte}
+\section{Le \num{296} rotte, e chi le registra}\label{sez:rotte}
 
-La dashboard Flask ha \num{295} decoratori \cod{@route} che danno
-\num{274} percorsi distinti --- la differenza sono le coppie
-«\cod{GET} in una funzione, \cod{POST} in un'altra». Sono sparsi su sedici
-moduli, montati in un ordine che conta.
+La dashboard Flask ha \num{314} decoratori \cod{@route} che danno
+\num{296} percorsi distinti --- la differenza sono le coppie
+«\cod{GET} in una funzione, \cod{POST} in un'altra». Sono sparsi su
+trentanove moduli, montati in un ordine che conta.
 
 \begin{center}
-\begin{tabular}{@{}L{36mm}R{14mm}L{86mm}@{}}
+\begin{tabular}{@{}L{40mm}R{14mm}L{82mm}@{}}
 \toprule
 \textbf{Modulo} & \textbf{Rotte} & \textbf{Come si registra} \\
 \midrule
 \rigaTenue
-\file{app.py}             & \num{148} & \cod{@app.route} dentro
-                                        \simbolo{create\_app()} \\
+\file{routes/*.py} (diciannove aree) & \num{153} & \cod{@app.route} dentro
+                                        \simbolo{register(app, contesto)} di
+                                        ogni area; le chiama
+                                        \simbolo{register\_all} \\
+\file{studio.py}          & \num{45}  & \cod{Blueprint("studio")} \\
+\rigaTenue
 \file{community.py}       & \num{43}  & \cod{Blueprint("community")},
                                         senza \cod{url\_prefix} \\
-\rigaTenue
-\file{studio.py}          & \num{43}  & \cod{Blueprint("studio")} \\
 \file{marketplace\_routes.py} & \num{12} & Agganciate \emph{al blueprint
                                         community}, non a uno proprio \\
 \rigaTenue
-\file{agent.py}           & \num{10}  & \cod{Blueprint("agent")} \\
-\file{genetic.py}         & \num{8}   & \cod{Blueprint("genetic")} \\
+\file{agent.py}           & \num{10}  & \cod{Blueprint("agent")};
+                                        \file{obiettivo/rotte.py} gliene
+                                        aggiunge una (\vediSez{agente-obiettivo}) \\
+\file{genetic.py}         & \num{10}  & \cod{Blueprint("genetic")} \\
 \rigaTenue
 \file{auth.py}            & \num{8}   & \cod{@app.route} dentro
                                         \simbolo{init\_auth(app)} \\
-\file{ui\_ext\_*.py} (nove) & \num{23} & Caricate automaticamente
+\file{fedelta\_manuale.py} & \num{2}  & \cod{Blueprint("fedelta\_manuale")}
+                                        (\vediSez{fedelta}) \\
+\rigaTenue
+\file{ui\_ext\_*.py} (undici) & \num{28} & Caricate automaticamente
                                         (\vediSez{ui-ext}) \\
+\file{accesso\_locale.py} & \num{2}   & \cod{@app.route} dentro
+                                        \simbolo{proteggi}, che
+                                        \file{scripts/run\_dashboard.py}
+                                        chiama dopo \simbolo{create\_app()} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
+\subsection{Le aree di \file{dashboard/routes/}}\label{sez:aree-rotte}
+
+Fino al refactoring, \num{161} rotte stavano dentro una sola funzione,
+\simbolo{create\_app()}, in un \file{app.py} di \num{6083} righe che
+mescolava montaggio, stato e pagine. Ora \file{app.py} è il solo montaggio
+(\num{198} righe), e le rotte sono un modulo per area: \cod{overview},
+\cod{account}, \cod{projects}, \cod{streams}, \cod{ensembles}, \cod{metrics},
+\cod{visual}, \cod{regime}, \cod{admin}, \cod{admin\_feedback},
+\cod{user\_strategies}, \cod{data}, \cod{data\_live}, \cod{data\_download},
+\cod{universe}, \cod{jobs}, \cod{runners}, \cod{live} e \cod{system}
+(\cod{AREE} in \file{routes/\_\_init\_\_.py}, che si apre con l'elenco degli
+indirizzi di ognuna). Ogni modulo comincia anch'esso con l'elenco dei suoi
+indirizzi ed espone \simbolo{register(app, contesto)}.
+
+Le rotte si registrano sull'app, non su un blueprint: gli endpoint sono gli
+stessi di prima, e \cod{url\_for} nei template non è cambiato. Le aree non si
+chiamano fra loro; ciò che condividono passa da \simbolo{Contesto}
+(\file{routes/contesto.py}), che \simbolo{create\_app()} crea una volta: la
+cartella dell'app, il \simbolo{DataLayer}, la coda dei lavori, i tre servizi
+con stato --- \simbolo{Progetti} (\file{dashboard/progetti.py}),
+\simbolo{MetricheUtente} (\file{dashboard/metriche\_utente.py}) e
+\simbolo{PreferenzeViste} (\file{dashboard/preferenze\_viste.py}) --- i dati
+comuni dei template e l'avvio della pubblicazione automatica. Gli aiuti
+dell'editor per i file delle strategie sono in
+\file{routes/user\_code\_files.py}.
+
 \begin{nota}{Due moduli senza rotte}
 \file{live\_runners.py} e \file{autopubblica.py} non registrano niente: sono
-moduli di servizio. Il primo è chiamato da \file{app.py} sotto
-\percorsoHTTP{/api/runners/*} e \percorsoHTTP{/api/brokers/*}; il secondo parte come thread
-all'avvio.
+moduli di servizio. Il primo lo chiamano \file{routes/runners.py} sotto
+\percorsoHTTP{/api/runners/*} e \percorsoHTTP{/api/brokers/*} e
+\file{routes/data\_live.py}; il secondo parte come thread all'avvio, e
+dopo un salvataggio o un backtest riuscito.
 \end{nota}
 
 \subsection{L'ordine di montaggio}\label{sez:montaggio}
 
 \figuraTikz{montaggio-app}
-  {Gli otto passi con cui \simbolo{create\_app()} assembla l'applicazione.}
+  {Le sei fasi con cui \simbolo{create\_app()} assembla l'applicazione.}
   {montaggio-app}
+
+\noindent
+I servizi che servono anche fuori da \file{dashboard/routes/} passano da
+\cod{app.config} (\simbolo{\_esponi\_servizi}): \cod{CARICA\_PROGETTI} per
+le estensioni che leggono i progetti, \cod{QS\_METRIC\_PROBE},
+\cod{QS\_METRIC\_RUN} e \cod{QS\_METRIC\_TARGETS} per Studio, che prova e
+fa girare le metriche con lo stesso codice della pagina (\vediSez{nuova-metrica}).
 
 \subsection{Il caricamento automatico delle estensioni v2}\label{sez:ui-ext}
 
 L'ultimo passo di registrazione è diverso dagli altri: non c'è nessun elenco.
 
-\begin{codiceInterno}{python}{Il meccanismo delle estensioni}{dashboard/app.py:5016}
-    # Rotte aggiunte con il nuovo stile (v2): ogni modulo dashboard/ui_ext_*.py
-    # espone register(app, data_layer, base_path). Tenerle in moduli propri
-    # evita di far crescere ancora questo file.
-    try:
-        import importlib as _il, pkgutil as _pu, dashboard as _dpkg
-        for _m in sorted(m.name for m in _pu.iter_modules(_dpkg.__path__)
-                         if m.name.startswith("ui_ext_")):
+\begin{codiceInterno}{python}{Il meccanismo delle estensioni}{dashboard/app.py:163}
+def _estensioni_ui(app: Flask, data_layer: DataLayer, base_path: Path) -> None:
+    import importlib as _il, pkgutil as _pu, dashboard as _dpkg
+    app.config["UI_EXT_FALLITI"] = {}
+    for _m in sorted(m.name for m in _pu.iter_modules(_dpkg.__path__) if m.name.startswith("ui_ext_")):
+        try:
             _il.import_module(f"dashboard.{_m}").register(app, data_layer, base_path)
-    except Exception as _e:  # noqa: BLE001
-        logging.getLogger("app").warning("v2 page extensions not loaded: %s", _e)
+        except Exception as _e:  # noqa: BLE001
+            app.config["UI_EXT_FALLITI"][_m] = f"{type(_e).__name__}: {_e}"
+            logging.getLogger("app").exception(
+                "page extension %s not loaded (the others are): %s", _m, _e)
 \end{codiceInterno}
 
 \noindent
@@ -72,30 +117,33 @@ Cinque conseguenze, tutte rilevanti per chi estende:
         \file{dashboard/ui\_ext\_<nome>.py} con una funzione
         \simbolo{register(app, data\_layer, base\_path)} e al riavvio c'è.
   \item \textbf{Ordine alfabetico garantito} dal \cod{sorted}: \file{a},
-        \file{b}, \file{barre\_live}, \file{e}, \file{esporta}, \file{f},
-        \file{import}, \file{obsolete}, \file{stream\_vuoti}. Le lettere sono
-        le prime estensioni, i nomi interi le più recenti (le barre del live,
-        l'esportazione dei risultati, l'Import di Studio, le strategie
-        obsolete, gli stream vuoti). Le lettere \file{c} e \file{d} non
-        esistono --- un buco nella serie, non un errore.
+        \file{b}, \file{barre\_live}, \file{cartella}, \file{datafeed},
+        \file{e}, \file{esporta}, \file{f}, \file{import}, \file{obsolete},
+        \file{stream\_vuoti}. Le lettere sono le prime estensioni, i nomi
+        interi le più recenti (le barre del live, la cartella di Lyra, il
+        feed dell'order flow, l'esportazione dei risultati, l'Import di
+        Studio, le strategie obsolete, gli stream vuoti). Le lettere
+        \file{c} e \file{d} da sole non esistono --- un buco nella serie, non
+        un errore.
   \item \textbf{Rotte sull'app, non su un blueprint.} Gli endpoint sono
         globali (\cod{a\_overview}, \cod{b\_project\_detail}\ldots) e
         \cod{url\_for} li raggiunge senza prefisso.
   \item \textbf{Caricate dopo tutto il resto}, compreso
         \simbolo{init\_auth}: gli hook di queste estensioni girano dopo la
         guardia di autenticazione.
-  \item \textbf{Fallimento silenzioso.} Un solo \cod{except} avvolge l'intero
-        ciclo: se \file{ui\_ext\_a} solleva all'import, \emph{non vengono
-        caricate nemmeno tutte quelle che la seguono}, e tutto ciò che si vede
-        è una riga di avviso nel registro.
+  \item \textbf{Un modulo per volta.} Ogni modulo ha il suo \cod{try}: se
+        \file{ui\_ext\_a} solleva all'import, le altre si caricano lo stesso;
+        il guasto resta a lui, con il nome e la traccia nel registro, e in
+        \cod{app.config["UI\_EXT\_FALLITI"]} (nome $\to$ errore).
 \end{enumerate}
 
-\begin{attenzione}{Il punto più fragile della dashboard}
-Il punto~\num{5} è il modo tipico in cui metà dell'interfaccia sparisce dopo
-una modifica apparentemente innocua. Il sintomo è una pagina che va in
-\cod{404} o un pannello vuoto; la causa è un \cod{ImportError} in un altro
-modulo. Quando qualcosa della v2 non c'è più, la prima cosa da cercare nel
-registro è la riga \cod{v2 page extensions not loaded}.
+\begin{attenzione}{Quando una pagina v2 sparisce}
+Prima un solo \cod{try} avvolgeva l'intero ciclo: un \cod{ImportError} nella
+prima estensione spegneva anche tutte quelle che la seguivano, e il registro
+diceva soltanto \cod{v2 page extensions not loaded}. Ora sparisce solo la
+parte del modulo rotto. Il sintomo resta lo stesso --- una pagina che va in
+\cod{404} o un pannello vuoto --- e la riga da cercare nel registro è
+\cod{page extension <nome> not loaded (the others are)}.
 \end{attenzione}
 
 \subsection{Rotte statiche che coprono rotte dinamiche}
@@ -135,24 +183,20 @@ fase di pubblicazione.
     \file{claim.html}.
 \end{description}
 
-\subsection{Due template orfani}
+\subsection{Un template orfano}
 
-In \file{dashboard/templates/} ci sono \num{35} file. Due non sono raggiunti
-da nessuna rotta e da nessun \cod{include}:
-
-\begin{itemize}
-  \item \file{brokers.html} --- il suo JavaScript è stato estratto in
-        \file{static/js/brokers.js} e l'interfaccia dei broker vive ora dentro
-        \file{live.html}. Residuo di una ristrutturazione.
-  \item \file{server\_runners.html} --- i runner non stanno più sul server, ma
-        sul computer dell'utente. Funzionalità rimossa, template rimasto.
-\end{itemize}
+In \file{dashboard/templates/} ci sono \num{35} file. Uno non è raggiunto da
+nessuna rotta e da nessun \cod{include}: \file{server\_runners.html}. I
+runner non stanno più sul server, ma sul computer dell'utente:
+funzionalità rimossa, template rimasto. (Il secondo orfano di prima,
+\file{brokers.html}, non c'è più: se n'è andato con l'adattatore di
+Interactive Brokers, la sua pagina e \file{static/js/brokers.js}.)
 
 \noindent
-Altri quattro non sono orfani ma non sono nemmeno pagine: \file{base.html} è
-il genitore di tutte le \num{32} pagine, \file{\_robustness\_panel.html},
-\file{\_v2\_profile\_security.html} e \file{\_v2\_studio\_bp.html} sono
-frammenti inclusi. \file{serve\_account.html} è un caso a sé: non lo rende
+Altri cinque non sono orfani ma non sono nemmeno pagine: \file{base.html} è
+il genitore di tutte le \num{30} pagine, \file{\_ensemble\_results.html},
+\file{\_robustness\_panel.html}, \file{\_v2\_profile\_security.html} e
+\file{\_v2\_studio\_bp.html} sono frammenti inclusi. \file{serve\_account.html} è un caso a sé: non lo rende
 nessuna rotta, lo rende la guardia di autenticazione
 (\vediSez{permessi}).
 

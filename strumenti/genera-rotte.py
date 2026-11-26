@@ -2,8 +2,8 @@
 """Genera la tabella di riferimento delle rotte HTTP della dashboard.
 
 PERCHE' E' GENERATA E NON SCRITTA A MANO
-Sono 246 percorsi su undici moduli. Una tabella trascritta a mano e' vera il
-giorno in cui la si scrive e falsa tre settimane dopo, e una tabella di
+Sono centinaia di percorsi su decine di moduli. Una tabella trascritta a mano
+e' vera il giorno in cui la si scrive e falsa tre settimane dopo, e una tabella di
 riferimento falsa e' peggio di una tabella assente: la si consulta invece di
 leggere il codice.
 
@@ -28,34 +28,59 @@ ROTTA = re.compile(r'@(?:app|bp)\.route\(\s*(["\'])(?P<path>.*?)\1(?P<rest>[^)]*
 METODI = re.compile(r"methods\s*=\s*\[(?P<m>[^\]]*)\]")
 DEF = re.compile(r"\s*def\s+(\w+)")
 
+# Le cartelle di dashboard/ che non contengono rotte da elencare.
+FUORI = {"electron", "static", "templates", "__pycache__"}
+
 # L'ordine in cui i moduli compaiono nella tabella: lo stesso in cui
 # create_app() li monta, cosi' la tabella si legge accanto alla figura
-# dell'assemblaggio.
-ORDINE = ["app.py", "studio.py", "community.py", "marketplace_routes.py",
-          "agent.py", "genetic.py", "auth.py",
-          # i moduli ui_ext_* in ordine alfabetico, come li carica create_app()
-          "ui_ext_a.py", "ui_ext_b.py", "ui_ext_barre_live.py", "ui_ext_e.py",
-          "ui_ext_esporta.py", "ui_ext_f.py", "ui_ext_import.py", "ui_ext_obsolete.py",
-          "ui_ext_stream_vuoti.py"]
+# dell'assemblaggio. Le aree di dashboard/routes/ vengono prima, nell'ordine
+# di AREE (dashboard/routes/__init__.py); le estensioni ui_ext_* dopo i
+# blueprint, in ordine alfabetico come le carica create_app(); in fondo le
+# due rotte che scripts/run_dashboard.py aggiunge per l'accesso locale.
+BLUEPRINT = ["studio.py", "community.py", "marketplace_routes.py",
+             "agent.py", "obiettivo/rotte.py", "fedelta_manuale.py",
+             "genetic.py", "auth.py"]
+IN_FONDO = ["accesso_locale.py"]
 
 TITOLI = {
-    "app.py": "app.py --- il nucleo",
     "studio.py": "studio.py --- blueprint \\cod{studio}",
     "community.py": "community.py --- blueprint \\cod{community}",
     "marketplace_routes.py": "marketplace\\_routes.py --- sul blueprint \\cod{community}",
     "agent.py": "agent.py --- blueprint \\cod{agent}",
+    "obiettivo/rotte.py": "obiettivo/rotte.py --- sul blueprint \\cod{agent}",
+    "fedelta_manuale.py": "fedelta\\_manuale.py --- blueprint \\cod{fedelta\\_manuale}",
     "genetic.py": "genetic.py --- blueprint \\cod{genetic}",
     "auth.py": "auth.py --- dentro \\cod{init\\_auth(app)}",
-    "ui_ext_a.py": "ui\\_ext\\_a.py --- estensione v2",
-    "ui_ext_b.py": "ui\\_ext\\_b.py --- estensione v2",
-    "ui_ext_barre_live.py": "ui\\_ext\\_barre\\_live.py --- estensione v2, barre del live",
-    "ui_ext_import.py": "ui\\_ext\\_import.py --- estensione v2, Import di Studio",
-    "ui_ext_e.py": "ui\\_ext\\_e.py --- estensione v2",
-    "ui_ext_f.py": "ui\\_ext\\_f.py --- estensione v2",
-    "ui_ext_esporta.py": "ui\\_ext\\_esporta.py --- estensione v2, esportazione",
-    "ui_ext_obsolete.py": "ui\\_ext\\_obsolete.py --- estensione v2, strategie obsolete",
-    "ui_ext_stream_vuoti.py": "ui\\_ext\\_stream\\_vuoti.py --- estensione v2, stream vuoti",
+    "accesso_locale.py": "accesso\\_locale.py --- dentro \\cod{proteggi(app)}, all'avvio locale",
 }
+ESTENSIONI = {
+    "barre_live": "barre del live", "cartella": "la cartella di Lyra",
+    "datafeed": "il feed dell'order flow", "esporta": "esportazione",
+    "import": "Import di Studio", "obsolete": "strategie obsolete",
+    "stream_vuoti": "stream vuoti",
+}
+
+
+def aree(radice: pathlib.Path) -> list[str]:
+    """Le aree di dashboard/routes/ nell'ordine di AREE."""
+    init = radice / "dashboard" / "routes" / "__init__.py"
+    if not init.is_file():
+        return []
+    m = re.search(r"AREE\s*=\s*\((?P<a>[^)]*)\)", init.read_text(encoding="utf-8"))
+    return [f"routes/{n.strip()}.py" for n in (m.group("a").split(",") if m else []) if n.strip()]
+
+
+def titolo(nome: str) -> str:
+    if nome in TITOLI:
+        return TITOLI[nome]
+    if nome.startswith("routes/"):
+        area = nome[len("routes/"):-3]
+        return f"{esc(nome)} --- area \\cod{{{esc(area)}}}"
+    if nome.startswith("ui_ext_"):
+        chi = nome[len("ui_ext_"):-3]
+        coda = f", {ESTENSIONI[chi]}" if chi in ESTENSIONI else ""
+        return f"{esc(nome)} --- estensione v2{coda}"
+    return esc(nome)
 
 
 def esc(t: str) -> str:
@@ -76,7 +101,11 @@ def spezzabile(t: str) -> str:
 
 def raccogli(radice: pathlib.Path) -> list[dict]:
     fuori = []
-    for f in sorted((radice / "dashboard").glob("*.py")):
+    base = radice / "dashboard"
+    for f in sorted(base.rglob("*.py")):
+        rel = f.relative_to(base)
+        if FUORI & set(rel.parts[:-1]):
+            continue
         testo = f.read_text(encoding="utf-8", errors="replace")
         righe = testo.split("\n")
         for i, riga in enumerate(righe):
@@ -94,7 +123,7 @@ def raccogli(radice: pathlib.Path) -> list[dict]:
                     break
                 if "@" not in righe[j] and righe[j].strip():
                     break
-            fuori.append({"file": f.name, "path": m.group("path"),
+            fuori.append({"file": rel.as_posix(), "path": m.group("path"),
                           "methods": metodi, "fn": funzione, "line": i + 1})
     return fuori
 
@@ -134,12 +163,14 @@ def main() -> int:
         "",
     ]
     totale = 0
-    ordinati = ORDINE + sorted(set(per_file) - set(ORDINE))
+    estensioni = sorted(n for n in per_file if n.startswith("ui_ext_"))
+    ordine = aree(radice) + BLUEPRINT + estensioni + IN_FONDO
+    ordinati = ordine + sorted(set(per_file) - set(ordine))
     for nome in ordinati:
         voci = per_file.get(nome)
         if not voci:
             continue
-        out.append(r"\subsection{%s}" % TITOLI.get(nome, esc(nome)))
+        out.append(r"\subsection{%s}" % titolo(nome))
         out.append(r"\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}")
         out.append(r"\toprule")
         out.append(r"\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\")

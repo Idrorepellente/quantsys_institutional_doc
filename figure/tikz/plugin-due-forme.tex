@@ -1,19 +1,22 @@
 % ===========================================================================
 %  figure/tikz/plugin-due-forme.tex
-%  Le cinque famiglie di plugin non hanno un contratto unico: ne hanno due.
+%  Le quattro famiglie di plugin non hanno un contratto unico: ne hanno due.
+%  Le strategie con bypass sono strategie: stessa cartella, stesso
+%  descrittore, build al posto di factory.
 % ===========================================================================
 \begin{tikzpicture}
 
   % ---------- forma A ------------------------------------------------------
   \node[minuto, minimum width = 30mm]              (strat) {\pkgStrategie};
-  \node[minuto, below = 3mm of strat, minimum width = 30mm] (appr) {\pkgApprocci};
+  \node[nota, below = 1.5mm of strat, align = center]  (appr)
+    {con o senza bypass};
 
-  \node[motore, right = 11mm of strat, yshift = -4.5mm, minimum width = 34mm]
+  \node[motore, right = 11mm of strat, minimum width = 34mm]
     (descr) {\codT{DESCRIPTOR}\\{\scriptsize dataclass}};
   \node[astratto, right = 9mm of descr, minimum width = 30mm]
     (fact) {\codT{factory(params)}\\\codT{build(params)}};
   \node[motore, right = 9mm of fact, minimum width = 28mm]
-    (regA) {\codT{discover\_*()}\\{\scriptsize a richiesta}};
+    (regA) {\codT{discover\_strategies()}\\{\scriptsize a richiesta}};
 
   \lyrastrato[inner sep = 10pt]{(strat)(appr)(descr)(fact)(regA)}%
              {FORMA A — descriptor}
@@ -34,8 +37,7 @@
              {FORMA B — \codT{META} + \codT{compute}}
 
   % ---------- le frecce ----------------------------------------------------
-  \draw[flusso] (strat.east) -- ([yshift = 2mm]descr.west);
-  \draw[flusso] (appr.east)  -- ([yshift = -2mm]descr.west);
+  \draw[flusso] (strat.east) -- (descr.west);
   \draw[flusso] (descr) -- (fact);
   \draw[flusso] (fact)  -- (regA);
 

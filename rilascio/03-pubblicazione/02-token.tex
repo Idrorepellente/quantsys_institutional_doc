@@ -1,0 +1,59 @@
+% ===========================================================================
+%  rilascio/03-pubblicazione/02-token.tex
+% ===========================================================================
+\section{Il token per pubblicare}\label{sez:token}
+
+Per creare la bozza, caricarci i pacchetti e pubblicarla, \file{release.py}
+ed electron-builder usano un \emph{token} di GitHub: una chiave che vale al
+posto della tua password, solo per quello che le permetti. Le copie
+installate non ne hanno bisogno.
+
+\begin{pratica}{Crearlo}
+\begin{enumerate}
+  \item Su GitHub: \percorso{Settings \freccia Developer settings \freccia
+        Personal access tokens \freccia Fine-grained tokens}, poi
+        \voce{Generate new token}.
+  \item \voce{Token name}: per esempio \cod{lyra-release}.
+        \voce{Expiration}: \num{90} giorni, o la durata che preferisci.
+        \voce{Resource owner}: l'account (o l'organizzazione) del repository
+        delle release.
+  \item \voce{Repository access}: \voce{Only select repositories}, e scegli
+        solo \cod{lyra-releases}.
+  \item Fra i permessi del repository (\voce{Repository permissions}) imposta
+        \voce{Contents} su \voce{Read and write}. Nelle versioni recenti della
+        pagina il permesso si aggiunge con \voce{Add permissions}. Il resto
+        lascialo com'è.
+  \item \voce{Generate token}, e copialo subito: GitHub lo mostra una volta
+        sola. Tienilo in un gestore di password.
+\end{enumerate}
+\end{pratica}
+
+\noindent
+Si usa così, nella finestra di PowerShell da cui pubblichi:
+
+\begin{codiceInterno}{console}{Vale finché la finestra resta aperta}{}
+$env:GH_TOKEN = "github_pat_..."
+\end{codiceInterno}
+
+\begin{attenzione}{Il token non si scrive in nessun file}
+Né nel progetto, né nel \mbox{\file{.env}}, né in uno script di comodo: un file
+finisce prima o poi in un commit, e da lì chiunque legga il repository può
+pubblicare al tuo posto una «versione nuova» che tutte le copie
+installerebbero. Si incolla nella finestra quando serve, e la finestra
+chiusa lo dimentica. Se pensi che sia uscito, revocalo dalla stessa pagina
+di GitHub e creane un altro.
+\end{attenzione}
+
+\noindent
+Quando scade, \file{release.py} lo dice prima di costruire nulla
+(«GH\_TOKEN non e' valido (scaduto o revocato)»): ne crei uno nuovo con gli
+stessi passi, o con \voce{Regenerate token} dalla pagina del token.
+
+\begin{perche}{Un token così stretto}
+Un token con accesso a tutti i tuoi repository, se esce, espone anche il
+codice. Questo può scrivere soltanto nel repository delle release: se esce, il
+danno resta lì --- ed è comunque serio, come dice il riquadro sopra --- ma il
+codice e gli altri repository ne restano fuori. Contro quel danno, poi, c'è
+la firma: una copia firmata rifiuta le versioni che non portano la tua
+(\vediSez{firma}).
+\end{perche}

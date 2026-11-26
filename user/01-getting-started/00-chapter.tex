@@ -49,6 +49,127 @@ with the key in it:
 Lyra from its window}. The key changes at every start.
 \end{nota}
 
+\noindent
+If the window says \enquote{The local server did not start},
+\pulsante{Open the log} shows why, and \pulsante{Restart Lyra} tries again.
+
+\section{Your Lyra folder}\label{sez:lyra-folder}
+
+What you build in Lyra and the data you bring in are files on your computer,
+in one folder. Opening it, you see six folders:
+
+\begin{center}
+\begin{tabular}{@{}L{28mm}L{106mm}@{}}
+\toprule
+\textbf{Folder} & \textbf{What is in it} \\
+\midrule
+\rigaTenue
+\leavevmode\file{strategies} & Your strategies, one folder each --- also those
+  that compute their own returns (\vediSez{studio-families}) --- and the guides for
+  writing them. \\
+\leavevmode\file{overlays} & Exposure overlays. \\
+\rigaTenue
+\leavevmode\file{metrics} & Your own metrics, one file each. \\
+\leavevmode\file{weights} & Weight modes. \\
+\rigaTenue
+\leavevmode\file{indicators} & Chart indicators, one file each, and the guide for
+  writing them. \\
+\leavevmode\file{data} & Prices and the other data you download or upload. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Lyra keeps its own files in the same folder --- results, projects, settings,
+logs --- hidden, so these six are all you see.
+
+\begin{nota}{The approaches folder}
+Before this version there was a seventh folder, \file{approaches}. An
+approach is now a strategy that computes its own returns: the first time the
+new version starts, each folder in \file{approaches} moves into
+\file{strategies} with the same name (\file{<name>\_bypass} if a strategy with
+that name already exists), the projects and the runners that used it follow
+it, and the folder goes away. The files as they were stay in
+\file{.lyra/migrazione\_bypass}, in case you need them.
+\end{nota}
+
+The folder is in a place that Windows and macOS do not show:
+
+\begin{itemize}[itemsep = 1pt]
+  \item Windows: \file{C:\textbackslash Users\textbackslash <you>\textbackslash AppData\textbackslash Local\textbackslash Lyra}
+  \item macOS: \file{\textasciitilde/Library/Application Support/Lyra}
+  \item Linux: \file{\textasciitilde/.local/share/Lyra}
+\end{itemize}
+
+\noindent
+Open it from Lyra: \percorso{Settings \freccia Lyra folder} (also in the
+preferences of your profile), then \pulsante{Open folder}.
+\pulsante{Copy path} copies where it is, to paste it somewhere else.
+
+\begin{figure}[htbp]
+  \centering
+  \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+  {\color{lyraGrigioChiaro}\fbox{\includegraphics[width = 0.62\linewidth]
+    {figure/schermate/settings-lyra-folder.png}}}
+  \caption{\voce{Lyra folder} in the Settings window, on Windows.
+           \pulsante{Open folder} is there in the app; in a browser there is
+           only \pulsante{Copy path}.}
+  \label{fig:settings-lyra-folder}
+\end{figure}
+
+\begin{nota}{Hidden items}
+With \enquote{Hidden items} turned on in File Explorer (or \texttt{Cmd+Shift+.}
+in the Finder) Lyra's own folders appear too, greyed out: \file{.lyra},
+\file{config}, \file{logs}, \file{output}, \file{regime}, \file{runners}.
+Leave them as they are. To move all your work to another computer, copy the
+whole Lyra folder, hidden items included.
+\end{nota}
+
+\section{Keeping Lyra up to date}\label{sez:updates}
+
+Lyra updates itself. A few seconds after it opens, and every six hours while
+it stays open, it looks for a new version; when there is one it downloads it
+in the background, and the bell at the top shows \voce{Update available}. The
+new version installs when you close Lyra: the next time you open it, you have
+it. To have it right away, click that item in the bell, or
+\pulsante{Restart and update} in \percorso{Settings \freccia Updates}: Lyra
+closes, installs the new version and opens again. Your Lyra folder ---
+strategies, data, projects, settings --- is not touched: it is not part of the
+program.
+
+If runners are running, Lyra asks first: restarting stops them, and they do
+not start again by themselves. If now is not a good moment, choose
+\pulsantesec{Cancel}: the update waits until you close Lyra.
+
+\begin{figure}[htbp]
+  \centering
+  \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+  {\color{lyraGrigioChiaro}\fbox{\includegraphics[width = 0.62\linewidth]
+    {figure/schermate/settings-updates.png}}}
+  \caption{\voce{Updates} in the Settings window, with a new version
+           downloaded and ready.}
+  \label{fig:settings-updates}
+\end{figure}
+
+\percorso{Settings \freccia Updates} (also in the preferences of your
+profile) shows the version you have and what is happening: when Lyra last
+checked, a download with its percentage, a version ready to install.
+\pulsantesec{Check now} looks for a new version straight away;
+\pulsantesec{What's new} opens the page of the new version, with its notes;
+\pulsantesec{Open the update log} opens the record of every check, useful if
+you contact support.
+
+When a check does not succeed, the section says why in one line --- for
+example \enquote{No connection to the update source.} --- and Lyra tries
+again at the next check.
+
+\begin{nota}{Copies that do not update themselves}
+The portable executable, Lyra on Linux outside the AppImage, and Lyra on a Mac
+started from the disk image instead of the Applications folder: the
+\voce{Updates} section says so. Install the new version by hand, over the old
+one: your Lyra folder stays as it is.
+\end{nota}
+
 \section{The menu}\label{sez:menu}
 
 The bar on the left is always there. It widens when you hover over it with

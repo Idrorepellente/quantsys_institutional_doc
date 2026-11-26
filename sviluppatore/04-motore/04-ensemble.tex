@@ -21,7 +21,7 @@ una volatilità obiettivo comune prima di essere pesato.
 
 Il mattone è uno solo, e serve sia al backtest sia all'operatività dal vivo:
 
-\begin{codiceInterno}{python}{Il mattone comune}{reporting/ensemble.py:335}
+\begin{codiceInterno}{python}{Il mattone comune}{reporting/ensemble.py:357}
     def _vol_trailing(self, returns: pd.Series) -> pd.Series:
         """Vol annualizzata TRAILING e NON shiftata: il valore a t usa le
         osservazioni fino a t INCLUSO.
@@ -183,17 +183,27 @@ Ogni overlay attivo produce un moltiplicatore in $(0,1]$ calcolato dal
 PnL \emph{base}, cioè da quello prima di qualunque overlay. I moltiplicatori
 si moltiplicano fra loro.
 
-\begin{codiceInterno}{python}{L'applicazione degli overlay}{reporting/ensemble.py:555}
+\begin{codiceInterno}{python}{L'applicazione degli overlay}{reporting/ensemble.py:607}
         # Overlay di esposizione CAUSALI (ortogonali al weighting_mode e componibili
         # fra loro). Ogni overlay attivo produce un moltiplicatore in (0,1] calcolato
         # dal PnL/stream BASE (=> ordine-indipendente); l'esposizione finale e' il
         # PRODOTTO dei moltiplicatori. Nessun overlay attivo => ensemble_pnl invariato.
         base_pnl = ensemble_pnl
         overlay_multipliers: dict[str, pd.Series] = {}
+        overlay_scartati: dict[str, str] = {}
+        from .pesi_causali import overlay_causale
         for ov in self.OVERLAY_REGISTRY:
             if ov["key"] in self.enabled_overlays:
-                m = _GATE_COMPUTERS[ov["key"]](self, base_pnl, stream_pnls)
-                m = m.reindex(base_pnl.index).fillna(1.0)
+                # Ogni overlay riceve una vista del motore e viene verificato
+                # su tre tagli della storia (reporting/pesi_causali.py): se il
+                # suo moltiplicatore di un giorno cambia con i dati dei giorni
+                # dopo, non si applica.
+                m, problema = overlay_causale(self, _GATE_COMPUTERS[ov["key"]], ov,
+                                              base_pnl, stream_pnls)
+                if problema:
+                    overlay_scartati[ov["key"]] = problema
+                    logger.warning("overlay %s not applied: %s", ov["key"], problema)
+                    continue
                 overlay_multipliers[ov["key"]] = m
         if overlay_multipliers:
             total_mult = pd.Series(1.0, index=base_pnl.index)

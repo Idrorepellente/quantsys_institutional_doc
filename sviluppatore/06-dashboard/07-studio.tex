@@ -116,6 +116,13 @@ pulsante è spento si scrive sopra il pulsante.
     divisione --- che prima mancavano. \percorsoHTTP{/genetic/api/strategies}
     legge le due forme dello storico e aggiunge \cod{approved} e
     \cod{regola}.
+  \item[Gli indicatori dell'utente] Un indicatore con \cod{PRIMITIVE} è un
+    mattone in più (\cod{ind\_<nome>}, spento di serie). La strategia che lo
+    usa importa \file{gp\_primitives.py}, che porta il codice
+    dell'indicatore: lo scrivono tutte e due le installazioni. Prima quella a
+    mano non lo scriveva, la strategia non si importava e in Run backtest non
+    compariva; il lavoro ora conserva il codice (\cod{ind\_sources}) e, per i
+    lavori di prima, lo si rilegge dalla libreria degli indicatori.
   \item[L'ultimo avvio] \percorsoHTTP{/genetic/api/run} scrive le impostazioni
     in \file{genetic\_last\_run.json} (senza il nome);
     \percorsoHTTP{/genetic/api/config} le restituisce in \cod{last}, e la
@@ -154,7 +161,7 @@ prossimo avvio su un'altra porta.
 \noindent
 Il modello riceve i colori dalla funzione globale \simbolo{colori\_candele}
 (\cod{data-candles} su \cod{\#visual-root}): il grafico nasce già con i
-colori giusti. In \file{visual.js} \simbolo{candleColorOpts} li traduce nelle
+colori giusti. In \file{visual/colori.js} \simbolo{candleColorOpts} li traduce nelle
 opzioni di Lightweight Charts --- corpo e bordo delle candele in salita da
 \voce{Buy}, stoppini da \voce{Weak buy}, lo stesso in discesa ---,
 \simbolo{barColorOpts} dà alle barre OHLC i due colori dei corpi e

@@ -1,0 +1,69 @@
+% ===========================================================================
+%  rilascio/01-quadro/01-cosa-si-costruisce.tex
+% ===========================================================================
+\section{Che cosa si costruisce}\label{sez:cosa-si-costruisce}
+
+L'app desktop di \Lyra{} sono due programmi in un pacchetto solo.
+
+\begin{description}[leftmargin = 1.6em, style = nextline, itemsep = 4pt]
+  \item[Il backend]
+    La parte in Python: il motore, le pagine della dashboard, il server che
+    le serve. PyInstaller la trasforma in \file{lyra-backend.exe}, con dentro
+    tutto quello che le serve per girare: chi installa \Lyra{} non deve avere
+    Python.
+  \item[L'app]
+    Electron: la finestra che avvia il backend e ne mostra le pagine, e che
+    cerca da sola le versioni nuove. electron-builder la mette insieme al
+    backend e ne fa l'installer.
+\end{description}
+
+\noindent
+Un comando fa tutti e tre i passi, in quest'ordine:
+
+\begin{center}
+\begin{tabular}{@{}L{24mm}L{30mm}L{50mm}L{38mm}@{}}
+\toprule
+\textbf{Passo} & \textbf{Strumento} & \textbf{Produce} & \textbf{Dove} \\
+\midrule
+\rigaTenue
+backend & PyInstaller & \file{lyra-backend.exe} e le sue librerie &
+  \file{dist/lyra-backend/} \\
+copia & \file{build\_app.py} & lo stesso, dove electron-builder lo cerca &
+  \file{dashboard/electron/dist-backend/} \\
+\rigaTenue
+app & electron-builder & l'installer e il file che le copie leggono per
+  aggiornarsi & \file{dashboard/electron/dist/} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Ogni sistema costruisce il proprio pacchetto: l'installer per Windows
+(\cod{Lyra Setup X.Y.Z.exe}) si fa su Windows, l'app per macOS (\mbox{\file{.dmg}} e
+\mbox{\file{.zip}}) su un Mac, l'AppImage su Linux. Non si costruisce per un sistema
+diverso da quello su cui si lavora.
+
+\subsection{Che cosa entra nel pacchetto}
+
+Il codice, le pagine con i loro file, gli script del sistema e le
+\emph{librerie iniziali} --- strategie, modalità di pesatura,
+overlay, metriche, mercati e regole dei regimi, configurazione --- che al
+primo avvio l'app copia nella cartella dell'utente. Delle librerie iniziali
+entra solo ciò che \textbf{git conosce}, anche se modificato: un file creato e
+mai aggiunto al repository resta fuori, e la build lo dice.
+
+\begin{codiceInterno}{console}{Che cosa resta fuori, nell'uscita della build}{build/lyra-backend.spec}
+[lyra-backend.spec] strategies: 2 file non nel repository, non distribuiti: strategies/ising_inverse.zip, strategies/pead_classic.zip
+\end{codiceInterno}
+
+\noindent
+Un file che deve partire si aggiunge al repository (\cod{git add}) prima
+della build. Non entrano mai il tuo \mbox{\file{.env}}, i dati scaricati, i risultati
+dei backtest: restano sul tuo computer.
+
+\begin{perche}{Perché solo i file di git}
+Prima entravano le cartelle intere, e con loro quello che chi faceva la build
+aveva lì per caso: archivi esportati, strategie di prova, file di lavoro.
+Finivano nella cartella di ogni utente. Con git la build porta esattamente
+quello che il repository dice, e si sa da dove viene ogni file.
+\end{perche}

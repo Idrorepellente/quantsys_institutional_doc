@@ -11,10 +11,11 @@ Dentro la metà locale ci sono due applicazioni web (\vediFig{strangler}):
  & \textbf{Flask} & \textbf{FastAPI} \\
 \midrule
 \rigaTenue
-File principale & \file{dashboard/app.py} & \file{api/app.py} \\
+File principale & \file{dashboard/app.py}, il montaggio; le rotte in
+                  \file{dashboard/routes/} & \file{api/app.py} \\
 Porta           & \num{5000}              & \num{8000} \\
 \rigaTenue
-Dimensione      & \num{274} rotte         & \num{13} router \\
+Dimensione      & \num{296} rotte         & \num{13} router \\
 Restituisce     & pagine HTML e JSON      & solo JSON \\
 \rigaTenue
 Autenticazione  & guardia globale, quasi tutto aperto & nessuna \\
@@ -37,9 +38,9 @@ parla solo con i casi d'uso. Le due convivono, e il confine si sposta una
 funzionalità alla volta.
 
 \begin{perche}{Perché non si riscrive la dashboard e basta}
-Perché la dashboard funziona, e perché \num{28494} righe di Python più
-\num{42072} di template non si riscrivono con la garanzia di non perdere
-niente. Una riscrittura in blocco ha due esiti noti: o dura abbastanza da
+Perché la dashboard funziona, e perché \num{47874} righe di Python,
+\num{41412} di JavaScript e \num{22113} fra template e fogli di stile non si
+riscrivono con la garanzia di non perdere niente. Una riscrittura in blocco ha due esiti noti: o dura abbastanza da
 essere abbandonata a metà, o arriva in fondo avendo perso silenziosamente i
 casi limite che nessuno aveva scritto da nessuna parte --- e in un sistema che
 muove denaro, un caso limite perso è un ordine sbagliato.

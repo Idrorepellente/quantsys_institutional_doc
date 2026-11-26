@@ -1,0 +1,50 @@
+% ===========================================================================
+%  rilascio/08-problemi/02-build-windows.tex
+% ===========================================================================
+\section{Problemi della build su Windows}\label{sez:build-windows}
+
+\subsection{«Cannot create symbolic link»}
+
+Gli strumenti di firma che electron-builder scarica contengono anche una
+parte per macOS con dei collegamenti simbolici, e Windows non permette di
+crearli a un utente normale. \file{build\_app.py} prepara da sé la sola parte
+per Windows, quindi di solito non succede; se succede, lo script stampa i
+rimedi, dal più semplice:
+
+\begin{enumerate}[itemsep = 2pt]
+  \item nelle Impostazioni cerca «sviluppatori» e accendi \voce{Modalità
+        sviluppatore} (su Windows~11 25H2 sta in \percorso{Sistema \freccia
+        Avanzate}, prima in \percorso{Sistema \freccia Per sviluppatori}).
+        Serve un account amministratore per accenderla; poi i collegamenti
+        si creano senza privilegi;
+  \item oppure apri PowerShell \emph{come amministratore} e ripeti;
+  \item oppure svuota la cache di electron-builder e riprova:
+\end{enumerate}
+
+\begin{codiceInterno}{console}{La cache di electron-builder}{}
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\electron-builder\Cache"
+\end{codiceInterno}
+
+\subsection{L'antivirus mette in quarantena \file{lyra-backend.exe}}
+
+Un eseguibile fatto con PyInstaller e non firmato è fra i primi sospettati
+degli antivirus: è un falso allarme frequente, e la build si interrompe
+perché il file sparisce. La cura vera è la firma (\vediSez{firma}). Nel
+frattempo: ripristina il file da \percorso{Sicurezza di Windows \freccia
+Protezione da virus e minacce \freccia Cronologia protezione}, e segnala il
+falso positivo a Microsoft da \url{https://www.microsoft.com/wdsi/filesubmission}.
+Non spegnere l'antivirus per costruire.
+
+\subsection{Riprendere una build di prova}
+
+Se una build di prova si ferma in electron-builder, il backend è già pronto,
+e si riparte da lì:
+
+\begin{codiceInterno}{console}{Solo l'app, con il backend già costruito}{build/build\_app.py}
+python build/build_app.py --app-only
+\end{codiceInterno}
+
+\noindent
+Per un rilascio, invece, si rilancia sempre lo stesso comando di
+\file{release.py}: rifà anche il backend, ma la versione che esce è
+costruita e provata tutta insieme.

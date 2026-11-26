@@ -2,17 +2,30 @@
 #  Lyra — documentazione
 # ===========================================================================
 #
-#    make                 compila tutti e due i PDF
+#    make                 compila tutti i PDF: le tre guide e le quattro degli
+#                         artefatti
 #    make sviluppatore    solo la guida dello sviluppatore (in italiano)
 #    make user            solo la User guide, il manuale utente (in inglese);
 #                         `make utente' fa la stessa cosa
+#    make rilascio        solo «Dalla build al rilascio» (in italiano)
+#    make guide           solo le quattro guide degli artefatti (in inglese):
+#                         strategie, overlay, weight mode, metriche
+#    make guide-md APP=…  rigenera i sorgenti di quelle quattro dai Markdown
+#                         dell'app (serve Python 3 con markdown-it-py)
 #    make figure          compila le figure TikZ una per una (per vederle sole)
+#    make sito APP=… SITO=…  mette nella cartella del sito i file della pagina
+#                         Documentazione: User guide, guide degli artefatti,
+#                         Markdown dell'agente e il loro elenco
 #    make guarda          ricompila a ogni salvataggio
+#    make citazioni APP=… confronta con il codice dell'app le citazioni, le
+#                         righe delle guide del progetto e le guide degli
+#                         artefatti con i loro Markdown (serve Python 3)
 #    make pulisci         toglie i file intermedi, tiene i PDF
 #    make pulisci-tutto   toglie anche i PDF
 #
 #  Serve: una TeX Live con latexmk. Nient'altro — niente Python, niente
-#  --shell-escape, nessun font da installare. È il motivo per cui il codice è
+#  --shell-escape, nessun font da installare (anche le guide degli artefatti:
+#  i loro sorgenti generati sono nel repository). È il motivo per cui il codice è
 #  composto con listings e non con minted: una documentazione che non compila
 #  sulla macchina di chi la riceve non è documentazione.
 # ===========================================================================
@@ -20,21 +33,35 @@
 LATEXMK  := latexmk
 OPZIONI  := -pdf -interaction=nonstopmode -halt-on-error -file-line-error
 
-DOCUMENTI := guida-sviluppatore user-guide
+DOCUMENTI := guida-sviluppatore user-guide guida-rilascio
 PDF       := $(addsuffix .pdf, $(DOCUMENTI))
+
+# Le guide degli artefatti: il testo è quello dei Markdown dell'app, generato
+# in artefatti/ da strumenti/genera-guide.py (quali Markdown in quale PDF:
+# strumenti/md_latex/guide.py).
+GUIDE     := guide-strategies guide-overlays guide-weight-modes guide-metrics
+PDF_GUIDE := $(addsuffix .pdf, $(GUIDE))
 
 # Ricompila quando cambia QUALUNQUE sorgente, non solo il file principale:
 # latexmk da solo non sa che guida-sviluppatore.tex dipende da sessanta file
 # sotto sviluppatore/.
-SORGENTI := $(shell find comune sviluppatore user figure -name '*.tex' 2>/dev/null)
+SORGENTI := $(shell find comune sviluppatore user rilascio figure -name '*.tex' 2>/dev/null)
+SORGENTI_GUIDE := $(shell find comune artefatti -name '*.tex' 2>/dev/null)
 
-.PHONY: all sviluppatore user utente figure guarda pulisci pulisci-tutto controlla ascii
+.PHONY: all sviluppatore user utente rilascio guide guide-md sito figure guarda pulisci pulisci-tutto controlla ascii citazioni
 
-all: $(PDF)
+# Il repository dell'app, per `make citazioni', `make guide-md' e `make sito';
+# la cartella del sito, per `make sito'.
+APP  ?= ../app
+SITO ?= ../sito
+
+all: $(PDF) $(PDF_GUIDE)
 
 sviluppatore: guida-sviluppatore.pdf
 user:         user-guide.pdf
 utente:       user-guide.pdf
+rilascio:     guida-rilascio.pdf
+guide:        $(PDF_GUIDE)
 
 guida-sviluppatore.pdf: guida-sviluppatore.tex $(SORGENTI)
 	@echo "  ==> guida dello sviluppatore"
@@ -43,6 +70,27 @@ guida-sviluppatore.pdf: guida-sviluppatore.tex $(SORGENTI)
 user-guide.pdf: user-guide.tex $(SORGENTI)
 	@echo "  ==> user guide"
 	@$(LATEXMK) $(OPZIONI) $<
+
+guida-rilascio.pdf: guida-rilascio.tex $(SORGENTI)
+	@echo "  ==> dalla build al rilascio"
+	@$(LATEXMK) $(OPZIONI) $<
+
+guide-%.pdf: guide-%.tex $(SORGENTI_GUIDE)
+	@echo "  ==> guida: $*"
+	@$(LATEXMK) $(OPZIONI) $<
+
+# I sorgenti delle guide degli artefatti si rigenerano dai Markdown dell'app;
+# poi `make guide'. A mano non si toccano: la generazione dopo li riscrive.
+guide-md:
+	@echo "  ==> guide degli artefatti dai Markdown di $(APP)"
+	@python3 strumenti/genera-guide.py $(APP)
+
+# La pagina Documentazione del sito: i PDF di qui, i Markdown dell'agente
+# dall'app (l'elenco e' quello di dashboard/agent_guide.py), src/content/
+# documenti.json per la pagina. Riscrive solo i file cambiati.
+sito: all
+	@echo "  ==> documenti per il sito in $(SITO)"
+	@python3 strumenti/documenti-sito.py $(APP) $(SITO)
 
 # Ogni figura si compila anche DA SOLA, in un PDF ritagliato: serve a vederla a
 # schermo intero mentre la si corregge, senza ricompilare duecento pagine.
@@ -101,13 +149,25 @@ ascii:
 	@echo "  ==> caratteri non ASCII nei blocchi di codice"
 	@python3 strumenti/controlla-ascii.py
 
+# Il codice citato nelle guide (l'ambiente codiceInterno, «file:riga») e le
+# righe dei file elencati nelle tabelle delle guide e delle prove,
+# confrontati con l'app. La
+# tabella delle rotte si rigenera a parte: python3 strumenti/genera-rotte.py APP.
+citazioni:
+	@echo "  ==> codice citato"
+	@python3 strumenti/controlla-citazioni.py $(APP)
+	@echo "  ==> righe dei file nelle tabelle"
+	@python3 strumenti/conta-righe.py $(APP)
+	@echo "  ==> guide degli artefatti e loro Markdown"
+	@python3 strumenti/genera-guide.py $(APP) --controlla
+
 pulisci:
-	@$(LATEXMK) -c $(DOCUMENTI) >/dev/null 2>&1 || true
+	@$(LATEXMK) -c $(DOCUMENTI) $(GUIDE) >/dev/null 2>&1 || true
 	@rm -f *.aux *.bbl *.blg *.fdb_latexmk *.fls *.idx *.ilg *.ind \
 	       *.lof *.log *.lot *.out *.toc *.synctex.gz *.run.xml
 	@rm -rf figure/tikz/pdf
 	@echo "  ==> file intermedi rimossi"
 
 pulisci-tutto: pulisci
-	@rm -f $(PDF)
+	@rm -f $(PDF) $(PDF_GUIDE)
 	@echo "  ==> PDF rimossi"

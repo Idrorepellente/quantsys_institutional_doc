@@ -1,0 +1,312 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/15-indicatori-strategie.tex
+% ===========================================================================
+\section{Gli indicatori: order flow, valori per le strategie, debug del live}\label{sez:indicatori-valori}
+
+Un indicatore della View è uno script vettoriale (\file{indicators/<nome>.py},
+\vediSez{view-guscio}). Tre aggiunte lo rendono un mattone del sistema:
+
+\begin{itemize}
+  \item \textbf{l'order flow}: \cod{fp} nel suo codice legge il footprint
+    dell'asset (\vediSez{footprint}) portato sulle candele del grafico ---
+    delta, delta cumulato, POC, value area, squilibri, pile, aste non finite,
+    assorbimento, iceberg, la tabella delle righe;
+  \item \textbf{i valori esportati}: \cod{export(serie)} e
+    \cod{export(serie, "nome")}, numeri o vero/falso, con
+    \cod{param("nome", predefinito)} per i parametri. Una strategia li legge
+    con \cod{indicator("nome", simbolo)} senza riscrivere il calcolo; la
+    genetica li usa come primitive;
+  \item \textbf{i dati di debug del live}: con l'impostazione accesa, ciò che
+    una strategia disegna con \cod{chart(symbol)} (\vediSez{disegni}) e le sue
+    operazioni si registrano anche dal vivo, e la View li mostra come
+    \enquote{\cod{<strategia>} · live}.
+\end{itemize}
+
+\noindent
+La distinzione che regge tutto: un disegno non cambia mai una decisione, e nel
+live si può saltare; un valore letto da un indicatore \emph{è} parte della
+decisione, e si calcola sempre, nel backtest come nel live.
+
+\begin{center}
+\begin{tabular}{@{}L{52mm}L{86mm}@{}}
+\toprule
+\textbf{Dove} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+\file{data/footprint\_serie.py} & \simbolo{Base}, \simbolo{OrderFlow},
+  \simbolo{Fabbrica}, \simbolo{per\_indicatore}: l'order flow sulle candele. \\
+\file{data/footprint\_vivo.py} & \simbolo{aggiorna}: i minuti appena chiusi da
+  Dukascopy, nel live. \\
+\rigaTenue
+\file{data/footprint.py} & \simbolo{leggi} con i mesi in memoria
+  (\simbolo{\_leggi\_mese}) e la cache del live (\simbolo{radici\_vive}). \\
+\file{dashboard/indicator\_runtime.py} & \simbolo{esegui} ed \simbolo{Esito},
+  \cod{export}/\cod{param}, \simbolo{prova\_causalita},
+  \simbolo{exports\_dichiarati}, \simbolo{params\_dichiarati},
+  \simbolo{usa\_order\_flow}. \\
+\rigaTenue
+\file{core/custom\_indicators.py} & \simbolo{indicator},
+  \simbolo{indicator\_series}, \simbolo{serie\_da\_codice}, la
+  \simbolo{Cache}, il contesto (\simbolo{entra}/\simbolo{esci}). \\
+\file{data/vivo\_debug.py} & \simbolo{Registrazione}, la lettura per View e
+  pagina Data, la cancellazione. \\
+\rigaTenue
+\file{backtest/engine.py}, \file{live/stream\_live.py} & Il contesto intorno
+  a ogni \simbolo{generate\_signals}; nello stream anche il registro di
+  debug. \\
+\file{dashboard/genetic.py}, \file{genetic/export.py} & Una primitiva per
+  ogni valore esportato; \file{gp\_primitives.py} sul runtime vero. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{L'order flow sulle candele}
+
+\simbolo{Base} porta le righe di base del deposito (\cod{time}, \cod{level},
+\cod{bid}, \cod{ask}) sulle candele \cod{index} di un indicatore. Si carica la
+prima volta che serve (\simbolo{carica}): un \cod{fp} mai letto non costa
+nulla. Le basi sono quelle che dividono il timeframe, dalla più grossa; ogni
+riga va sulla candela che la contiene --- \cod{searchsorted} sugli inizi, e
+l'istante deve stare prima della fine della candela, così le candele
+etichettate alle mezz'ore o con buchi nel calendario non prendono righe che
+non sono loro. Una candela viene dalla prima fonte che la copre, mai da due
+sommate: la stessa regola della View. Il risultato sono righe per (candela,
+livello), ordinate, e a parte il delta per (candela, barra di base): il
+percorso del delta \emph{dentro} la candela, minuto per minuto sull'M1 di
+Dukascopy.
+
+\simbolo{OrderFlow} (\cod{fp}) è una vista: \cod{k} candele della base, un
+raggruppamento (\cod{ticks\_per\_row}: \cod{floor(livello / n)}, il prezzo
+della riga è il centro, \cod{bottom} e \cod{top} i bordi), la value area e
+gli squilibri. Le misure si calcolano alla prima lettura e restano.
+
+\begin{center}
+\begin{tabular}{@{}L{42mm}L{96mm}@{}}
+\toprule
+\textbf{Misura} & \textbf{Regola} \\
+\midrule
+\rigaTenue
+\cod{buy}, \cod{sell}, \cod{delta} & Somme di ask e bid per candela
+  (\cod{bincount}); NaN dove la candela non ha righe. \\
+\cod{cvd}, \cod{cum\_delta(reset)} & Cumulato per periodo (\cod{to\_period}:
+  giorno, settimana, mese) o mai; \enquote{auto}: giorno sotto il D1,
+  settimana sul D1, mese sopra. Con l'azzeramento il valore non dipende da
+  dove cominciano i dati: backtest e live coincidono. \\
+\rigaTenue
+\cod{delta\_max}, \cod{delta\_min} & Massimo e minimo del cumulato dentro la
+  candela, partendo da 0. \\
+\cod{poc} & La riga più piena, la più bassa a parità. \\
+\rigaTenue
+\cod{vah}, \cod{val} & Dal POC si aggiunge la riga più piena fra quella
+  sopra e quella sotto finché si arriva a \cod{va\_percent} (un ciclo per
+  candela). \\
+\cod{buy\_imbalances}\ldots & In diagonale: ask della riga contro bid
+  della riga sotto (bid contro ask di quella sopra); un livello vuoto dentro
+  la candela vale zero, sul bordo non c'è confronto; le celle sotto
+  \cod{min\_cell} (2\%) della più piena non contano. \\
+\rigaTenue
+\cod{stacked\_*} & La corsa più lunga di righe consecutive con lo squilibrio
+  (a parità, la più bassa). \\
+\cod{absorption}, \cod{iceberg} & Letture composte, documentate nelle
+  docstring: le prime \cod{rows} righe agli estremi; il livello con più
+  aggressione che regge per \cod{bars} candele di fila. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Ogni misura di una candela usa solo le righe di quella candela (e, per
+cumulato e iceberg, di quelle prima): calcolata su tutto o fino a una candela
+dà lo stesso valore. \simbolo{Fabbrica.fino\_a} riusa la base per un calcolo
+fino a una candela, come vuole la prova di causalità. \simbolo{Base.sintetica}
+inventa un order flow sulle candele: lo usa la verifica dell'agente, che
+gira su barre sintetiche.
+
+\paragraph{La lettura.} \simbolo{footprint.leggi} tiene in memoria i mesi
+letti (\cod{(percorso, mtime, dimensione)}, fino a \num{12000000} righe): la
+View, il backtest per ogni asset e il live a ogni barra rileggono gli stessi
+file.
+
+\subsection{Il runtime: export, param, la prova di causalità}
+
+\simbolo{esegui} è l'unico punto che esegue il codice di un indicatore: la
+View (\simbolo{run\_indicator}), la genetica (\simbolo{extract\_primitive}),
+le strategie. Restituisce un \simbolo{Esito}: disegni, stampe, note del
+sistema (l'order flow che manca), \cod{exports}, \cod{tipi}, \cod{params}.
+\cod{export(v, nome)} allinea il valore alle candele e lo classifica: booleano
+se la serie è \cod{bool}, numero altrimenti (testo convertibile compreso);
+una tabella, testo, un nome non valido o ripetuto sono errori.
+\cod{PRIMITIVE = x} alla fine vale \cod{export(x)}. \cod{param} restituisce il
+valore chiesto (convertito al tipo del predefinito) o il predefinito; un
+parametro chiesto che il codice non dichiara è un errore che elenca quelli
+che ha.
+
+\simbolo{prova\_causalita} ricalcola fino al 5\%, 25\%, 50\% e 75\% dello
+storico (riusando la base dell'order flow) e confronta ogni export
+all'ultima barra del tratto con il calcolo intero; senza export, i disegni.
+\cod{shift(-1)}, \cod{s.max()} di tutto lo storico, \cod{bfill} non passano.
+La View la fa nell'anteprima (\cod{check: true} di
+\cod{/api/visual/<s>/custom\_indicator/<simbolo>}), l'agente nella sua
+verifica, il motore al primo calcolo.
+
+\subsection{I valori nelle strategie}
+
+\begin{codiceInterno}{python}{Dentro generate\_signals}{core/custom\_indicators.py:12}
+    from core.custom_indicators import indicator, indicator_series
+
+    def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+        for symbol in indicators_by_symbol:
+            rsi = indicator("rsi_bands", symbol)                     # il principale, alla barra di decisione
+            alto = indicator("rsi_bands", symbol, "overbought")      # uno con nome (True/False)
+            prima = indicator("rsi_bands", symbol, offset=1)         # la barra prima
+            lento = indicator("rsi_bands", symbol, params={"length": 28})
+            h4 = indicator("rsi_bands", symbol, timeframe="H4")      # un timeframe aggiuntivo
+            storia = indicator_series("rsi_bands", symbol, bars=50)  # gli ultimi 50 valori
+
+\end{codiceInterno}
+
+\noindent
+Il motore apre il contesto (\simbolo{entra}: tempo di decisione, di
+esecuzione, gli indicatori della barra, la strategia, la \simbolo{Cache}
+dell'esecuzione) intorno a ogni \simbolo{generate\_signals}, come il
+registro dei disegni; lo stream del live fa lo stesso con la sua
+\simbolo{Cache} in modo \cod{live}. Fuori dal contesto una chiamata solleva.
+
+\paragraph{Che cosa si legge.} Le candele del timeframe primario vengono da
+\cod{ohlcv()} degli indicatori dell'asset (una volta per asset e oggetto); il
+timeframe primario da \cod{descriptor\_timeframe}, che
+\simbolo{StrategyDescriptor.instantiate} e lo stream mettono sull'istanza (o,
+in mancanza, dalla spaziatura delle barre). La posizione è l'ultima barra con
+etichetta $\le$ \cod{t\_decision}. Per un timeframe aggiuntivo
+(\cod{strategia.timeframes[tf][simbolo]}) è l'ultima barra \emph{finita}
+entro la chiusura della barra di decisione, \cod{t\_decision + durata del
+primario}: lo stream decide appena la barra chiude, e un D1 letto da una
+strategia H4 alla barra delle 20:00 è quello del giorno prima, nel backtest
+come nel live.
+
+\paragraph{La cache.} Una voce per (indicatore, impronta del codice,
+parametri, asset, timeframe, candele). Nel backtest le candele sono le stesse
+per tutto il run: un calcolo per asset, poi una \cod{searchsorted} per
+lettura; gli array sono in sola lettura, così \simbolo{indicator\_series}
+restituisce una vista senza copiare. Al primo calcolo la prova di
+causalità: se non passa la voce va in modo \enquote{barra per barra}
+(\simbolo{\_valori\_pit}: il calcolo con le sole barre fino alla decisione,
+l'ultimo tenuto), più lento ma uguale al live, e \cod{avvisa} lo dice una
+volta. Nel live le candele cambiano a ogni barra: si tiene solo il calcolo più
+recente per indicatore e asset, e il file dell'indicatore si riguarda ogni
+dieci secondi (cambiato: si ricalcola e lo si dice). Anche un errore resta in
+cache: una strategia che salta l'asset non ripete il calcolo fallito.
+Alla fine del run \simbolo{riepilogo} scrive nel registro una riga per
+indicatore (\cod{[IND]}): asset, calcoli, tempo, impronta, causale o no.
+
+\paragraph{Gli errori.} \simbolo{IndicatorError}: l'indicatore non c'è
+(con l'elenco di quelli che ci sono), un export o un parametro sconosciuto, un
+errore nel suo codice, un timeframe che la strategia non dichiara. Il motore
+ferma il backtest al primo, con il messaggio (non aspetta tre barre come per
+gli altri errori: non cambierebbe). Lo stream lo scrive fra gli avvisi della
+barra. \file{core/analisi\_codice.py} mette il modulo nell'SDK del
+marketplace; la verifica dell'agente (\simbolo{\_indicatori\_letti}) controlla
+che gli indicatori letti esistano con gli export chiesti.
+
+\subsection{L'order flow nel live}
+
+Nel deposito ci sono i giorni scaricati; la barra appena chiusa no. Quando
+\simbolo{Base} si carica dentro l'ambito di un runner e una delle sue basi è
+l'M1 di Dukascopy, chiama \simbolo{footprint\_vivo.aggiorna}: i minuti
+\emph{chiusi} fra l'ultimo disponibile (deposito o cache) e la fine
+dell'ultima candela, al più 48 ore indietro, con lo stesso passo del deposito
+e lo stato della regola del tick tenuto in memoria. Vanno in
+\file{<scrittura dell'ambito>/\_footprint/<SIMBOLO>/M1/AAAA-MM.parquet}
+(\file{data/live/\_footprint}, o la temporanea con il salvataggio spento): mai
+nel deposito. Un minuto riscaricato sostituisce il precedente; una richiesta
+ogni quindici secondi al più, se la fine non è cambiata.
+\simbolo{footprint.leggi} legge quei file solo nell'ambito, e solo per gli
+istanti che il deposito non ha. Un footprint da file non si aggiorna: la nota
+arriva all'indicatore e, da lì, agli avvisi dello stream.
+
+\subsection{I dati di debug del live}
+
+\cod{vivo.impostazioni()["debug"]} (Settings → Data → Live data), letto al
+più ogni due secondi da \simbolo{vivo\_debug.attivo}: vale dalla barra dopo,
+senza riavviare. Nello stream:
+
+\begin{itemize}
+  \item \simbolo{\_debug\_prima}, prima di \simbolo{generate\_signals}: se
+    l'impostazione è accesa e si è in un ambito del live, la
+    \simbolo{Registrazione} della sessione (creata alla prima barra:
+    \simbolo{Registro} con \cod{da} = quella barra, e le 500 barre prima per i
+    tempi \enquote{barre fa}) riceve la barra e si attiva; spenta, la
+    sessione si salva e si chiude;
+  \item \simbolo{\_debug\_dopo}: le operazioni eseguite nella barra
+    (\cod{portafoglio.trades[n\_prima:]}, con \cod{n\_prima} preso prima delle
+    uscite della barra) e il salvataggio, al più il 3\% del tempo (un
+    registro grande costa a riscriverlo);
+  \item \simbolo{GestoreStream.chiudi}, chiamata alla fermata del runner
+    (\file{live\_runners.py}) e di \file{scripts/run\_live.py}: l'ultima
+    parte su disco.
+\end{itemize}
+
+\noindent
+Il rigioco della storia (\simbolo{\_rigioca}) non registra: è il passato, e il
+motore non attiva il registro. Una sessione per avvio dello stream:
+\file{output/live\_debug/<strategia>/<AAAAMMGGThhmmssZ-xxxxxx>/} con
+\file{wf\_<strategia>\_oos\_charts.zip} (lo stesso formato del backtest),
+\file{trades.json} e \file{meta.json}. Non sta in \file{data/live}: quella si
+unisce o si cancella, e cancellarla non tocca il debug.
+
+La lettura: \simbolo{indice} (timeframe, asset, note, periodo, sessioni),
+\simbolo{grafici} (le sessioni unite con \simbolo{chart.unisci}, ognuna con
+la sua fine, così i raggi di una sessione finiscono con lei),
+\simbolo{operazioni}, \simbolo{simboli}, \simbolo{cancella}. Le rotte:
+
+\begin{center}
+\begin{tabular}{@{}L{70mm}L{68mm}@{}}
+\toprule
+\textbf{Rotta} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+\cod{GET /api/data/live} & Anche \cod{debug}: le strategie registrate. \\
+\cod{POST /api/data/live/settings} & Anche \cod{\{"debug": bool\}}. \\
+\rigaTenue
+\cod{POST /api/data/live/debug/delete} & \cod{\{"strategy"\}} o tutte. \\
+\cod{GET /api/visual/live\_debug} & Le voci \enquote{· live} della View. \\
+\rigaTenue
+\cod{?source=live} su \cod{/symbols}, \cod{/chart/}, \cod{/charts/} & Asset,
+  operazioni e disegni del live; \cod{/chart/} dice in \cod{live\_beyond} fin
+  dove il live è andato oltre le candele del sistema. \\
+\cod{/visual/<strategia>?source=live} & La View già sul live. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Nella View \cod{state.source} vale \cod{backtest} o \cod{live}: la scelta
+nella lista delle strategie lo imposta e \simbolo{srcQ} lo aggiunge alle tre
+richieste; il resto (frecce, disegni, replay) non cambia.
+
+\subsection{La genetica}
+
+\simbolo{\_indicator\_list} dà un mattone per ogni valore esportato,
+\cod{ind\_<nome>} per il principale e \cod{ind\_<nome>:<export>} per gli
+altri (\simbolo{chiave\_indicatore} li separa); un vero/falso vale 1/0.
+\simbolo{\_features\_for} esegue ogni indicatore una volta con l'asset e il
+timeframe del lavoro: l'order flow c'è. \file{gp\_primitives.py} non porta
+più un runtime in miniatura: porta la copia del codice degli indicatori e una
+funzione per valore che chiama \simbolo{serie\_da\_codice}, cioè il runtime
+vero attraverso la cache del contesto (un calcolo per asset, causalità
+compresa). Le strategie generate prima continuano con il loro file.
+
+\subsection{Le prove}
+
+\file{tests/prova\_indicatori\_flusso.py} (circa due minuti, 109 controlli):
+una barra di footprint fatta a mano con ogni misura calcolata a mente, le
+somme di EURUSD uguali a quelle della View, la causalità dei tratti; il
+runtime con i suoi errori e gli esempi della guida; i valori nel motore
+confrontati con il calcolo fino alla decisione, il timeframe aggiuntivo, un
+indicatore che guarda avanti, gli errori che fermano il backtest; il live con
+gli stessi valori, il debug spento, acceso, spento a metà, riacceso, le rotte;
+l'order flow nel live con la fonte finta; la genetica fino a una strategia
+generata che gira; le verifiche dell'agente.
+\file{tests/e2e\_indicatori.js} (31 controlli) prova nel browser il registro
+dell'editor, la View sul live e la sezione della pagina Data
+(\file{tests/studio\_finto.py --footprint --live-debug}).

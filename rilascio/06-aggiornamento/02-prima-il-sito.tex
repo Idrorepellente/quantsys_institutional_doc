@@ -1,0 +1,34 @@
+% ===========================================================================
+%  rilascio/06-aggiornamento/02-prima-il-sito.tex
+% ===========================================================================
+\section{Prima il sito, se sono cambiate le query}\label{sez:prima-sito}
+
+Se dall'ultima versione hai toccato le query in \file{dashboard/web\_db.py}
+o in \file{dashboard/auth.py}, il sito deve conoscere le nuove \emph{prima}
+che arrivi l'app che le chiede. Nel dubbio, il controllo di
+\file{release.py} (fase \cod{[2/6]}) lo dice.
+
+\begin{pratica}{Aggiornare il sito}
+\begin{enumerate}
+  \item Rigenera il manifesto nella cartella del sito:
+        \cod{python build/gen\_query\_manifest.py}. Risponde con
+        \cod{scritto:} e il percorso di \file{src/lib/appQueries.json}.
+  \item Pubblica il sito, come fai di solito (commit e distribuzione).
+  \item Solo adesso, il rilascio dell'app.
+\end{enumerate}
+\end{pratica}
+
+\begin{perche}{Il sito prima, sempre}
+Il manifesto si \emph{aggiunge}: rigenerandolo, le query delle versioni
+precedenti restano nell'elenco, così chi non ha ancora aggiornato continua a
+lavorare. Un sito nuovo funziona quindi con l'app vecchia e con quella nuova;
+un'app nuova con il sito vecchio no, e la funzione che usa la query nuova
+viene rifiutata senza spiegazioni, perché per il sito è proprio ciò che deve
+succedere a una richiesta sconosciuta.
+\end{perche}
+
+\noindent
+Le query delle versioni vecchie si tolgono con
+\cod{python build/gen\_query\_manifest.py --prune}, ma solo quando sei certo
+che nessuno usi più quelle versioni: una copia rimasta spenta per mesi, alla
+riaccensione, usa ancora le sue query finché non si è aggiornata.

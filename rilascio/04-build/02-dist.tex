@@ -1,0 +1,41 @@
+% ===========================================================================
+%  rilascio/04-build/02-dist.tex
+% ===========================================================================
+\section{Che cosa produce}\label{sez:dist}
+
+Tutto in \file{dashboard/electron/dist/}. Molti file, ma agli utenti ne va
+uno solo, e una volta sola: dopo, la loro copia si aggiorna da sé.
+
+\begin{center}
+\begin{tabular}{@{}L{50mm}L{94mm}@{}}
+\toprule
+\textbf{File} & \textbf{A che cosa serve} \\
+\midrule
+\rigaTenue
+\percorsoTesto{Lyra Setup X.Y.Z.exe} & \textbf{L'installer}: con dentro Electron, l'app e
+  il backend. È il file che si distribuisce. Su GitHub si chiama
+  \file{Lyra-Setup-X.Y.Z.exe}: GitHub non vuole spazi nei nomi. \\
+\percorsoTesto{latest.yml} & Il file che le copie leggono per sapere se c'è una
+  versione nuova: numero, nome dell'installer, dimensione, impronta. Lo
+  carica \file{release.py}. \\
+\rigaTenue
+\percorsoTesto{Lyra Setup X.Y.Z.exe.blockmap} & La mappa dei blocchi dell'installer:
+  permette alle copie di scaricare solo le parti cambiate. \\
+\percorsoTesto{win-unpacked\textbackslash} & L'app già «aperta»: \file{Lyra.exe} là dentro parte
+  senza installare nulla. Per un'occhiata veloce, non per provare gli
+  aggiornamenti. \\
+\rigaTenue
+\percorsoTesto{precedenti\textbackslash} & I pacchetti delle build di prima: a ogni build passano
+  qui, così in \file{dist/} c'è solo l'ultima. \\
+\percorsoTesto{firma.json} & L'esito del controllo della firma. \\
+\rigaTenue
+\percorsoTesto{builder-debug.yml}, \percorsoTesto{builder-effective-\allowbreak config.yaml} & La
+  configurazione che electron-builder ha usato davvero: servono solo a capire
+  un errore. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+La cartella \file{dist/} non va nel repository (git la ignora), e non serve
+conservarla: ogni versione pubblicata resta su GitHub con i suoi file.

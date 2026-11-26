@@ -20,23 +20,23 @@ questa guida lo dice (\vediSez{forma-b}).
 
 \multicolumn{3}{@{}l}{\textit{\small Architettura}}\\[2pt]
 \rigaTenue
-\file{ARCHITETTURA.md} & \num{1649} & Il documento di architettura originale. \\
+\file{ARCHITETTURA.md} & \num{3794} & Il documento di architettura originale. \\
 \file{README.md} & \num{122} & Il ragionamento dietro il guscio a strati. \\
 \rigaTenue
 \file{MODIFICHE\_QUANTSYS.md} & \num{358} & Storia delle modifiche al motore. \\
 \file{dashboard/MODIFICHE.md} & \num{778} & Storia delle modifiche
   all'interfaccia. \\
 \rigaTenue
-\file{dashboard/MODIFICHE-UI.md} & \num{578} & Idem, lato grafico. \\
-\file{MODIFICHE\_DASHBOARD\_V2.md} & \num{379} & Che cosa ha portato la v2:
+\file{dashboard/MODIFICHE-UI.md} & \num{2094} & Idem, lato grafico. \\
+\file{MODIFICHE\_DASHBOARD\_V2.md} & \num{1539} & Che cosa ha portato la v2:
   pagine nuove, finestra dei pagamenti, marchio. \\
 
 \addlinespace
 \multicolumn{3}{@{}l}{\textit{\small Strategie}}\\[2pt]
 \rigaTenue
-\file{GUIDE\_STRATEGIE\_CUSTOM.md} & \num{2309} & \textbf{Il riferimento
+\file{GUIDE\_STRATEGIE\_CUSTOM.md} & \num{3065} & \textbf{Il riferimento
   principale.} Contratto completo, avvio rapido, descrittore campo per
-  campo. \\
+  campo, le strategie con bypass. \\
 \file{GUIDE\_STRATEGIE\_BLUEPRINT.md} & \num{288} & La strategia come grafo
   di nodi invece che in Python. Alternativo, non complementare. \\
 \rigaTenue
@@ -55,34 +55,24 @@ questa guida lo dice (\vediSez{forma-b}).
   è implementazione. \\
 
 \addlinespace
-\multicolumn{3}{@{}l}{\textit{\small Approcci}}\\[2pt]
-\rigaTenue
-\file{approaches/README.md} & \num{303} & Che cos'è un approccio e perché
-  scavalca il motore. \\
-\file{GUIDE\_APPROCCI\_CUSTOM.md} & \num{359} & Il riferimento. Si apre con la
-  tabella di confronto strategia/approccio. \\
-\rigaTenue
-\file{GUIDE\_APPROCCI\_BLUEPRINT.md} & \num{76} & L'approccio a nodi; copre
-  solo le differenze dalla guida delle strategie. \\
-
-\addlinespace
 \multicolumn{3}{@{}l}{\textit{\small Artefatti di forma B}}\\[2pt]
 \rigaTenue
-\file{weights/WEIGHT\_MODE\_TEMPLATE.md} & \num{197} & Contratto, import
+\file{weights/WEIGHT\_MODE\_TEMPLATE.md} & \num{233} & Contratto, import
   ammessi e vietati, esempio funzionante. \textbf{Attenzione al valore di
   \cod{kind}} (\vediSez{ensemble}). \\
-\file{overlays/OVERLAY\_TEMPLATE.md} & \num{212} & Si apre con una tabella
-  che separa overlay e approccio su sei assi. \\
+\file{overlays/OVERLAY\_TEMPLATE.md} & \num{214} & Si apre con una tabella
+  che separa overlay e strategia con bypass su sei assi. \\
 \rigaTenue
-\file{indicators/INDICATOR\_TEMPLATE.md} & \num{127} & Modello di un
+\file{indicators/INDICATOR\_TEMPLATE.md} & \num{223} & Modello di un
   indicatore. \\
-\file{metrics/METRIC\_TEMPLATE.md} & \num{320} & Modello di una metrica: i dati
-  del sistema (\cod{data}), i grafici a più serie, il CAPM come esempio. \\
+\file{metrics/METRIC\_TEMPLATE.md} & \num{438} & Modello di una metrica: i dati
+  del sistema (\cod{data}), i grafici a più serie, il CAPM come esempio;
+  la corsa in Studio senza strategia, le tabelle e i grafici 3D. \\
 
 \addlinespace
 \multicolumn{3}{@{}l}{\textit{\small Dati}}\\[2pt]
 \rigaTenue
-\file{DATA\_SOURCE\_TEMPLATE.md} & \num{136} & La fonte di una categoria di
+\file{DATA\_SOURCE\_TEMPLATE.md} & \num{161} & La fonte di una categoria di
   dati (\file{\_source.py}): contratto, regola dei file, quando gira, un
   esempio (\vediSez{nuova-fonte}). \\
 \file{DATA\_ADAPTER\_TEMPLATE.md} & \num{36} & L'adattatore di un file di
@@ -93,17 +83,17 @@ questa guida lo dice (\vediSez{forma-b}).
 \rigaTenue
 \file{regime/GUIDE\_REGIMI.md} & \num{190} & Come \emph{costruire} un regime:
   i due artefatti, la catena, l'isteresi. \\
-\file{logics/LOGIC\_TEMPLATE.md} & \num{84} & Modello della regola. \\
+\file{logics/LOGIC\_TEMPLATE.md} & \num{93} & Modello della regola. \\
 \rigaTenue
 \file{markets/MARKET\_TEMPLATE.md} & \num{80} & Modello del mercato. \\
 
 \addlinespace
 \multicolumn{3}{@{}l}{\textit{\small Rilascio}}\\[2pt]
 \rigaTenue
-\file{build/README.md} & \num{289} & L'impacchettamento. \\
-\file{build/RILASCIO.md} & \num{186} & Pubblicare un aggiornamento. \\
+\file{build/README.md} & \num{366} & L'impacchettamento. \\
+\file{build/RILASCIO.md} & \num{408} & Pubblicare un aggiornamento. \\
 \rigaTenue
-\file{DOCKER.md} & \num{153} & Avviare con Docker. \\
+\file{DOCKER.md} & \num{174} & Avviare con Docker. \\
 
 \bottomrule
 \end{longtable}
@@ -114,4 +104,19 @@ questa guida lo dice (\vediSez{forma-b}).
 \file{strategies/GUIDE\_REGIME.md} è «come usarlo dentro una strategia». Il
 nome quasi identico è infelice, la distinzione è reale, e i due documenti si
 rimandano a vicenda.
+\end{nota}
+
+\begin{nota}{Quattro guide anche in PDF}
+Le guide che l'agente legge prima di scrivere un artefatto
+(\file{dashboard/agent\_guide.py}, \cod{GUIDE}) esistono anche in PDF, in
+inglese come i Markdown e impaginate come questi documenti:
+\file{guide-strategies.pdf} (\file{GUIDE\_STRATEGIE\_CUSTOM.md} e
+\file{GUIDE\_STRATEGIE\_BLUEPRINT.md}, una parte ciascuna),
+\file{guide-overlays.pdf}, \file{guide-weight-modes.pdf} e
+\file{guide-metrics.pdf}. Non sono riscritte: le genera dai Markdown
+\file{strumenti/genera-guide.py} (\cod{make guide-md APP=…}), e
+\cod{make citazioni} dice quando un PDF è rimasto indietro rispetto al suo
+Markdown. Si corregge il Markdown, mai il \file{.tex} generato: la
+generazione dopo lo riscriverebbe. Il sito le offre nella pagina
+\emph{Documentazione}, con gli originali dei Markdown dell'agente.
 \end{nota}

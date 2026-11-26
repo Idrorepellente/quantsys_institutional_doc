@@ -1,0 +1,144 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/18-editor-codice.tex
+% ===========================================================================
+\section{L'editor di codice: riquadri, menu, Optimize}\label{sez:studio-editor-codice}
+
+L'editor delle strategie --- in Studio dentro l'iframe (\vediSez{studio-banco})
+e da solo in \percorsoHTTP{/editor} --- è CodeMirror~5 con tre strati sopra:
+
+\begin{center}
+\begin{tabular}{@{}L{44mm}L{94mm}@{}}
+\toprule
+\textbf{File} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{static/js/editor\_blocchi.js} & Senza DOM: dal testo di un file Python
+  ricava le righe logiche, i blocchi, gli avvisi e dove inserire uno snippet.
+  Lo usano il browser e \file{tests/prova\_blocchi\_editor.js} in Node. \\
+\file{static/js/editor\_codice.js} & I riquadri, il menu del tasto destro,
+  il pulsante \pulsante{Optimize} e il suo pannello. \\
+\rigaTenue
+\file{dashboard/ottimizza.py} & Optimize: la copia degli indicatori, la
+  prova contro l'originale, la riscrittura delle letture. \\
+\file{core/indicator\_lib.py} & Ciò che il codice di un indicatore vede, per
+  l'interprete e per le copie. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{I riquadri}
+
+Il codice si analizza a ogni modifica. Le righe logiche tengono insieme
+un'istruzione su più righe fisiche, con stringhe e commenti mascherati:
+\cod{chart(} dentro una stringa non conta. Due tipi di blocco finiscono in un
+riquadro con gli angoli arrotondati e un leggero alone:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Debug plot, viola] Le istruzioni che disegnano sul grafico
+    (\cod{ch = chart(sym)}, \cod{ch.plot(\ldots)}, \cod{box = ch.box(\ldots)})
+    e i blocchi \cod{if ch:}. Un disegno non cambia i risultati, e dal vivo,
+    quando i dati di debug non si salvano, \cod{chart()} restituisce una
+    superficie finta (\file{core/chart.py}, \vediSez{disegni}): il blocco
+    \cod{if ch:} non gira.
+  \item[Indicator value, verde acqua] Le letture del valore di un
+    indicatore: \cod{indicator(\ldots)}, \cod{indicator\_series(\ldots)} e le
+    copie di Optimize, \cod{nome.value(\ldots)} e \cod{nome.series(\ldots)}.
+    Fanno parte della decisione e girano sempre, nel backtest e dal vivo.
+\end{description}
+
+\noindent
+Il riquadro nasce anche scrivendo la sintassi a mano: lo trova il testo, non
+il menu. Il codice di decisione dentro un blocco \cod{if ch:} è sottolineato,
+con l'avviso: dal vivo, senza i dati di debug, quel codice non gira. I
+riquadri stanno nel \cod{sizer} di CodeMirror, sotto il testo e in coordinate
+del documento: scorrono con lui senza ricalcoli.
+
+\subsection{Il menu del tasto destro}
+
+Il tasto destro, o Maiusc+F10, apre un menu con taglia, copia, incolla,
+annulla e commenta; per le strategie anche \voce{Debug plot} e
+\voce{Indicator value}, con il sottomenu degli indicatori della libreria che
+hanno almeno un valore esportato (\rotta{GET}{/api/editor/indicators}: export,
+tipo, parametri). Al passaggio si vedono i loro valori; la voce scrive il
+codice al posto giusto --- l'asset del ciclo in cui si scrive, la superficie
+del grafico già presa --- con il suo import.
+
+\subsection{Optimize}
+
+\pulsante{Optimize} (nell'editor e nella testa di Studio) copia gli indicatori
+che la strategia legge con \cod{indicator("nome", \ldots)} in
+\file{optimized\_indicators.py}, nella sua cartella: una funzione per
+indicatore, decorata con \simbolo{native\_indicator}, che riceve le candele
+come \simbolo{Bars} e restituisce i valori esportati. Le letture chiamano
+quelle:
+
+\begin{codiceInterno}{testo}{Prima e dopo Optimize}{dashboard/ottimizza.py:9}
+    rsi = indicator("rsi_bands", sym)             ->  rsi = rsi_bands.value(sym)
+    s = indicator_series("rsi_bands", sym, bars=5) ->  s = rsi_bands.series(sym, bars=5)
+    from core.custom_indicators import indicator  ->  from .optimized_indicators import rsi_bands
+\end{codiceInterno}
+
+\noindent
+A ogni esecuzione non c'è più un file della libreria da leggere né codice da
+interpretare, e la strategia porta con sé i suoi indicatori: serve anche al
+marketplace, perché chi compra non ha la libreria di chi vende. Le letture
+restano quelle di \file{core/custom\_indicators.py}: la barra di decisione, un
+calcolo per asset se l'indicatore è causale, barra per barra se guarda
+avanti.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[La traduzione] I nomi pronti che lo script usa (\cod{close},
+    \cod{sma}, \cod{rsi}, \cod{fp}\ldots) si legano in testa da \cod{bars}:
+    sono le stesse funzioni di \file{core/indicator\_lib.py}, non una
+    riscrittura. \cod{param("n", 10)} diventa l'argomento \cod{n=10},
+    \cod{export(x, "nome")} diventa \cod{out["nome"] = x}; \cod{plot},
+    \cod{plot\_hist}, \cod{hline} e \cod{print} servono solo alla View e si
+    tolgono; il resto resta com'era, commenti compresi.
+  \item[La prova] Prima di scrivere, la copia si confronta con l'originale:
+    gli stessi valori, con gli stessi tipi, su candele sintetiche (con un
+    order flow inventato se l'indicatore lo legge) e su un asset vero se ce
+    n'è uno, con i parametri predefiniti e con quelli che la strategia
+    chiede. Se non sono identici, quell'indicatore resta letto dalla
+    libreria e il rapporto dice perché.
+  \item[Le letture che restano] Un nome calcolato, un indicatore che non
+    c'è, un export o un parametro che non ha restano come sono, con il
+    motivo nel pannello.
+  \item[Le copie superate] Le copie non seguono la libreria: un indicatore
+    cambiato nella View lascia la strategia com'era. \simbolo{stato}
+    (\rotta{GET}{/api/user\_strategies/<nome>/optimize}) dice quali copie
+    vengono da una versione precedente; Optimize con \cod{update} le riscrive
+    dal codice di adesso.
+\end{description}
+
+\noindent
+\rotta{POST}{/api/user\_strategies/<nome>/optimize} scrive e salva; se dopo la
+strategia non si carica più (e prima si caricava), rimette i file com'erano.
+\rotta{POST}{\ldots/optimize/undo} annulla, ma solo se i file sono ancora
+quelli che Optimize ha scritto: altrimenti rimetterli cancellerebbe le
+modifiche fatte dopo, e la risposta è \cod{409}.
+
+\begin{perche}{Una libreria sola}
+\file{dashboard/indicator\_runtime.py} esegue il codice di un indicatore della
+libreria in un ambiente ristretto, con le funzioni di
+\file{core/indicator\_lib.py} come nomi globali; \file{core/custom\_indicators.py}
+chiama le copie come funzioni Python, con le stesse funzioni come metodi di
+\simbolo{Bars}. \simbolo{NativeIndicator} ha la stessa semantica di cache,
+point-in-time e timeframe extra delle letture interpretate: una copia dà gli
+stessi numeri dell'originale perché chiama le stesse funzioni.
+\end{perche}
+
+\subsection{Le prove}
+
+\file{tests/prova\_ottimizza.py} (su una copia dell'app con
+\cod{--ottimizza}): le copie native, la traduzione di una batteria di
+indicatori scritti in modi diversi con gli stessi valori della libreria e i
+casi rifiutati con il motivo, le letture nella cartella di una strategia, lo
+stesso backtest prima e dopo Optimize barra per barra (anche per un
+indicatore che guarda avanti e per un timeframe aggiuntivo), le copie nello
+stream del live, le API dell'editor e il marketplace che accetta le copie.
+\file{tests/prova\_blocchi\_editor.js}: i blocchi e gli avvisi dal testo, in
+Node. \file{tests/e2e\_editor\_codice.js} nel browser: i riquadri anche
+scritti a mano, il menu e i suoi sottomenu, il codice di decisione
+sottolineato, Optimize con il pannello e l'annullamento, il pulsante nella
+testa di Studio; una strategia con bypass non ha Optimize né le voci dei
+segnali, che tornano quando il bypass si toglie.

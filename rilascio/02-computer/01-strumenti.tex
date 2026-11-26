@@ -1,0 +1,62 @@
+% ===========================================================================
+%  rilascio/02-computer/01-strumenti.tex
+% ===========================================================================
+\section{Gli strumenti}\label{sez:strumenti}
+
+L'installer per Windows si costruisce su un computer con Windows~10 o~11. Ci
+vogliono quattro programmi.
+
+\begin{center}
+\begin{tabular}{@{}L{24mm}L{34mm}L{86mm}@{}}
+\toprule
+\textbf{Programma} & \textbf{Versione} & \textbf{A che cosa serve} \\
+\midrule
+\rigaTenue
+Python & 3.13 (dalla 3.11 funziona) &
+  Il backend, PyInstaller e gli script di \file{build/}. \\
+Node.js & una LTS, dalla 18 & electron-builder ed Electron. Le prove di questa
+  guida usano la 22. \\
+\rigaTenue
+Git & una recente & La build prende le librerie iniziali dal repository
+  (\vediSez{cosa-si-costruisce}); i commit e i tag delle versioni. \\
+PowerShell & quella di Windows & I comandi di questa guida. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{pratica}{Installarli}
+\begin{enumerate}
+  \item \textbf{Python}: da \url{https://www.python.org/downloads/windows/},
+        l'ultima 3.13 nella versione \voce{Windows installer (64-bit)}. Nella
+        prima schermata spunta \voce{Add python.exe to PATH}, poi
+        \voce{Install Now}.
+  \item \textbf{Node.js}: l'installer della versione LTS da
+        \url{https://nodejs.org}, con le opzioni proposte.
+  \item \textbf{Git}: l'installer da \url{https://git-scm.com/download/win},
+        con le opzioni proposte.
+  \item Chiudi e riapri PowerShell, perché veda i programmi nuovi, e
+        controlla:
+\end{enumerate}
+\end{pratica}
+
+\begin{codiceInterno}{console}{Ognuno risponde con la sua versione}{}
+python --version      # Python 3.13.x
+node --version        # v22.x.x (o un'altra LTS)
+npm --version
+git --version
+\end{codiceInterno}
+
+\begin{nota}{Python 3.13 e non la più nuova}
+Le versioni di Python appena uscite arrivano prima delle librerie del
+progetto: per qualche mese alcune non hanno ancora il pacchetto pronto per
+Windows, e \cod{pip} prova a compilarle, senza riuscirci. La 3.13 è quella con
+cui sono state fatte le prove di questa guida; dalla 3.11 in su il codice
+funziona.
+\end{nota}
+
+\begin{nota}{Se \cod{python} apre il Microsoft Store}
+Windows ha due «alias» che, quando Python non c'è, mandano \cod{python} e
+\cod{python3} allo Store, e a volte restano davanti anche dopo
+l'installazione. Nelle Impostazioni cerca «alias di esecuzione», spegni
+\cod{python.exe} e \cod{python3.exe}, e riapri PowerShell.
+\end{nota}

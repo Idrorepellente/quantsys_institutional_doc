@@ -16,7 +16,33 @@ Tre passi, in ordine: PyInstaller produce un backend autonomo che non
 richiede Python sulla macchina di chi riceve l'app; il risultato viene
 copiato dove electron-builder lo cerca; electron-builder produce
 l'installatore per il sistema corrente (\file{.exe}, \file{.dmg},
-\file{AppImage}).
+\file{AppImage}). Servono Python~3.11 o successivo con le dipendenze del
+progetto e \pkg{pyinstaller}, e Node.js~18 o successivo; ogni build produce
+il pacchetto del sistema su cui gira, quindi l'installatore per Windows si fa
+su Windows.
+
+\subsection{Che cosa entra nel pacchetto}
+
+Il codice, i template e i file statici della dashboard, gli script del
+sistema, e le librerie iniziali che al primo avvio si copiano nello spazio di
+lavoro: \pkgStrategie, \pkgPesi, \pkgOverlay, \pkg{metrics/},
+\pkg{regime/markets/}, \pkg{regime/logics/} e \pkg{config/}. Di queste lo
+spec (\file{build/lyra-backend.spec}) prende i soli file che git conosce,
+anche modificati, ed elenca gli altri:
+
+\begin{codiceInterno}{console}{Che cosa resta fuori, nell'uscita della build}{build/lyra-backend.spec}
+[lyra-backend.spec] strategies: 2 file non nel repository, non distribuiti: strategies/ising_inverse.zip, strategies/pead_classic.zip
+\end{codiceInterno}
+
+\noindent
+Prima entravano le cartelle intere: quello che chi fa la build aveva in
+quelle cartelle --- archivi \file{.zip} esportati, strategie di prova ---
+finiva nello spazio di lavoro di ogni utente. Un file che doveva partire va
+aggiunto al repository; senza git la build prende le cartelle intere. Lo spec
+porta anche le due guide dell'agente che stanno fuori da quelle cartelle,
+\file{indicators/INDICATOR\_TEMPLATE.md} e \file{regime/GUIDE\_REGIMI.md}:
+l'agente legge le guide dal codice installato (\vediSez{agente}), e prima,
+nell'app installata, quelle due non le aveva.
 
 \subsection{La firma}
 
@@ -42,6 +68,9 @@ firmate. \file{build/RILASCIO.md} ha i passi; in breve:
         dopo controlla la firma. Con l'opzione \cod{--require-signing} la build
         si ferma se una firma manca, e \file{build/release.py} non pubblica una
         build non firmata senza \cod{--allow-unsigned}.
+  \item Il nome del certificato (il CN) non cambia più: una copia firmata
+        accetta solo versioni firmate con lo stesso nome (\cod{publisherName}
+        nel suo \file{app-update.yml}), le altre le scarica e le rifiuta.
 \end{itemize}
 
 \subsection{La prova dell'app installata}
@@ -55,13 +84,17 @@ python build/prova_app_installata.py dist/lyra-backend
 
 \noindent
 Uno spazio di lavoro nuovo, un impostore sulla \num{5000} che risponde
-\cod{403} a tutto come AirPlay, e \num{24} controlli: porta libera e
+\cod{403} a tutto come AirPlay, e \num{33} controlli: porta libera e
 identità del server, gettone e \cod{Host}, il backtest di una strategia
 scritta dall'utente fino ai risultati con l'eseguibile come interprete, gli
 script del sistema trovati nel pacchetto, gli artefatti solo dallo spazio di
 lavoro, una strategia del marketplace che fa il backtest dal lanciatore di
-Lyra sotto la guardia, e un modulo del marketplace che non riesce a leggere
-il \mbox{\file{.env}} nemmeno nell'eseguibile. Le librerie dei grafici (Plotly,
+Lyra sotto la guardia, un modulo del marketplace che non riesce a leggere
+il \mbox{\file{.env}} nemmeno nell'eseguibile; e la cartella che vede
+l'utente --- le sei cartelle e nient'altro, i file lasciati nella radice da
+una versione di prima spostati in \file{.lyra/} e letti da lì, il file di
+esecuzione con la cartella e il log, ogni guida dell'agente nel pacchetto,
+nessun \file{.zip} arrivato dalla cartella di chi ha fatto la build. Le librerie dei grafici (Plotly,
 lightweight-charts, CodeMirror, il generatore di QR) sono in
 \file{dashboard/static/vendor/}, con la versione nel percorso: l'app non
 chiede nulla alla rete per disegnare. Lightweight Charts (5.3.0) ha
@@ -73,26 +106,138 @@ TradingView con un collegamento, e il logo che la libreria mette sui grafici
 
 Non dentro l'applicazione. Il bundle è di sola lettura e ogni aggiornamento
 lo sovrascrive: al primo avvio il backend crea uno spazio di lavoro nella
-cartella utente e vi copia le librerie iniziali --- strategie, approcci,
-modalità di pesatura. È lo stesso meccanismo di \simbolo{PROJECT\_ROOT}
-descritto nel \vediSez{dati}, visto dall'altro capo.
+cartella utente e vi copia le librerie iniziali --- strategie, modalità di
+pesatura, overlay. È lo stesso meccanismo di \simbolo{PROJECT\_ROOT}
+descritto nel \vediSez{dati}, visto dall'altro capo. Chi lo apre vede sei
+cartelle; i file di stato stanno in \file{.lyra/} e le cartelle del sistema
+sono nascoste (\vediSez{cartella-visibile}). Chi aggiorna da una versione
+che teneva i file nella radice li trova spostati al primo avvio.
 
-\begin{attenzione}{Le librerie iniziali si copiano una volta}
-Al primo avvio, non a ogni aggiornamento. Un artefatto nuovo aggiunto a una
-versione nuova dell'applicazione \emph{non} compare automaticamente nello
-spazio di lavoro di chi ha già installato: quello spazio è suo, e
-sovrascriverlo cancellerebbe le sue modifiche. È una conseguenza voluta del
-punto precedente, e va tenuta presente quando si aggiunge un artefatto di
-serie.
+\begin{attenzione}{Le librerie si completano, non si sovrascrivono}
+A ogni avvio il seeding aggiunge i file di libreria che mancano e lascia
+com'è quello che c'è: un artefatto nuovo di una versione nuova arriva anche
+a chi ha già installato, una modifica dell'utente a un artefatto di serie
+resta sua, e uno che l'utente ha tolto non torna (le esclusioni,
+\vediSez{cartelle}). Una \emph{correzione} a un artefatto di serie quindi
+non raggiunge chi ne ha già la copia: va data con un nome nuovo, o detta.
 \end{attenzione}
 
-\subsection{Gli aggiornamenti automatici}
+\subsection{Rilasciare una versione nuova}\label{sez:rilascio-versione}
 
-Chi ha già installato riceve le versioni nuove da solo: all'avvio
-\pkg{electron-updater} interroga le release di GitHub, scarica in silenzio e
-mostra la notifica «aggiornamento pronto» nella campanella. L'utente riavvia
-quando gli fa comodo. Il repository si ricava dal remote git, o si dichiara
-con \cod{GH\_REPO}.
+\begin{nota}{La procedura per intero}
+Qui c'è come funziona. La procedura da seguire, dal computer da preparare
+fino a ogni aggiornamento, con i messaggi degli script e che cosa fare quando
+uno si ferma, è un documento a parte nella stessa cartella:
+\emph{Dalla build al rilascio} (\file{guida-rilascio.pdf}).
+\end{nota}
+
+\begin{codiceInterno}{console}{Una versione nuova, pubblicata}{build/release.py}
+$env:GH_TOKEN = "github_pat_..."
+python build/release.py 1.0.1 --publish
+\end{codiceInterno}
+
+\noindent
+Ogni copia porta scritta, dal momento della build, la \emph{fonte degli
+aggiornamenti}: \cod{build.publish} del \file{package.json} finisce in
+\file{resources/app-update.yml}. Dieci secondi dopo l'avvio e poi ogni sei
+ore la copia la interroga \emph{senza credenziali} --- il feed delle release,
+\cod{/releases/latest}, il \file{latest.yml} della versione --- scarica in
+background e installa alla chiusura. La fonte deve quindi essere un
+repository GitHub \textbf{pubblico}, dedicato alle release: il codice resta
+privato altrove. \file{build/build\_app.py} la controlla prima di costruire
+(\file{build/aggiornamenti.py}) e si ferma se le copie non la potrebbero
+leggere --- il segnaposto \cod{TUO-UTENTE-GITHUB/TUO-REPO}, o un repository
+che senza credenziali risponde \cod{404} --- salvo \cod{--no-updates}, per
+le prove interne; non la ricava più dal remote git, che di solito è il
+repository privato del codice.
+
+\file{build/release.py} è l'unica strada per pubblicare:
+
+\begin{enumerate}[itemsep = 2pt]
+  \item i controlli, prima di costruire nulla: versione più alta di quelle già
+        pubblicate (una finale delle finali, una beta di tutte), repository
+        pubblico con almeno un commit (GitHub crea il tag di una release solo
+        sopra un commit), \cod{GH\_TOKEN} che ci può scrivere, la firma, il
+        manifesto del sito (\vediSez{manifesto});
+  \item la versione nel \file{package.json}, con il \cod{releaseType} giusto
+        (\cod{build\_app.set\_version}): prima una finale dopo una beta usciva
+        come pre-release, e le copie stabili non la vedevano;
+  \item il backend, costruito e provato con
+        \file{build/prova\_app\_installata.py};
+  \item l'app, costruita una volta sola, e i pacchetti caricati in una
+        \textbf{bozza} (\cod{EP\_DRAFT}): le copie le bozze non le vedono, e
+        un caricamento interrotto non lascia una release pubblica a metà;
+  \item la verifica della bozza: il \file{latest*.yml} caricato è identico a
+        quello costruito, e i pacchetti che nomina ci sono, con le dimensioni
+        giuste;
+  \item la pubblicazione (\cod{draft: false}, \cod{make\_latest}) e la prova
+        di come la vedono le copie, senza credenziali.
+\end{enumerate}
+
+\noindent
+Le beta (\cod{1.1.0-beta.1}) escono come pre-release e le ricevono solo le
+copie su una beta, che poi passano alla finale; solo \cod{-beta.N} e
+\cod{-alpha.N}, perché \pkg{electron-updater} con altri nomi (\cod{-rc.1})
+non porta mai quelle copie alla finale. Con più sistemi nella stessa versione,
+\cod{--keep-draft} su ciascuno e \cod{--finish-draft X.Y.Z} alla fine.
+
+\begin{attenzione}{La fonte di una copia non si corregge da sola}
+Una copia costruita con il segnaposto o con un repository privato non vede
+mai nessuna versione nuova. \cod{python build/aggiornamenti.py --installata} dice dove guarda una copia installata e se ci arriva. Le
+strade, in \file{build/RILASCIO.md}: reinstallare a mano una volta (i dati
+restano); per il segnaposto un \emph{ponte} --- un'organizzazione con quel
+nome e la versione nuova pubblicata anche lì con \cod{--also-publish-to},
+che porta le copie sulla fonte vera; per un repository privato, rinominarlo e
+dare il vecchio nome a un repository pubblico delle release, dopo aver
+cambiato il remote su ogni copia del codice. Il nome segnaposto va registrato
+comunque: chiunque lo prendesse potrebbe pubblicare \enquote{aggiornamenti}
+che quelle copie installerebbero. Le versioni nuove una fonte segnaposto non
+la interrogano.
+\end{attenzione}
+
+\subsection{Gli aggiornamenti nell'app}
+
+Lo stato lo tiene \file{dashboard/electron/main.js}: spento (con il motivo:
+sviluppo, eseguibile portatile, Linux fuori da un'AppImage, fonte assente o
+segnaposto), in attesa, controllo, aggiornata, download con la percentuale,
+pronta, errore spiegato in una riga, installazione. Lo manda alle pagine, che
+lo leggono e lo seguono con \cod{qsDesktop.aggiornamenti} (preload):
+\percorso{Settings \freccia Updates} e la voce in cima alla campanella. Quello che
+succede, messaggi della libreria compresi, va in \file{updater.log}, nella
+cartella dei log di Electron: prima finiva sulla console, che nell'app
+installata non c'è.
+
+\voce{Restart and update} passa dall'IPC --- prima bastava un messaggio
+qualsiasi sulla console --- e chiede prima se ci sono runner accesi, perché il
+riavvio li ferma e non ripartono da soli. L'installazione è silenziosa e
+riapre l'app (\cod{quitAndInstall(true, true)}): l'installer
+\enquote{assistito} di Windows la riapre solo così, altrimenti mostra le sue
+pagine e aspetta un clic. Su Windows prima si chiude il backend con i
+processi che ha avviato (\cod{taskkill /T}): backtest e worker di calcolo
+sono lo stesso eseguibile e tengono aperti i file di
+\file{resources\textbackslash backend}, e con un file in uso l'installer
+rimetteva a posto la versione vecchia e finiva lì. Lo fa anche l'installer,
+con \file{dashboard/electron/installer-lyra.nsh} (la macro
+\cod{customCheckAppRunning}, dopo il controllo di serie su \file{Lyra.exe}):
+durante un aggiornamento gira l'installer della versione nuova, quindi vale
+anche per le copie costruite prima.
+
+\subsection{Le prove della catena}
+
+\begin{itemize}[itemsep = 2pt]
+  \item \file{tests/prova\_rilascio.py}: \file{release.py},
+        \file{build\_app.py} e \file{aggiornamenti.py} contro un GitHub finto
+        in locale (\file{tests/github\_finto.py}, che parla HTTP e HTTPS sulla
+        stessa porta e, come lo storage vero, rifiuta le credenziali);
+  \item \file{tests/prova\_installer\_windows.py}: l'installer Windows si
+        compila con la macro, anche su Linux senza Wine, e la macro è davvero
+        dentro (un'istruzione inesistente fa fallire proprio lì);
+  \item \file{tests/e2e\_aggiornamenti.js}: \percorso{Settings \freccia Updates}
+        e la campanella, con l'app desktop finta;
+  \item \file{tests/e2e\_aggiornamento\_vero.js}: un aggiornamento vero su
+        Linux --- la 1.0.0 gira, \cod{release.py 1.0.1 --publish} la
+        pubblica, la copia la scarica, riparte con la 1.0.1 e i dati restano.
+\end{itemize}
 
 \section{Il manifesto delle query}\label{sez:manifesto}
 
@@ -141,9 +286,9 @@ token. Anche mentendo, il client ottiene solo i propri dati.
 \begin{pratica}{Quando si tocca una query}
 \begin{enumerate}
   \item Modificare l'SQL.
-  \item \file{python build/gen\_query\_manifest.py} --- riscrive il JSON nel
+  \item \cod{python build/gen\_query\_manifest.py} --- riscrive il JSON nel
         sito.
-  \item \file{python build/gen\_query\_manifest.py --check} --- verifica che
+  \item \cod{python build/gen\_query\_manifest.py --check} --- verifica che
         sia aggiornato. È il comando da mettere in una verifica automatica.
   \item Rilasciare \emph{prima} il sito, poi l'app: un'app che chiede un
         \cod{op\_id} che il sito non conosce ancora viene rifiutata.

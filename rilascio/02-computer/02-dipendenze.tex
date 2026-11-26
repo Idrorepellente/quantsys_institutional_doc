@@ -1,0 +1,81 @@
+% ===========================================================================
+%  rilascio/02-computer/02-dipendenze.tex
+% ===========================================================================
+\section{Le dipendenze del progetto}\label{sez:dipendenze}
+
+\subsection{Python, in un ambiente del progetto}
+
+\begin{codiceInterno}{console}{Una volta, dalla cartella del progetto}{}
+cd C:\percorso\del\progetto
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt pyinstaller
+\end{codiceInterno}
+
+\noindent
+La cartella \mbox{\file{.venv}} è l'\emph{ambiente} del progetto: un Python con le
+sole librerie di \file{requirements.txt}, più PyInstaller. Git la ignora. Da
+qui in poi, in ogni finestra di PowerShell nuova, prima di qualunque comando
+di questa guida:
+
+\begin{codiceInterno}{console}{A ogni finestra nuova}{}
+cd C:\percorso\del\progetto
+.\.venv\Scripts\Activate.ps1      # il prompt comincia con (.venv)
+\end{codiceInterno}
+
+\begin{perche}{Perché un ambiente solo per il progetto}
+PyInstaller mette nel backend le librerie del Python da cui parte. Con il
+Python di sistema ci finirebbe qualunque cosa ci sia installata, nelle
+versioni del momento; con l'ambiente del progetto ci finisce quello che
+chiede \file{requirements.txt}, e la build si ripete uguale anche su un altro
+computer.
+\end{perche}
+
+\begin{nota}{«L'esecuzione di script è disabilitata nel sistema»}
+È la protezione di PowerShell che, all'inizio, non esegue nessuno script,
+nemmeno quello che attiva l'ambiente. Si allenta una volta, solo per il tuo
+utente: gli script scritti sul tuo computer partono, quelli scaricati da
+Internet devono essere firmati.
+\end{nota}
+
+\begin{codiceInterno}{console}{Una volta, se l'attivazione è bloccata}{}
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+.\.venv\Scripts\Activate.ps1
+\end{codiceInterno}
+
+\subsection{Node.js, nella cartella dell'app}
+
+\begin{codiceInterno}{console}{Una volta, e di nuovo quando cambia package-lock.json}{}
+cd dashboard\electron
+npm ci
+cd ..\..
+\end{codiceInterno}
+
+\noindent
+\cod{npm ci} installa esattamente le versioni scritte in
+\file{dashboard/electron/package-lock.json}: Electron~31, electron-builder
+24.13.3 ed electron-updater 6.8.11. Le stesse su ogni computer, a differenza
+di \cod{npm install}, che può prendere versioni più nuove e riscrivere il
+file.
+
+\begin{attenzione}{\cod{NODE\_ENV=production} toglie lo strumento di build}
+Con quella variabile impostata npm salta le dipendenze di sviluppo, ed
+electron-builder è proprio una di quelle. Se la build dice
+«electron-builder non installato», controlla con
+\cod{\$env:NODE\_ENV}: deve essere vuota.
+\end{attenzione}
+
+\subsection{Controllare}
+
+\begin{codiceInterno}{console}{Con l'ambiente attivo}{}
+python -m PyInstaller --version    # 6.x
+cd dashboard\electron
+npx electron-builder --version     # 24.13.3
+cd ..\..
+\end{codiceInterno}
+
+\noindent
+La prima build scarica da sola i binari di Electron e gli strumenti per
+l'installer (in \percorsoWin{%LOCALAPPDATA%\electron-builder\Cache}): serve la
+rete, e qualche minuto in più.

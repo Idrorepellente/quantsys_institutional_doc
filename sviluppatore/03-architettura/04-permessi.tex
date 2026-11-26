@@ -49,7 +49,7 @@ Cercando un decoratore \cod{@login\_required} sulle rotte della dashboard non
 se ne trova quasi nessuno. Non è una dimenticanza: il controllo è uno solo,
 globale, e sta in \file{dashboard/auth.py}.
 
-\begin{codiceInterno}{python}{La guardia, ridotta all'osso}{dashboard/auth.py:1474}
+\begin{codiceInterno}{python}{La guardia, ridotta all'osso}{dashboard/auth.py:1565}
 @app.before_request
 def _require_login():
     if request.endpoint in _PUBLIC_ENDPOINTS or request.path.startswith("/static/"):
@@ -61,7 +61,8 @@ def _require_login():
     if not session.get("uid"):
         if "/api/" in request.path or ...:
             return jsonify({"error": "not signed in"}), 401
-        return render_template("serve_account.html", destinazione=request.path), 200
+        return render_template("serve_account.html",
+                               destinazione=request.path), 200
     g.user = {...}
 \end{codiceInterno}
 

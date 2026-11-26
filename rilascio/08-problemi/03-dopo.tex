@@ -1,0 +1,89 @@
+% ===========================================================================
+%  rilascio/08-problemi/03-dopo.tex
+% ===========================================================================
+\section{Dopo la pubblicazione}\label{sez:dopo-problemi}
+
+\subsection{Una versione pubblicata ha un difetto}
+
+Le copie non tornano indietro: chi ha installato la \cod{1.0.2} difettosa
+resta sulla \cod{1.0.2} finché non ne esce una più alta. Quindi:
+
+\begin{pratica}{Una correttiva, subito}
+\begin{enumerate}
+  \item Correggi, con il commit.
+  \item \cod{python build/release.py 1.0.3 --publish --notes \ldots}: la
+        ricevono tutti, chi aveva la \cod{1.0.2} e chi era ancora prima.
+  \item Se la correzione richiede tempo e il difetto è grave, nel frattempo
+        puoi cancellare la release \cod{1.0.2} dalla sua pagina su GitHub
+        (\voce{Delete}): ferma chi non l'ha ancora scaricata, e torna a
+        offrire la \cod{1.0.1} a chi installa da zero. Chi l'ha già, la
+        tiene.
+\end{enumerate}
+\end{pratica}
+
+\noindent
+Il numero \cod{1.0.2} non si riusa, nemmeno dopo averla cancellata
+(\vediSez{numero}).
+
+\subsection{Una copia non si aggiorna}
+
+\percorso{Settings \freccia Updates} dice perché, in una riga, e
+\pulsantesec{Open the update log} apre il racconto di ogni controllo
+(\file{updater.log}: su Windows in
+\percorsoWin{%APPDATA%\lyra-desktop\logs}). Le righe che si vedono:
+
+{\small
+\begin{longtable}{@{}L{60mm}L{40mm}L{44mm}@{}}
+\toprule
+\textbf{Settings \freccia{} Updates dice} & \textbf{La causa} &
+  \textbf{Che cosa fare} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Settings \freccia{} Updates dice} & \textbf{La causa} &
+  \textbf{Che cosa fare} \\
+\midrule\endhead
+\rigaTenue
+\messaggio{No connection to the update source.} & Rete, proxy o firewall
+  del computer. & Niente: riprova al controllo dopo. \\
+\messaggio{No version has been published yet.} & Nel repository ci sono
+  solo bozze, o solo beta. & Pubblica una versione normale. \\
+\rigaTenue
+\messaggio{The update source was not found: the repository is private or
+  does not exist.} & Il repository delle release è stato reso privato,
+  rinominato o cancellato. & Rimettilo com'era: le copie cercano quel nome,
+  pubblico (\vediSez{non-cambiano}). \\
+\messaggio{A file of the new version is missing from the release.} & Un file
+  è stato tolto a mano da una release pubblicata. & Pubblica una versione più
+  alta. \\
+\rigaTenue
+\messaggio{The latest release has no update file for this system.} & La
+  versione è uscita senza il pacchetto di quel sistema. & Pubblica i sistemi
+  insieme (\vediSez{sistemi}). \\
+\messaggio{The new version is not signed with the same certificate as this
+  one, so it was not installed.} & La versione nuova non è firmata, o con un
+  nome diverso. & Firma con lo stesso nome e pubblica una versione più alta
+  (\vediSez{firma}). \\
+\rigaTenue
+\messaggio{The download was damaged. Lyra downloads it again at the next
+  check.} & Un download interrotto. & Niente: si ripete da sé. \\
+\messaggio{Lyra is running from the disk image: move it to Applications to
+  update it.} & macOS, app avviata dal \mbox{\file{.dmg}}. & Trascinarla in
+  \voce{Applicazioni}. \\
+\rigaTenue
+\messaggio{This copy was built without an update source, so it does not look
+  for new versions.} & Un installer costruito senza fonte, o con
+  \cod{--no-updates}. & Reinstallarla a mano con una versione pubblicata. \\
+\messaggio{This portable copy does not update itself.} & L'eseguibile
+  portatile. & Sostituirlo a mano con quello nuovo. \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Ripartire da un numero più basso}
+
+Se le prove sono arrivate, per esempio, alla \cod{1.3.0} nel repository delle
+release e vuoi uscire con la \cod{1.0.0}: prima cancella da GitHub le release
+più alte, altrimenti chi installa la \cod{1.0.0} si «aggiorna» subito alla
+\cod{1.3.0} di prova. Chi ha già installato la \cod{1.3.0} non torna
+indietro da solo: va reinstallato a mano. Più semplice, quando si può: uscire
+con un numero più alto di tutte le prove.

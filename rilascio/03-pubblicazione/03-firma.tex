@@ -1,0 +1,150 @@
+% ===========================================================================
+%  rilascio/03-pubblicazione/03-firma.tex
+% ===========================================================================
+\section{La firma del codice}\label{sez:firma}
+
+Senza firma:
+
+\begin{itemize}
+  \item su \textbf{Windows} chi apre l'installer vede «Windows ha protetto il
+        PC», e gli antivirus guardano con sospetto \file{lyra-backend.exe};
+  \item su \textbf{macOS} l'app scaricata non si apre, e l'aggiornamento
+        automatico non installa nulla;
+  \item una copia installata accetta qualunque versione nuova trovi nel
+        repository delle release, anche una pubblicata da chi ti avesse
+        rubato il token.
+\end{itemize}
+
+\noindent
+Con la firma gli avvisi mostrano il nome dell'editore, la reputazione presso
+Windows cresce con i download, e una copia firmata installa solo versioni
+firmate con lo stesso nome. Le credenziali la build le legge da variabili
+d'ambiente (\file{build/firma.py}): nel progetto non si scrive nessun
+segreto.
+
+\begin{attenzione}{Si può firmare dopo, ma non smettere}
+Una copia non firmata accetta qualunque versione nuova: si può cominciare
+senza firma e firmare da una versione in poi. Da quando esce la prima
+versione firmata, invece, il nome del certificato (il CN) è scritto dentro
+ogni copia: tutte le versioni dopo vanno firmate con un certificato con lo
+stesso nome. Un rinnovo con lo stesso nome va bene; un nome diverso no, e le
+copie firmate scaricano la versione nuova e la rifiutano.
+\end{attenzione}
+
+\noindent
+Senza credenziali la build si fa lo stesso, con un avviso: va bene per le
+prove sul tuo computer. \cod{release.py --publish} invece non pubblica una
+build non firmata, se non con \cod{--allow-unsigned}, che serve solo a un
+canale di prova interno.
+
+\subsection{Windows: tre modi}
+
+\begin{center}
+\begin{tabular}{@{}L{44mm}L{100mm}@{}}
+\toprule
+\textbf{Modo} & \textbf{Quando conviene} \\
+\midrule
+\rigaTenue
+Azure Artifact Signing (prima «Trusted Signing») &
+  Il più semplice da tenere: circa \num{10} dollari al mese, chiavi custodite
+  da Microsoft, niente chiavette. È per le organizzazioni con sede in UE,
+  Regno Unito, Stati Uniti o Canada (e per i singoli negli ultimi due):
+  controlla i requisiti attuali sulla pagina del servizio. \\
+certificato OV su chiavetta o in un servizio di firma &
+  Certum, SSL.com eSigner, DigiCert KeyLocker e simili. Va bene ovunque; il
+  certificato si rinnova ogni uno-tre anni. \\
+\rigaTenue
+file \mbox{\file{.pfx}} &
+  Solo per un certificato che hai già: dal giugno 2023 le autorità rilasciano
+  i certificati di firma del codice soltanto su hardware, e un \mbox{\file{.pfx}}
+  nuovo non si ottiene più. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Dal 2024 un certificato EV non dà più la fiducia immediata di SmartScreen:
+EV e OV si comportano allo stesso modo, e anche un installer firmato può
+mostrare l'avviso finché il nome non ha accumulato reputazione. Conviene il
+modo più comodo, non il più caro.
+
+\begin{codiceInterno}{console}{1. Azure Artifact Signing: il comando che firma un file}{build/firma.py}
+$env:LYRA_WIN_SIGN_COMMAND = 'signtool sign /v /fd SHA256 /td SHA256 ' +
+    '/tr http://timestamp.acs.microsoft.com ' +
+    '/dlib "C:\percorso\Azure.CodeSigning.Dlib.dll" ' +
+    '/dmdf "C:\percorso\metadata.json" {file}'
+$env:LYRA_WIN_PUBLISHER = "Lyra Capital S.r.l."    # il CN del certificato
+\end{codiceInterno}
+
+\noindent
+\cod{\{file\}} è il posto del file da firmare. Servono \file{signtool} (dal
+Windows SDK) e gli strumenti client di Artifact Signing, che portano la
+libreria indicata con \cod{/dlib}; \file{metadata.json} dice l'indirizzo del
+servizio, l'account e il profilo del certificato. L'accesso ad Azure si fa
+prima, con \cod{az login} o con le variabili \cod{AZURE\_*}.
+\cod{LYRA\_WIN\_PUBLISHER} è il nome che le copie confronteranno con quello
+delle versioni nuove: deve essere esattamente il CN del certificato.
+
+\begin{codiceInterno}{console}{2. Un certificato nell'archivio di Windows (chiavetta collegata)}{build/firma.py}
+Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
+    Format-List Subject, Thumbprint
+$env:LYRA_WIN_CERT_SHA1 = "impronta-letta-qui-sopra"
+\end{codiceInterno}
+
+\noindent
+Con un servizio di firma nel cloud si usa invece il suo comando, come al
+punto~1, con \cod{LYRA\_WIN\_SIGN\_COMMAND} e \cod{LYRA\_WIN\_PUBLISHER}.
+
+\begin{codiceInterno}{console}{3. Un file .pfx}{build/firma.py}
+$env:WIN_CSC_LINK = "C:\percorso\certificato.pfx"
+$env:WIN_CSC_KEY_PASSWORD = "..."
+\end{codiceInterno}
+
+\noindent
+Come il token, queste variabili si impostano nella finestra da cui
+costruisci e non si scrivono in nessun file. La build firma tre cose:
+l'installer, \file{Lyra.exe} e il backend \file{lyra-backend.exe} (questo lo
+firma \file{build\_app.py} prima di impacchettarlo, perché electron-builder
+non firma gli eseguibili fra le risorse). La marca temporale, che tiene
+valida la firma anche dopo la scadenza del certificato, è quella di
+DigiCert, o l'indirizzo in \cod{LYRA\_WIN\_TIMESTAMP\_URL}.
+
+\subsection{Controllare che la firma ci sia}
+
+La build lo dice due volte: all'inizio come firmerà
+(«Firma: Windows, certificato in un file .pfx»), alla fine il controllo di
+ogni file. Lo stesso esito resta in \file{dashboard/electron/dist/firma.json}.
+
+\begin{codiceInterno}{console}{La fine di una build firmata}{build/firma.py}
+Verifica della firma:
+  OK   Lyra Setup 1.0.1.exe
+  OK   win-unpacked\Lyra.exe
+  OK   win-unpacked\resources\backend\lyra-backend.exe
+  => tutto firmato
+\end{codiceInterno}
+
+\noindent
+A mano, su qualunque file:
+\cod{Get-AuthenticodeSignature "percorso\textbackslash del\textbackslash file.exe"},
+che deve rispondere \cod{Valid}.
+
+\subsection{macOS}
+
+Serve l'Apple Developer Program (\num{99} dollari l'anno) e un certificato
+\emph{Developer ID Application} nel portachiavi del Mac che costruisce (o
+\cod{CSC\_LINK} e \cod{CSC\_KEY\_PASSWORD} con il file \mbox{\file{.p12}}). Per la
+\emph{notarizzazione}, il controllo di Apple senza il quale macOS non apre
+l'app, la via consigliata è una chiave API di App Store Connect:
+
+\begin{codiceInterno}{console}{Nel Terminale del Mac}{build/firma.py}
+export APPLE_API_KEY=/percorso/AuthKey_ABC123.p8
+export APPLE_API_KEY_ID=ABC123
+export APPLE_API_ISSUER=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+\end{codiceInterno}
+
+\noindent
+In alternativa \cod{APPLE\_ID}, \cod{APPLE\_APP\_SPECIFIC\_PASSWORD} e
+\cod{APPLE\_TEAM\_ID}, oppure un profilo del portachiavi
+(\cod{APPLE\_KEYCHAIN\_PROFILE}). La build produce il \mbox{\file{.dmg}}, che si
+distribuisce, e lo \mbox{\file{.zip}}, che è quello che le copie scaricano per
+aggiornarsi: senza, le copie per macOS non si aggiornano.

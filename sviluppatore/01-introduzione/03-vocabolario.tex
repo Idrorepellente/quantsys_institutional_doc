@@ -16,17 +16,20 @@ vocabolario travestite da domande di architettura.
   \emph{che cosa} e in che direzione. Vive dentro il motore e passa per
   l'allocatore, il rischio e l'esecuzione.
 
-\item[\termdef{Approccio} (\pkgApprocci)]
-  Un oggetto che \emph{salta} tutto il motore e produce direttamente una serie
-  di rendimenti giornalieri. Serve a chi ha già una pipeline propria --- un
-  modello ML con il suo feature store, per dire --- e vuole solo che il
-  risultato entri nel sistema come uno stream qualsiasi. Una strategia e un
-  approccio non sono due nomi per la stessa cosa.
+\item[\termdef{Strategia con bypass} (\cod{bypass=True})]
+  Una strategia che \emph{salta} tutto il motore e produce direttamente una
+  serie di rendimenti giornalieri con la sua \cod{build}. Serve a chi ha già
+  una pipeline propria --- un modello ML con il suo feature store, per dire ---
+  e vuole solo che il risultato entri nel sistema come uno stream qualsiasi.
+  Fino alla versione di questa guida si chiamava \emph{approccio} e viveva in
+  una cartella sua; ora è la stessa strategia con un parametro in più
+  (\vediSez{strategia-bypass}), e nell'interfaccia porta la categoria
+  \voce{Approach}.
 
 \item[\termdef{Stream}]
   Una serie storica di profitti e perdite. È l'unità di misura comune: una
-  strategia, un approccio e un overlay producono tutti uno stream, ed è su
-  questo che l'ensemble lavora. Tre formati: \cod{equity\_curve},
+  strategia, con o senza bypass, produce uno stream, ed è su questo che
+  l'ensemble lavora. Tre formati: \cod{equity\_curve},
   \cod{pnl\_daily}, \cod{pnl\_sparse}.
 
 \item[\termdef{Ensemble}]
@@ -60,8 +63,8 @@ vocabolario travestite da domande di architettura.
   bene prevede.
 
 \item[\termdef{Artefatto}]
-  Un plugin impacchettato per essere pubblicato: strategia, approccio,
-  overlay, modalità di pesatura, metrica, indicatore. È l'unità che il
+  Un plugin impacchettato per essere pubblicato: strategia, progetto,
+  overlay, modalità di pesatura, metrica, indicatore, regola di regime. È l'unità che il
   marketplace vende e installa.
 
 \item[\termdef{Porta} (\pkgPorte)]
@@ -73,8 +76,8 @@ vocabolario travestite da domande di architettura.
 
 \begin{attenzione}{Due parole che tradiscono}
 \textbf{Overlay} in \pkgOverlay{} è un moltiplicatore di esposizione; ma
-esistono anche approcci con \cod{stream\_category = "ml\_overlay"}, che
-\emph{non} sono overlay: sono approcci, con un contratto diverso. Il
+esistono anche strategie con bypass con \cod{stream\_category = "ml\_overlay"},
+che \emph{non} sono overlay: sono strategie, con un contratto diverso. Il
 \vediCap{estendere} tiene i due casi separati con cura, perché confonderli
 produce un artefatto che si installa e non compare mai.
 

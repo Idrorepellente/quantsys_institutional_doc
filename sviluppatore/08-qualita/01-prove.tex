@@ -48,11 +48,11 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
     mostra: la card disegnata da \file{mkt\_card.js}, la sezione
     \voce{Data} della scheda (\vediSez{dati-ausiliari}). \\
 \rigaTenue
-\file{prova\_vetrina.py} & \num{458}
+\file{prova\_vetrina.py} & \num{475}
   & La vetrina e la scheda: numeri uguali in Python e JavaScript, ripiego
     della query, conteggi, curve, il segno \enquote{Verified} che l'autore
     non si può dare (\vediSez{vetrina}). \\
-\file{e2e\_vetrina.js} & \num{188}
+\file{e2e\_vetrina.js} & \num{191}
   & La stessa vetrina in Chrome, nei due temi, con Indietro dalla scheda
     (\vediSez{vetrina}). \\
 \rigaTenue
@@ -71,7 +71,7 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
   & La rettifica dei dividendi su tutta la barra, in backtest e dal vivo
     (\vediSez{dividendi}). \\
 \rigaTenue
-\file{prova\_firma.py} & \num{293}
+\file{prova\_firma.py} & \num{297}
   & La configurazione della firma e i controlli della build
     (\vediSez{rilascio}). \\
 \file{prova\_unita\_fx.py} & \num{248}
@@ -84,37 +84,108 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
 \file{prova\_broker\_test.py} & \num{187}
   & Il broker TEST sul motore del backtest. \\
 \rigaTenue
-\file{prova\_studio.py} & \num{389}
+\file{prova\_studio.py} & \num{419}
   & Chat con l'agente, Genetics e colori della View: il Markdown delle
     risposte senza HTML che passi, il titolo automatico, l'API dei colori,
     lavori veri con la curva della fitness, metadati completi anche per le
     strategie installate a mano (\vediSez{studio-pagine}). \\
-\file{e2e\_studio.js} & \num{754}
+\file{e2e\_studio.js} & \num{868}
   & Le stesse tre pagine in Chrome, nei due temi, con evoluzioni vere su
-    dati sintetici e un Ollama finto (\vediSez{studio-pagine}); il banco di
+    dati sintetici e un Ollama finto (\vediSez{studio-pagine}); i riquadri
+    di metriche, indicatori ed ensemble in chat e una chiamata a
+    \cod{run\_indicator} dal vivo (\vediSez{agente}); il banco di
     Blueprint \& code: colonna, lavagna, codice nell'iframe, collegamenti,
     finestre strette (\vediSez{studio-banco}). \\
 \rigaTenue
+\file{prova\_agente.py} & \num{797}
+  & L'agente con un modello a copione: guide e prompt, esempi delle guide
+    nella strada di scrittura, rifiuti e ritorni indietro, blueprint,
+    progetti, metriche e indicatori, il fusibile, la chat completa con un
+    walk-forward vero (\vediSez{agente}). \\
 \file{prova\_overview.py} & \num{326}
   & La Overview senza browser: dati di prova, id cercati dallo script, le
     colonne direttamente nella pagina, i campi delle API che la pagina legge,
     preferenze, regole tutte dentro \cod{\#ov-root}, il colore dei pannelli
     solo a menu e pop-up (\vediSez{overview-pagina}). \\
-\file{e2e\_overview.js} & \num{479}
+\rigaTenue
+\file{e2e\_overview.js} & \num{484}
   & La Overview in Chrome, con i dati e da utente nuovo: sezioni sul fondo
     della pagina e allineate al titolo, portafoglio, mirino, metriche, schede,
     tabella, finestre strette (\vediSez{overview-pagina}). \\
-\rigaTenue
-\file{prova\_grafici.py} & \num{522}
+\file{prova\_grafici.py} & \num{523}
   & I disegni delle strategie: la libreria non solleva mai e fuori da un
     backtest non fa nulla, il motore dà le stesse operazioni con e senza
     disegni, fold uniti, zip, aggancio alle candele, API (\vediSez{disegni}). \\
-\file{e2e\_grafici.js} & \num{653}
+\rigaTenue
+\file{prova\_cartelle.py} & \num{489}
+  & Che cosa vede chi apre lo spazio di lavoro: sei cartelle, i file di
+    stato in \file{.lyra/}, le cartelle del sistema nascoste, lo spazio di
+    una versione di prima, il repository che non cambia, Windows e macOS
+    simulati, il server vero e lo spec di PyInstaller
+    (\vediSez{cartella-visibile}). \\
+\file{e2e\_cartella.js} & \num{232}
+  & \voce{Settings \freccia Lyra folder} in Chrome, nel browser e
+    nell'app desktop, e la radice dopo le pagine (\vediSez{cartella-visibile}). \\
+\rigaTenue
+\file{e2e\_grafici.js} & \num{661}
   & La View su Lightweight Charts 5 con i disegni di una strategia vera:
     riquadri, legende, interruttori, replay, timeframe, indicatori in
     riquadri propri, la finestra della simulazione (\vediSez{disegni}); la
     pagina a tutto grafico, con le barre sopra e l'editor agganciato in basso
     (\vediSez{view-guscio}). \\
+\rigaTenue
+\file{prova\_bypass.py} & \num{409}
+  & Le strategie con bypass: il descrittore, il registro, una corsa vera interrotta e ripresa dai passi salvati, il periodo nascosto, la migrazione degli approcci (\vediSez{strategia-bypass}). \\
+\file{prova\_checkpoint\_firma.py} & \num{478}
+  & La firma della corsa componente per componente, una cartella per firma, il motivo nel registro, un walk-forward interrotto che riparte con gli stessi numeri (\vediSez{checkpoint-firma}). \\
+\rigaTenue
+\file{prova\_avanzamento.py} & \num{450}
+  & Il protocollo dell'avanzamento, la stima con un orologio finto, lo storico delle durate, una catena di backtest, un backtest vero con l'evento \cod{progress} (\vediSez{job-avanzamento}). \\
+\file{e2e\_run\_categorie.js} & \num{333}
+  & \voce{Run backtest} in Chrome: le categorie delle strategie nei due temi, la barra di un backtest vero che non torna indietro, \voce{Stopped} (\vediSez{job-avanzamento}, \vediSez{orderflow-vivo}). \\
+\rigaTenue
+\file{prova\_scaricamenti.py} & \num{284}
+  & La barra degli scaricamenti: gli script veri con fonti finte (\file{tests/finti}), il lavoro dalla pagina Data che si muove mentre scarica (\vediSez{job-avanzamento}). \\
+\file{e2e\_scaricamenti.js} & \num{180}
+  & La stessa barra in Chrome: percentuale, coppia in corso, tempo che manca, \enquote{finished in}, le animazioni ridotte. \\
+\rigaTenue
+\file{prova\_genetica\_ritraining.py} & \num{723}
+  & I ritraining della genetica: finestre e date, primitive punto per punto, la simulazione senza sguardo al futuro, il piano nella strategia, il ritraining dal vivo (\vediSez{genetica-ritraining}). \\
+\file{e2e\_genetica\_ritraining.js} & \num{203}
+  & Il campo \voce{Retrainings} in Chrome: l'anteprima, un'evoluzione con due ritraining, l'interruttore del live. \\
+\rigaTenue
+\file{prova\_genetica\_veloce.py} & \num{351}
+  & Le strategie genetiche del modello~2: gli stessi segnali del modello~1, l'aggiornamento all'avvio e quando non si fa. \\
+\file{prova\_checkpoint\_genetica.py} & \num{574}
+  & La ripresa di un'evoluzione con lo stesso risultato, una cartella per firma, la pagina che riprende con un altro nome. \\
+\rigaTenue
+\file{prova\_datafeed.py} & \num{605}
+  & Il data feed dell'order flow contro un server dxLink finto, il token che non esce, il cancello del live (\vediSez{orderflow-vivo}). \\
+\file{prova\_heatmap.py} & \num{713}
+  & Il proxy MMS corretto, il libro vero e i suoi file, la heatmap per indicatori, strategie e genetica (\vediSez{orderflow-vivo}). \\
+\rigaTenue
+\file{e2e\_orderflow.js} & \num{347}
+  & Le categorie in \voce{Run backtest}, il passo \voce{Order-flow data} del Live, un libro caricato dalla pagina Data, la heatmap reale nella View. \\
+\file{prova\_ottimizza.py} & \num{850}
+  & Optimize: la traduzione degli indicatori con gli stessi valori, le letture riscritte, lo stesso backtest prima e dopo (\vediSez{studio-editor-codice}). \\
+\rigaTenue
+\file{prova\_blocchi\_editor.js} & \num{278}
+  & I blocchi dell'editor dal testo, in Node: righe logiche, debug plot e indicator value, gli avvisi. \\
+\file{e2e\_editor\_codice.js} & \num{545}
+  & L'editor in Chrome: i riquadri, il menu del tasto destro, Optimize e l'annullamento, in Studio e in \percorsoHTTP{/editor}. \\
+\rigaTenue
+\file{prova\_obiettivo.py} & \num{754}
+  & L'agente con un obiettivo: il messaggio, la statistica, la regia, il periodo nascosto, il verdetto, una chat completa con un Ollama a copione (\vediSez{agente-obiettivo}). \\
+\file{e2e\_obiettivo.js} & \num{250}
+  & Il riquadro dell'obiettivo in chat, il codice dei tentativi, la nota del sistema, nei due temi. \\
+\rigaTenue
+\file{prova\_metriche\_studio.py} & \num{635}
+  & Le metriche in Studio anche senza strategia: la dipendenza dall'equity, \cod{candles}, \cod{stats}, \cod{ols}, le tabelle, il 3D, Stop e tempo massimo (\vediSez{metrica-studio}). \\
+\file{prova\_timeframe\_vista.py} & \num{332}
+  & I timeframe della View asset per asset, le candele di settimana, mese e anno, il minuto dai tick e dai file (\vediSez{view-guscio}). \\
+\rigaTenue
+\file{e2e\_beta\_novita.js} & \num{381}
+  & Le novità della beta in Chrome: le metriche che girano in Studio, i timeframe della View, il Live con TEST e MetaTrader~5 soli. \\
 \bottomrule
 \end{longtable}
 \end{center}
@@ -130,7 +201,7 @@ problema --- e non che la risposta è quella giusta.
 
 \subsection{Le proprietà che una prova deve avere qui}
 
-Tre, e tutte e tre sono state imparate rompendole.
+Quattro, e tutte e quattro sono state imparate rompendole.
 
 \begin{description}[leftmargin = 1.6em, style = nextline, itemsep = 6pt]
 
@@ -153,6 +224,16 @@ Tre, e tutte e tre sono state imparate rompendole.
   Misurare la proporzionalità confrontando due chiamate complete non
   funziona se ciascuna chiamata registra un'osservazione in più e cambia lo
   stato. Il confronto va fatto sulla funzione che si vuole misurare, da sola.
+
+\item[Che aspetta lo stato, non il caso]
+  Una prova nel browser che preme un tasto deve prima aspettare che la
+  pagina abbia il fuoco: Chromium scarta i tasti che arrivano a una pagina
+  che non ce l'ha, e sotto xvfb il fuoco chiesto dalla prova arriva un
+  attimo dopo la richiesta. \file{tests/e2e\_electron\_avvio.js} premeva
+  \texttt{Alt+}$\leftarrow$ subito dopo il caricamento, e una volta su tre
+  Indietro andava a vuoto; ora aspetta che la finestra si apra e che
+  \cod{document.hasFocus()} lo confermi. Una persona preme i tasti in una
+  finestra che ha davanti: la prova aspetta la stessa cosa.
 
 \end{description}
 
@@ -195,12 +276,25 @@ cambiarle.
 
 \subsection{Il resto di \file{tests/}}
 
-Oltre alle cinque suite ci sono: prove end-to-end (\file{e2e\_hedging.py},
+Oltre alle suite della tabella ci sono: prove end-to-end (\file{e2e\_hedging.py},
 \file{e2e\_regime\_modulation.py}), confronti A/B fra strategie, diagnosi
 specifiche per singole strategie (\file{diagnose\_ising.py},
 \file{diagnose\_regime\_signals.py}), un server SMTP finto
 (\file{posta\_finta.py}) usato dalla prova dell'accesso, due app finte da
 tenere accese mentre si lavora sull'aspetto delle pagine
 (\file{vetrina\_finta.py} per il marketplace, \file{studio\_finto.py} per
-agente, Genetics e View), e verifiche numeriche di migrazione
-(\file{verify\_migration\_numbers.py}).
+agente, Genetics e View, con le opzioni che preparano i dati di una prova:
+\cod{--orderflow}, \cod{--categorie}, \cod{--ottimizza}, \cod{--obiettivo}),
+un server dxLink finto (\file{dxlink\_finto.py}), le fonti di dati finte che
+le prove degli scaricamenti mettono in testa a \cod{PYTHONPATH}
+(\file{finti/}: \pkg{yfinance} e \pkg{dukascopy\_python}), le strategie
+genetiche del modello di prima (\file{fixtures/genetica\_modello\_1/}), e
+verifiche numeriche di migrazione (\file{verify\_migration\_numbers.py}).
+
+\begin{pratica}{Le schermate delle prove nel browser}
+Le prove nel browser (\file{e2e\_*.js}) prendono \cod{PLAYWRIGHT\_DIR} e
+\cod{CHROME\_BIN}; quasi tutte, con \cod{SCATTI=<cartella>}, salvano le
+schermate. Quelle delle pagine nuove della beta accettano anche \cod{DSF=2}:
+la densità delle immagini di queste guide, \num{1440} pixel di larghezza
+resi al doppio.
+\end{pratica}

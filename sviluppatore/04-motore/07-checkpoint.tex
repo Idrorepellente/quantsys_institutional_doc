@@ -1,0 +1,131 @@
+% ===========================================================================
+%  sviluppatore/04-motore/07-checkpoint.tex
+% ===========================================================================
+\section{Riprendere una corsa: la firma e i checkpoint}\label{sez:checkpoint-firma}
+
+Tre lavori lunghi salvano il loro stato per riprendere dopo
+un'interruzione: il walk-forward, un fold per file
+(\file{validation/checkpoint\_fold.py}); le strategie con bypass, i passi
+della loro \cod{build} (\file{execution/checkpoint\_passi.py},
+\vediSez{strategia-bypass}); l'evoluzione della genetica
+(\file{genetic/checkpoint.py}, \vediSez{genetica-ritraining}). Hanno tutti lo
+stesso problema --- non riusare \emph{mai} lo stato di una corsa diversa --- e
+lo risolvono allo stesso modo.
+
+\begin{perche}{Che cosa succedeva prima}
+La validità di un checkpoint si decideva sulle date del walk-forward e sulla
+configurazione di portafoglio e allocatore. Cambiare il codice della
+strategia, un parametro, un indicatore della libreria o i dati e rilanciare
+riprendeva i fold calcolati con la versione di prima: il risultato mescolava
+due strategie diverse, senza un errore e senza una riga nel registro.
+\end{perche}
+
+\subsection{La firma}
+
+\simbolo{Firma} (\file{execution/firma\_corsa.py}) è un'impronta per ogni
+ingrediente da cui il risultato dipende; \simbolo{per\_strategia} la calcola
+per una corsa:
+
+\begin{center}
+\begin{tabular}{@{}L{24mm}L{114mm}@{}}
+\toprule
+\textbf{Componente} & \textbf{Che cosa entra} \\
+\midrule
+\rigaTenue
+\cod{strategia} & I file della cartella della strategia, senza
+  \file{models/}: i modelli che la corsa addestra sono il suo stato, e
+  contarli renderebbe diversa la firma della corsa che riprende. I file di
+  testo si leggono; gli altri si riconoscono da dimensione e data. \\
+\cod{indicatori} & Gli indicatori della libreria che il codice legge per
+  nome; tutta la libreria se un nome non è scritto per esteso. \\
+\rigaTenue
+\cod{motore} & Il codice del sistema che calcola i fold (\cod{CODICE\_MOTORE}:
+  motore, allocatore, portafoglio, dati, indicatori, regimi); nell'app
+  installata, l'eseguibile. Si calcola una volta per processo. \\
+\cod{regimi} & Mercati e regole dei regimi dello spazio di lavoro. \\
+\rigaTenue
+\cod{parametri}, \cod{config} & I parametri della strategia; walk-forward,
+  portafoglio, allocatore, rischio, benchmark, timeframe, dati extra, MMS,
+  volume profile. \\
+\cod{dati} & Le serie caricate, per valore e non per data dei file; per una
+  strategia con bypass, che legge da sé, l'impronta della cartella dei dati. \\
+\rigaTenue
+\cod{ambiente} & Le variabili che cambiano i dati della corsa:
+  \cod{QS\_BARRE\_LIVE} (le barre del live, \vediSez{barre-live}) e
+  \cod{LYRA\_FINE\_DATI} (il taglio di un obiettivo dell'agente,
+  \vediSez{agente-obiettivo}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Due firme si confrontano componente per componente
+(\simbolo{Firma.differenze}), e \simbolo{Firma.spiega} dice in inglese che
+cosa è cambiato, con i nomi di \cod{NOMI}: \enquote{the strategy code},
+\enquote{the data}, \enquote{the walk-forward, portfolio, allocator or risk
+settings}\ldots
+
+\subsection{Una cartella per firma}
+
+\simbolo{CartellaCorsa} (\file{core/cartella\_corsa.py}) dà a ogni firma la
+sua cartella:
+
+\begin{codiceInterno}{testo}{La cartella di una corsa, come la descrive core/cartella\_corsa.py}{}
+    <radice>/<firma>/
+        meta.json       -- chi e' la corsa: versione, firma e sue componenti
+        in_corso.json   -- il processo che la sta scrivendo
+        ...             -- lo stato, che ognuno organizza a modo suo
+\end{codiceInterno}
+
+\noindent
+La radice del walk-forward è \file{output/checkpoints/<strategia>/}, quella
+della genetica \file{output/checkpoints/genetic-evolutions/} (il trattino,
+che i nomi delle strategie non hanno, la tiene distinta). Due corse con
+impostazioni diverse non scrivono mai nello stesso posto, e una corsa
+riparte solo dal proprio stato. All'apertura
+(\simbolo{CartellaCorsa.togli\_vecchie}) le cartelle delle altre firme si
+tolgono se il loro processo non c'è più (\simbolo{processo\_vivo}, su
+Windows, macOS e Linux), e il registro dice che cosa si perde e perché:
+
+\begin{codiceInterno}{console}{La riga del registro}{core/cartella\_corsa.py:240}
+[Checkpoint] the saved state of an earlier run is not reused (5 item(s)): the strategy code changed
+\end{codiceInterno}
+
+\noindent
+Una corsa ancora viva non perde nulla. Le corse che girano in un thread
+dello stesso processo (le evoluzioni della dashboard) hanno lo stesso
+\cod{pid}: un registro con un lock (\cod{\_APERTE}) conta chi tiene aperta
+ogni cartella, così chi finisce non toglie la cartella a chi la sta usando.
+
+\subsection{Il walk-forward}
+
+\simbolo{CheckpointManager} è alla versione \cod{"4"}: la firma completa e
+una cartella per firma (la \cod{"3"} aveva aggiunto la modalità
+\cod{correlation} dell'allocatore, la \cod{"2"} il fold di coda). Ogni fold
+finito si salva appena finisce, con una scrittura atomica
+(\file{fold\_<i>.pkl}); una corsa interrotta riparte dal primo fold che
+manca, e una corsa riuscita toglie il suo checkpoint. I fold del formato di
+prima, che stavano direttamente nella cartella della strategia, si tolgono
+con il motivo \enquote{the checkpoint format}.
+
+\begin{attenzione}{I \file{.pkl} non viaggiano}
+I fold sono salvati con \pkg{pickle}: non sono portabili fra versioni di
+Python o di numpy diverse, e un file illeggibile si ricalcola con un avviso.
+Un checkpoint non è un risultato da conservare: è il modo di non perdere
+un'ora di calcolo quando si chiude l'app.
+\end{attenzione}
+
+\subsection{Le prove}
+
+\file{tests/prova\_checkpoint\_firma.py}, in quattro parti: la firma (stabile
+fra due calcoli; cambia con il codice, un parametro, la configurazione, i
+dati, un indicatore che la strategia legge e non con uno che non legge, la
+libreria intera se il nome è calcolato, le variabili della corsa; i modelli
+addestrati non contano; il motivo in inglese); i fold (una cartella per
+firma, la ripresa, il motivo, la corsa viva che non perde nulla, il formato
+di prima); i passi di una strategia con bypass (ripresi, tolti, il risultato
+salvato, un valore che non si serializza calcolato comunque,
+l'avanzamento); un \simbolo{WalkForward.run} vero su dati sintetici,
+interrotto al terzo fold, che riparte dal terzo con gli stessi numeri e con
+un'altra firma ricalcola tutto. L'evoluzione è in
+\file{tests/prova\_checkpoint\_genetica.py}.

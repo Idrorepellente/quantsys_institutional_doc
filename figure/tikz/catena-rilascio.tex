@@ -1,0 +1,58 @@
+% ===========================================================================
+%  figure/tikz/catena-rilascio.tex
+%  Dove passa una versione nuova: dal comando sul computer di chi rilascia
+%  alla copia installata che la trova da sola. Il punto da vedere è la
+%  bozza: fino a lì ci si può fermare e nessuno riceve nulla.
+%  Colori come nel resto del progetto: cielo gli script, pesca ciò che sta
+%  in rete (GitHub), menta l'app, lavanda i dati su disco.
+% ===========================================================================
+\begin{tikzpicture}[x = 1mm, y = 1mm]
+
+  % --- sul computer di chi rilascia ----------------------------------------
+  \node[motore, minimum width = 32mm] (controlli) at (0,0)
+    {controlli\\{\scriptsize versione, repository,}\\{\scriptsize token, firma, sito}};
+  \node[motore, minimum width = 32mm] (backend) at (44,0)
+    {backend\\{\scriptsize PyInstaller, poi}\\{\scriptsize 33 controlli}};
+  \node[motore, minimum width = 32mm] (app) at (88,0)
+    {app e installer\\{\scriptsize electron-builder}\\{\scriptsize una build sola}};
+  \draw[flusso] (controlli) -- (backend);
+  \draw[flusso] (backend) -- (app);
+
+  % --- su GitHub ------------------------------------------------------------
+  \node[sito, minimum width = 32mm] (bozza) at (88,-31)
+    {bozza v\textit{X.Y.Z}\\{\scriptsize nessuna copia la vede}};
+  \node[sito, minimum width = 32mm] (pubblicata) at (132,-31)
+    {release v\textit{X.Y.Z}\\{\scriptsize pubblica, la più recente}};
+  \draw[flusso] (app) -- node[etichetta, pos = 0.48] {carica i pacchetti} (bozza);
+  \draw[accento] (bozza) -- node[etichettaAccento, above = 1pt] {verificata} (pubblicata);
+  \node[nota, text width = 60mm, align = left] at (22,-31)
+    {Fino alla bozza ci si può fermare: si corregge, si rilancia lo stesso
+     comando e la bozza si riusa. Nessuna copia vede una bozza.};
+
+  % --- sui computer degli utenti -------------------------------------------
+  \node[interfaccia, minimum width = 32mm] (copia) at (132,-64)
+    {copia installata\\{\scriptsize versione precedente}};
+  \node[interfaccia, minimum width = 32mm] (scarica) at (88,-64)
+    {scarica\\{\scriptsize in background}};
+  \node[interfaccia, minimum width = 32mm] (installa) at (44,-64)
+    {installa\\{\scriptsize alla chiusura, o con}\\{\scriptsize Restart and update}};
+  \node[persistenza, minimum width = 30mm] (dati) at (-1,-64)
+    {dati dell'utente\\{\scriptsize non si toccano}};
+  \draw[flusso] (pubblicata) -- (copia);
+  \node[nota, anchor = east, align = right] at (129,-47.5)
+    {letta senza credenziali, 10 s dopo\\l'avvio e poi ogni 6 ore};
+  \draw[flusso] (copia) -- (scarica);
+  \draw[flusso] (scarica) -- (installa);
+  \draw[dipendenza, -] (installa) -- (dati);
+
+  % --- le tre corsie, larghe uguali ----------------------------------------
+  \coordinate (sx) at (-17,0);
+  \coordinate (dx) at (149,0);
+  \lyrastrato{(controlli)(app)(sx)(dx |- app)}%
+    {Sul tuo computer: \codT{python build/release.py X.Y.Z --publish}}
+  \lyrastrato{(bozza)(pubblicata)(sx |- bozza)(dx |- bozza)}%
+    {Su GitHub, nel repository pubblico delle release}
+  \lyrastrato{(dati)(copia)(sx |- dati)(dx |- copia)}%
+    {Sui computer degli utenti}
+
+\end{tikzpicture}

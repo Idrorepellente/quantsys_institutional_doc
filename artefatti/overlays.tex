@@ -1,0 +1,247 @@
+% ===========================================================================
+%  artefatti/overlays.tex --- GENERATO: non modificarlo a mano
+% ===========================================================================
+%  Fonte: overlays/OVERLAY_TEMPLATE.md dell'app (sha256 1f2f5f62cc42).
+%  Si rigenera con   make guide-md APP=/percorso/dell/app
+%  e si controlla con make citazioni APP=/percorso/dell/app
+% ===========================================================================
+
+\chapter*{Overlay template --- reduces the ensemble's exposure}\phantomsection
+\addcontentsline{toc}{chapter}{Overlay template --- reduces the ensemble's exposure}
+\markboth{Overlay template --- reduces the ensemble's exposure}{}\label{overlay:overlay-template--reduces-the-ensembles-exposure}
+
+\begin{mdNota}
+\textbf{An overlay and a strategy with bypass are two different constructs. This is
+not a nuance.}
+
+\par\medskip
+{\small\noindent
+\begin{tabular}{@{}L{\dimexpr 0.163\linewidth-2\tabcolsep\relax}L{\dimexpr 0.402\linewidth-2\tabcolsep\relax}L{\dimexpr 0.435\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+ & \textbf{OVERLAY} & \textbf{STRATEGY WITH BYPASS} \\
+\midrule
+exposes & \cod{META} + \cod{compute} & \cod{DESCRIPTOR} (\cod{bypass=True}) + \cod{build} \\
+\rigaTenue receives & the PnL of the already-built ensemble & some parameters \\
+returns & \textbf{multipliers} in [0, 1] & a \textbf{PnL of its own} \\
+\rigaTenue decides & \emph{how much} exposure to keep & \emph{what} to do, as a stream in itself \\
+lives in & \mdCodiceLungo{overlays/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}overlay.\allowbreak{}py} & \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}strategy.\allowbreak{}py} \\
+\rigaTenue is written from & Studio -\textgreater{} Overlays & Studio -\textgreater{} Strategies \\
+\bottomrule
+\end{tabular}\par}
+\medskip
+
+\cod{stream\_category=\textquotedbl{}ml\_overlay\textquotedbl{}} on a strategy with bypass only says that its PnL
+behaves like a hedge (sparse, active in bursts). \textbf{It is still a strategy}: it
+is not an alternative way of writing an overlay, and in \cod{overlays/} it would
+not be loaded --- the registry looks for \cod{META} + \cod{compute}, would not find
+them, and the artifact would sit there invisible without raising an error. If
+your code exposes \cod{build} and a \cod{DESCRIPTOR}, save it from the Strategies
+section (see ``Bypass'' in \mdCodiceLungo{strategies/\allowbreak{}GUIDE\_\allowbreak{}STRATEGIE\_\allowbreak{}CUSTOM.\allowbreak{}md}).
+\end{mdNota}
+
+\chapter{Contract (mandatory)}\label{overlay:contract-mandatory}
+
+The file \cod{overlays/\textless{}name\textgreater{}/overlay.py} (or \cod{overlays/\textless{}name\textgreater{}.py}) must expose:
+
+\begin{enumerate}
+\item \cod{META} --- a dictionary with at least \cod{key} and \cod{label}; optionally \cod{group},
+\cod{order}, \cod{hint}.
+\item \mdCodiceLungo{compute(\allowbreak{}eng,\allowbreak{} ensemble\_\allowbreak{}pnl,\allowbreak{} stream\_\allowbreak{}pnls) -\textgreater{} pandas.\allowbreak{}Series} --- exposure
+MULTIPLIERS aligned to \cod{ensemble\_pnl.index}. \cod{1.0} = full exposure,
+\cod{0.5} = halved, \cod{0.0} = out of the market. \textbf{Not} returns.
+\end{enumerate}
+
+Allowed imports: \cod{numpy}, \cod{pandas}, \cod{scipy}, \cod{sklearn}, \cod{lightgbm}, \cod{math},
+\cod{statistics}, \cod{typing}, \cod{logging}, plus \cod{core} and \cod{reporting}.
+Forbidden: \cod{os}, \cod{sys}, \cod{pathlib}, network, \cod{eval}/\cod{exec}.
+
+\chapter{Conforming example}\label{overlay:conforming-example}
+
+\begin{mdCodice}{python}{Python}
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+META = {
+    "key": "my_overlay",
+    "label": "My overlay",
+    "group": "Risk",
+    "order": 50,
+    "hint": "What it is for, in one line.",
+}
+
+
+def compute(eng, ensemble_pnl: pd.Series, stream_pnls: dict) -> pd.Series:
+    # Example: cuts back when the loss from the peak exceeds 10%.
+    level = (1.0 + ensemble_pnl.fillna(0.0)).cumprod()
+    drawdown = level / level.cummax() - 1.0
+    # shift(1): today's decision cannot use today's return
+    cut = (drawdown.shift(1) < -0.10)
+    return pd.Series(1.0, index=ensemble_pnl.index).where(~cut, 0.5)
+\end{mdCodice}
+
+\chapter{Overlays installed in the old form}\label{overlay:overlays-installed-in-the-old-form}
+
+Some have \cod{overlays/\textless{}name\textgreater{}/approach.py}: a PnL builder saved in the overlays
+folder back when Studio wrote them that way. Those files are \textbf{not loaded as
+overlays}: the registry looks for \cod{META} + \cod{compute}, does not find them, and
+the artifact sits there without appearing among the switches and without
+raising an error.
+
+To recover them, one of two ways:
+
+\begin{itemize}
+\item if it really is an overlay (it decides \emph{how much} exposure to keep), rewrite
+it in the form above: \cod{META} + \cod{compute}, in \cod{overlays/\textless{}name\textgreater{}/overlay.py};
+\item if it produces a PnL of its own, it is a strategy with bypass: move it to
+\mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}strategy.\allowbreak{}py}, with \mdCodiceLungo{DESCRIPTOR =\allowbreak{} StrategyDescriptor(\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{},\allowbreak{} bypass=\allowbreak{}True,\allowbreak{} build=\allowbreak{}build)}, where it does get loaded.
+\end{itemize}
+
+\chapter{Maintenance and external data (optional)}\label{overlay:maintenance-and-external-data-optional}
+
+If the overlay \textbf{fits a model that ages} or \textbf{reads external data that must be
+kept fresh}, declare it in \cod{META}. This is not documentation: the system reads
+these keys to retrain it live on the right cadence and to refresh its data, and
+the TEST broker simulation uses them to make the deadlines fire in accelerated
+time.
+
+\begin{mdCodice}{python}{Python}
+META = {
+    "key": "...", "label": "...", "hint": "...",
+
+    # how often the model must be revisited
+    "maintenance": {
+        "retrain_every_days": 30,
+        "notes": "why this cadence",
+    },
+    # and/or: which external data is needed and how often to refresh it
+    "required_external_data": ["macro"],
+}
+\end{mdCodice}
+
+\textbf{Almost always unnecessary.} An overlay that computes a threshold on the
+realised volatility of the current window has nothing to retrain. In that case
+write nothing: the absence means ``no maintenance'', and it is the right answer.
+
+And having a MODEL is not enough either. If the model is fitted \textbf{inside
+\cod{compute()}} --- a Gaussian mixture over the current window, a walk-forward
+LightGBM at every rebalance --- then it already re-estimates itself on every
+call: there is no saved model, there is no pipeline to launch, and declaring
+\cod{retrain\_every\_days} creates a deadline for work that does not exist. Real
+retraining is something else: running the component's backtest script and
+promoting its result. An overlay without that script does not have it.
+
+The known keys are \cod{retrain\_every\_days}, \cod{retrain\_every\_bars},
+\cod{retrain\_on\_drawdown\_pct}, \cod{data\_refresh\_every\_days}. Sources are declared in
+\cod{required\_external\_data} (news, macro, fundamentals, rates): if you do not say
+how often to refresh them, each one's typical cadence is used.
+
+\chapter{One file or a folder?}\label{overlay:one-file-or-a-folder}
+
+An overlay can be written in two forms, both valid:
+
+\begin{mdCodiceSemplice}{testo}
+overlays/<key>.py                single file (*@\textemdash{}@*) fine when one function is enough
+overlays/<key>/overlay.py        FOLDER (*@\textemdash{}@*) when several files are needed
+    (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) __init__.py            (may stay empty)
+    (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) overlay.py
+    (*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) data_port.py           (optional, see below)
+\end{mdCodiceSemplice}
+
+\textbf{Prefer the folder for new ones.} An artifact that needs a data port, a saved
+model or notes is not a single file, and keeping those pieces scattered means
+publishing, installing or deleting it becomes three operations instead of one.
+
+Single files already installed keep working: nothing breaks. They convert
+themselves on the first save from Studio.
+
+\section{When the system does not know the data: the port}\label{overlay:when-the-system-does-not-know-the-data-the-port}
+
+For a source the system does not know --- a proprietary feed, an archive of your
+own --- you need a \textbf{port}. In the folder form it lives inside, next to the
+artifact:
+
+\begin{mdCodiceSemplice}{testo}
+overlays/<key>/data_port.py
+
+    FOLDER = "data/<data_folder>"
+
+    def fetch(base_path, *, symbols=None, start=None, end=None, log=print):
+        """Downloads what is missing and writes it into FOLDER."""
+        return {"ok": True, "written": 0}
+\end{mdCodiceSemplice}
+
+(If the artifact is still a single file, the port is a file alongside it:
+\cod{overlays/\textless{}key\textgreater{}\_data\_port.py}.)
+
+\chapter{Complete example: an overlay that uses news}\label{overlay:complete-example-an-overlay-that-uses-news}
+
+\cod{overlays/news\_pressure/} is a working example of an overlay with external
+data. Two files:
+
+\begin{mdCodiceSemplice}{testo}
+overlays/news_pressure/
+    overlay.py       META + compute (*@\textemdash{}@*) reads data/news/*.csv
+    data_port.py     fetch()        (*@\textemdash{}@*) downloads the news into data/news/
+\end{mdCodiceSemplice}
+
+The point to grasp: \textbf{\cod{overlay.py} knows nothing about downloading}. It reads
+\cod{data/news/} and that is all, in backtest and live. Only who fills that folder
+changes --- past files in backtest, the port live.
+
+Two practical details the example shows:
+
+\begin{itemize}
+\item \textbf{An overlay cannot import \cod{data.*}.} The validator allows \cod{core},
+\cod{reporting}, \cod{strategies}, numpy, pandas, scipy, sklearn, lightgbm, math,
+statistics, typing, logging. Files are read directly with pandas starting
+from \cod{core.paths.DATA\_ROOT}. The \textbf{port}, on the other hand, may import
+\cod{data.*}: fetching data is its job.
+\item \textbf{Without an archive the overlay stays transparent} (multiplier 1.0), it
+does not zero the exposure. Returning zero for missing data would empty the
+portfolio because of a file problem.
+\end{itemize}
+
+If you do not need it, it is deleted with the folder: \cod{overlays/news\_pressure/}.
+
+\section{Backtest and live: what changes for the port}\label{overlay:backtest-and-live-what-changes-for-the-port}
+
+The port is \textbf{the same} in both worlds and fills \textbf{the same folder}. Only who
+calls it, and with which bounds, changes:
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.128\linewidth-2\tabcolsep\relax}L{\dimexpr 0.234\linewidth-2\tabcolsep\relax}L{\dimexpr 0.310\linewidth-2\tabcolsep\relax}L{\dimexpr 0.144\linewidth-2\tabcolsep\relax}L{\dimexpr 0.185\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+ & \textbf{who calls} & \textbf{when} & \textbf{\cod{start} / \cod{end}} & \textbf{\cod{context}} \\
+\midrule\endfirsthead
+\toprule
+ & \textbf{who calls} & \textbf{when} & \textbf{\cod{start} / \cod{end}} & \textbf{\cod{context}} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\textbf{backtest} & the engine, when the run starts & once & the \textbf{backtest period} & \cod{\textquotedbl{}backtest\textquotedbl{}} \\
+\rigaTenue \textbf{live} & the runner & on the cadence declared in \cod{maintenance} & absent & \cod{\textquotedbl{}live\textquotedbl{}} \\
+\end{longtable}
+\endgroup
+
+In a backtest the period is closed and known, so the port receives the exact
+bounds: a backtest on 2015 asks for 2015 data, not ``the last thirty days''. Live
+the period is open --- tomorrow's data does not exist yet --- and the port decides
+by itself how far back to look (its fallback window, usually the last year).
+
+\cod{context} is optional: you only receive it if you declare it among the
+parameters. Almost no port needs it --- filling a folder is the same work in both
+worlds --- but it is there for those who must distinguish (for example using a
+historical source in backtest and a real-time feed live).
+
+\begin{mdCodice}{python}{Python}
+def fetch(base_path, *, symbols=None, start=None, end=None,
+          context="live", log=print):
+    begin = start or (_dt.date.today() - _dt.timedelta(days=365)).isoformat()
+    finish = end or _dt.date.today().isoformat()
+    ...
+\end{mdCodice}
+
+\textbf{The artifact knows nothing about any of this.} It reads its folder and that
+is all, identical in both worlds. It is the only way for what you measure to be
+what you run.

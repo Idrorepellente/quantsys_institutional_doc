@@ -1,0 +1,72 @@
+% ===========================================================================
+%  rilascio/04-build/03-provare.tex
+% ===========================================================================
+\section{Provare l'installer}\label{sez:provare}
+
+Quello che vedrà chi installa \Lyra{} lo vedi solo installandola su un
+computer che non l'ha mai avuta. Il tuo ha già Python, il progetto, magari una
+cartella di \Lyra{} di prima: va bene un altro computer, oppure, sulle
+edizioni Pro di Windows, la \emph{Sandbox di Windows}, un Windows pulito che
+sparisce quando lo chiudi (si accende fra le \voce{Funzionalità di
+Windows}).
+
+\begin{pratica}{La prova}
+\begin{enumerate}
+  \item Copia \cod{Lyra Setup X.Y.Z.exe} sul computer di prova e aprilo.
+  \item Se la build non è firmata compare «Windows ha protetto il PC»:
+        \voce{Ulteriori informazioni} \freccia \voce{Esegui comunque}. Con la
+        firma, l'avviso (se c'è) mostra il nome dell'editore.
+  \item In \voce{Scegli opzioni di installazione} lascia \voce{Solo per me},
+        poi la cartella proposta, \voce{Installa} e, alla fine, \voce{Fine}
+        con \Lyra{} da avviare.
+  \item In \Lyra: \percorso{Settings \freccia Updates} deve dire da dove
+        arrivano le versioni nuove (\enquote{New versions come from
+        github.com/tuo-utente/lyra-releases.}). Prima della prima
+        pubblicazione dice anche \enquote{No version has been published
+        yet.}: è giusto così.
+  \item \percorso{Settings \freccia Lyra folder} apre
+        \percorsoWin{%LOCALAPPDATA%\Lyra}, con le sei cartelle.
+  \item Prova le cose che contano: l'accesso, un backtest, una pagina per
+        sezione.
+\end{enumerate}
+\end{pratica}
+
+\begin{attenzione}{Se \percorso{Settings \freccia Updates} dice che la copia non si aggiorna}
+\enquote{This copy was built without an update source} vuol dire che
+quell'installer non troverà mai una versione nuova: non va distribuito.
+Torna alla \vediSez{repository}.
+\end{attenzione}
+
+\begin{perche}{«Solo per me», ed è la scelta da consigliare agli utenti}
+Con \voce{Solo per me} \Lyra{} si installa in
+\percorsoWin{%LOCALAPPDATA%\Programs\Lyra}, senza diritti di amministratore,
+e ogni aggiornamento si installa da solo. Con \voce{Per chiunque usi questo
+computer} va in \percorsoTesto{C:\textbackslash Program Files\textbackslash Lyra}, e ogni aggiornamento
+chiede il permesso dell'amministratore: se l'utente dice no, o non è
+amministratore, l'aggiornamento non si installa. L'installer propone già
+\voce{Solo per me}.
+\end{perche}
+
+\noindent
+Per ripetere la prova da capo: \percorso{Impostazioni \freccia App \freccia
+App installate \freccia Lyra \freccia Disinstalla}, poi cancella a mano
+\percorsoWin{%LOCALAPPDATA%\Lyra}. La disinstallazione non tocca i dati
+dell'utente, apposta: chi reinstalla li ritrova.
+
+\subsection{La prova del backend}
+
+Indipendente dall'installer, una prova automatica sull'eseguibile del
+backend appena costruito, con uno spazio di lavoro nuovo:
+
+\begin{codiceInterno}{console}{33 controlli; release.py la fa da solo a ogni rilascio}{build/prova\_app\_installata.py}
+python build/prova_app_installata.py dist/lyra-backend
+[...]
+33 OK, 0 FAIL   (spazio di lavoro della prova: C:\Users\...\AppData\Local\Temp\...)
+\end{codiceInterno}
+
+\noindent
+Controlla fra l'altro che il server parta e risponda solo a chi deve, che un
+backtest arrivi fino ai risultati con l'eseguibile come interprete, che la
+cartella dell'utente abbia le sei cartelle e nient'altro, che nessun file
+della tua cartella di lavoro sia finito nel pacchetto. Una riga \cod{FAIL}
+dice che cosa non va; \file{release.py} non pubblica finché ce n'è una.

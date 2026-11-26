@@ -7,7 +7,7 @@ Studio is where things are built. You get there from \voce{Studio} in the
 menu, or from \pulsante{New stream} on the home screen.
 
 \figuraSchermata{1.0}{figure/schermate/studio.png}
-  {Studio, \voce{Blueprint \& code}. On the left the five families, with how
+  {Studio, \voce{Blueprint \& code}. On the left the four families, with how
    many of each are in the system, and the strategies; on the right a
    strategy built with blocks, open on the board next to the block library.}
   {studio}
@@ -19,10 +19,10 @@ how you are writing and where the file goes, the board or the code below it,
 and a line at the bottom that reminds you of the rules of what you are
 writing.
 
-\section{The five families}\label{sez:studio-families}
+\section{The four families}\label{sez:studio-families}
 
 The column on the left says \emph{what} you are building, and next to each
-family how many are already in the system. They are five different things,
+family how many are already in the system. They are four different things,
 and it is worth knowing which one you need before you start.
 
 \begin{center}
@@ -32,22 +32,38 @@ and it is worth knowing which one you need before you start.
 \midrule
 \rigaTenue
 \voce{Strategies} & A strategy: it decides what to buy and sell, and when.
-  It is the thing you build most often. \\
-\voce{Approaches} & An approach: it skips the whole engine and produces the
-  series of gains and losses directly. It is for people who already have a
-  calculation of their own and just want to bring it into the system. \\
-\rigaTenue
+  It is the thing you build most often. A strategy can also skip the engine
+  and produce the series of its daily gains and losses directly: it is for
+  people who already have a calculation of their own and just want to bring
+  it into the system (see below). \\
 \voce{Weight modes} & A rule for sharing capital among several strategies.
   Fourteen come already installed. \\
+\rigaTenue
 \voce{Overlays} & A brake: it reduces exposure when the market behaves in a
   certain way. It does not earn, it protects. \\
-\rigaTenue
 \voce{Metrics} & A measure of your own, a number or a chart, shown on the
   page of every stream next to the default ones. It can read all the data
-  loaded in the system (\vediSez{studio-metrics}). \\
+  loaded in the system, and it can run on the data alone, without a strategy
+  (\vediSez{studio-metrics}). \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\paragraph{A strategy that computes its own returns.}\label{sez:studio-bypass}
+Most strategies say, bar by bar, what to hold, and the engine does the rest:
+sizing, sharing the capital, costs, exits, the walk-forward. Some
+calculations do not have that shape --- a model trained on the whole universe
+with windows of its own, a portfolio rule whose natural output is already a
+series of daily returns. For these a strategy declares \cod{bypass=True} and a
+\cod{build} function that returns the daily returns: the capital allocator is
+\emph{bypassed}. In \voce{Run backtest} these strategies carry the
+\voce{Approach} category (\vediSez{run}); before this version they were a
+family of their own, the approaches, and Lyra turns the old ones into
+strategies by itself (\vediSez{lyra-folder}). They get none of what the engine
+does for the others --- no sizing, no costs, no exits --- so write a normal
+strategy whenever your logic can be written as signals. The strategy guide in
+the code (\texttt{strategies/GUIDE\_STRATEGIE\_CUSTOM.md}, \emph{Bypassing the
+allocator}) has the contract and an example.
 
 \section{What is in the system}\label{sez:studio-list}
 
@@ -110,7 +126,7 @@ line.
 
 \subsection{Code: by writing}
 
-\voce{Code} switches to the text editor. A strategy or an approach is a
+\voce{Code} switches to the text editor. A strategy is a
 folder with several files: they are listed on the left of the code, and
 \pulsantesec{+ file} adds one. \pulsante{Save} keeps the file, and
 \pulsante{Save \& test} also runs a backtest and shows what it writes, in a
@@ -118,8 +134,8 @@ panel under the code. \texttt{Ctrl+S} saves whatever you are looking at.
 
 \figuraSchermata{1.0}{figure/schermate/studio-code.png}
   {The same strategy in \voce{Code}: the files of its folder on the left,
-   the code made from the blocks on the right, \pulsante{Save} and
-   \pulsante{Save \& test} in the header.}
+   the code made from the blocks on the right, \pulsante{Optimize},
+   \pulsante{Save} and \pulsante{Save \& test} in the header.}
   {studio-code}
 
 \noindent
@@ -149,8 +165,103 @@ if crossed_up:
 There are also \cod{fill}, \cod{bgcolor}, \cod{line}, \cod{box} and
 \cod{vline}; the strategy guide in the code
 (\texttt{strategies/GUIDE\_STRATEGIE\_CUSTOM.md}) lists them all. Drawing never
-changes the results and does nothing in live trading: the same code runs
-everywhere.
+changes the results. In live trading it is recorded only with
+\voce{Save debug data} on (\vediSez{data-live}); otherwise it does nothing:
+the same code runs everywhere.
+
+\paragraph{Reading your indicators.}\label{sez:studio-indicators}
+An indicator you wrote in the View exports its values
+(\vediSez{view-indicator-values}). A strategy reads them by name, without
+copying the computation:
+
+\begin{codiceInterno}{python}{Reading an indicator of the library}{}
+from core.custom_indicators import indicator, indicator_series
+
+rsi = indicator("rsi_bands", symbol)                     # its main value, at the decision bar
+if indicator("rsi_bands", symbol, "oversold"):           # a named True/False value
+    ...
+before = indicator("rsi_bands", symbol, offset=1)        # the bar before
+slow = indicator("rsi_bands", symbol, params={"length": 28})
+daily = indicator("rsi_bands", symbol, timeframe="D1")   # one of its extra timeframes
+last50 = indicator_series("rsi_bands", symbol, bars=50)
+\end{codiceInterno}
+
+\noindent
+The strategy gets the value the indicator computes with the bars up to the
+decision --- for another timeframe, its last bar already closed. In a
+backtest the indicator is computed once per instrument and read bar by bar;
+if it looks ahead (it uses bars after the one it is computed on) it is
+computed bar by bar instead, slower but as in the live, and the log says so.
+These values are part of the decision: they are computed in the backtest and
+in the live alike. An indicator that is not in the library, or a value it
+does not export, stops the backtest with the reason.
+
+\paragraph{Boxes around what you draw and what you read.}\label{sez:studio-boxes}
+While you write, the editor reads the code and puts two kinds of lines in a
+box with rounded corners and a light glow, each with its label in the corner:
+
+\begin{itemize}
+  \item \voce{Debug plot}, in violet --- what draws on the chart: a
+        \cod{chart(symbol)} and the \cod{if ch:} block that uses it. It is
+        there to be seen in the \voce{View}; it never changes a decision.
+  \item \voce{Indicator value}, in teal --- the reads of your indicators,
+        \cod{indicator(...)} and \cod{indicator\_series(...)}: values the
+        strategy decides with. After \pulsante{Optimize} (below) the label
+        reads \voce{Indicator value $\cdot$ optimized}.
+\end{itemize}
+
+\noindent
+The box appears as soon as the code is right, also when you write it by hand,
+and it follows the lines when you add some. If a line that decides --- a
+\cod{Signal}, an order --- ends up inside a debug block, the editor
+underlines it: in the live that block runs only with \voce{Save debug data}
+on (\vediSez{data-live}), so the strategy would decide differently there.
+
+\figuraSchermata{1.0}{figure/schermate/studio-code-menu.png}
+  {A strategy that reads an indicator and draws it. The read is in the teal
+   box, the drawing in the violet one; the right-click menu is open on
+   \voce{Indicator value}, with the indicators of the library and how many
+   values each one exports.}
+  {studio-code-menu}
+
+\paragraph{The right-click menu.}
+A right click in the code opens the usual menu --- cut, copy, paste, undo,
+select all, comment --- and two more entries. \voce{Debug plot} offers what a
+strategy can draw: a line of a value, a horizontal level, a label on the
+bar, a vertical line, the background of the bar, a zone, a segment.
+\voce{Indicator value} lists every indicator of your library that exports
+values, with how many it exports (and \voce{order flow} for those that read
+it); each one opens the list of its values --- the main value and the named
+ones, number or True/False --- and its parameters. A choice writes the code
+in the right place, with its \cod{import}: a drawing inside an \cod{if ch:}
+block goes into it, outside one the block is created; a read goes on a line
+of its own, before the line you were on.
+
+\paragraph{Optimize.}\label{sez:studio-optimize}
+\pulsante{Optimize}, in the header, makes the reads of a strategy faster and
+the strategy self-contained: each indicator it reads becomes a Python
+function in a file of its folder, \file{optimized\_indicators.py}, and the
+reads call that function instead of interpreting the indicator's code at
+every bar. Before writing, Lyra runs the copy against the original on
+synthetic candles and on a real asset, with the default parameters and with
+those the strategy asks for: only an indicator that gives the very same
+values is copied, and the panel says why the others were left as they were.
+
+\figuraSchermata{1.0}{figure/schermate/studio-optimize.png}
+  {After \pulsante{Optimize}: the panel under the code says which indicator was
+   copied, the test it passed, and each read rewritten, with the line before
+   and after. \pulsantesec{Undo} puts everything back.}
+  {studio-optimize}
+
+\noindent
+The copy does not follow the library: if you change the indicator in the
+View, the strategy keeps computing what it computed before. Its box then
+reads \voce{Indicator value $\cdot$ older copy}, and the \voce{Optimize}
+panel lists the \voce{Copies of an older version}, each with
+\pulsantesec{Update the copy}. \pulsantesec{Undo} puts back the reads and
+removes the file. A strategy with
+its indicators copied also travels whole: whoever buys it in the
+\voce{Community} does not need your library.
 
 \subsection{AI agent: in words}\label{sez:studio-agent}
 
@@ -175,15 +286,16 @@ write stays at the bottom.
         \voce{Today}, \voce{Yesterday}, \voce{Previous 7 days} and so on,
         each with the icon of what it is about (strategy, metric, overlay,
         indicator\ldots). The field above filters them by title.
-        \pulsante{New chat} starts a new one. They are saved on your
-        computer, in \file{data/chat/}.
+        \pulsante{New chat} starts a new one, which is saved when you send
+        its first message. They are saved on your computer, in
+        \file{data/chat/}.
   \item \textbf{The title} --- the model writes a short one after your first
         message. To change it, double-click it in the header, or use the
         \voce{\ldots} menu, which also deletes the chat.
   \item \textbf{The replies} --- they read like pages: headings, lists,
         tables, and code with the name of its file, coloured, with a
-        \pulsantesec{Copy} button. A comparison between streams arrives as a
-        chart with its table of numbers.
+        \pulsantesec{Copy} button. Results arrive as charts: see
+        \emph{Charts in the chat}, below.
   \item \textbf{What the agent did} --- under the reply, a line says whether
         the work was \voce{Completed} and how many operations it took,
         including the attempts it had to correct. Click it to see each step.
@@ -198,6 +310,121 @@ write stays at the bottom.
   {A new chat. Four starting points for the most common requests; one click
    writes the request in the field, ready to be edited and sent.}
   {agent-new}
+
+\paragraph{What the agent does with a request.}
+The agent writes strategies (also those that compute their own returns),
+weight modes, overlays, metrics, indicators and regime rules. Strategies can
+also be drawn with blocks: ask for it (\enquote{with blocks}, \enquote{as a
+blueprint}) and the agent builds the node graph instead of the code, and the
+result opens on the Blueprint board.
+
+\begin{itemize}
+  \item \textbf{Everything it writes is checked before it is saved.} The
+        system runs the artifact the way it will run it --- a strategy is
+        asked for its signals on sample bars, a metric is computed, an
+        indicator is drawn --- and only then keeps the files. If the check
+        fails, nothing is saved, and the agent receives the error with the
+        line that caused it and corrects it in the same reply.
+  \item \textbf{Then it tests it for real}: the backtest of a strategy
+        (the reply arrives when it has finished, with its metrics),
+        an ensemble for a weight mode or an overlay, a metric on a stream or
+        a project, an indicator on the bars of a symbol.
+  \item \textbf{Projects} --- \enquote{make a project with these streams}
+        saves it exactly as the \voce{Projects} page would: a project with
+        the same name is updated, not duplicated, and the settings the agent
+        does not touch (turnover costs, allocation) stay as they were.
+  \item \textbf{When something could not be saved}, a \voce{System note} at
+        the end of the reply says which file and why, even if the agent wrote
+        otherwise.
+\end{itemize}
+
+\paragraph{Charts in the chat.}
+Metrics, indicators, streams and projects arrive as charts under the reply,
+in the colours of the theme. They stay with the chat: reopening it shows them
+again.
+
+\figuraSchermata{0.80}{figure/schermate/agent-metric.png}
+  {A metric computed on a stream: its value, and the charts the metric
+   draws --- here a series over time and a heatmap of monthly returns.}
+  {agent-metric}
+
+\begin{itemize}
+  \item \textbf{A metric} shows its number and every chart it draws: lines,
+        bars, heatmaps, figures with several series. It can be computed on a
+        stream, on a project (with the project's own weights and overlays) or
+        on a group of streams.
+  \item \textbf{An indicator} is drawn on the last bars of a symbol: the
+        price in grey, the indicator's lines in their colours, and a panel
+        below for what lives on a scale of its own (an oscillator, a
+        histogram).
+  \item \textbf{A stream, an ensemble or a project} shows the equity next to
+        SPY, six metrics (Sharpe, CAGR, maximum drawdown, volatility, Sortino,
+        Calmar) and, for ensembles and projects, the weight of each stream.
+  \item \textbf{A strategy measured against your trades} --- after a replay
+        in the View, how many of your entries and exits it makes, how many it
+        adds, and how it does on the trades you kept hidden: see
+        \vediSez{view-agent}.
+\end{itemize}
+
+\figuraSchermata{0.80}{figure/schermate/agent-indicator.png}
+  {An indicator on SPY: the two averages on the price, and the gap between
+   them as a histogram in the panel below.}
+  {agent-indicator}
+
+\figuraSchermata{0.80}{figure/schermate/agent-ensemble.png}
+  {An overlay tested in an ensemble: the file written, the equity against
+   SPY, the metrics and the weight of each stream.}
+  {agent-ensemble}
+
+\paragraph{Working towards a target.}\label{sez:studio-agent-goal}
+Ask for numbers --- \enquote{build a momentum strategy on the ETFs with a
+Sharpe above 1.2 and a drawdown below 20\%, in 8 attempts} --- and the agent
+does not stop at the first strategy that runs: it works towards the targets.
+A request opens a \emph{target} when it has at least one threshold Lyra can
+measure (Sharpe, Sortino, Calmar, CAGR, maximum drawdown, volatility) and
+asks to build or improve something. The number of attempts is read from the
+message; without one it is five, and never more than twenty.
+
+\begin{itemize}
+  \item \textbf{Lyra measures, not the model.} Each backtest, ensemble or
+        project the agent produces is measured by the same engine as the
+        pages. After each attempt the agent is told how far it is from each
+        threshold and how many attempts are left. A strategy that did not
+        change is not run again, and an identical result does not count.
+  \item \textbf{Part of the data stays hidden.} When the target opens, the
+        last fifth of the history is hidden from the agent and from every
+        tool: the attempts' backtests stop before it, and so do the pages it
+        reads. A strategy tuned on the same data it is judged on proves
+        little.
+  \item \textbf{The verdict.} At the end the best attempt is measured once on
+        the hidden part, and the \emph{deflated Sharpe} says whether its
+        Sharpe is better than what luck alone would give after that many
+        tries (0.95 is the usual bar). Each attempt is kept aside while the
+        agent works; at the end the best one is the one left on disk.
+\end{itemize}
+
+\figuraSchermata{0.80}{figure/schermate/agent-goal.png}
+  {The box of a target, under the reply: the thresholds, the best attempt on
+   the visible data and on the hidden data, the deflated Sharpe and every
+   attempt with its numbers and what changed. Here the targets are met on the
+   visible data and fail on the hidden part.}
+  {agent-goal}
+
+\noindent
+The numbers measured on the hidden data are in the box, and only there: they
+never go back to the model, so it cannot tune on them. \enquote{Continue},
+\enquote{try again} or \enquote{five more attempts} pick up the target of the
+turn just closed. Automatic publishing never decides on a run cut short by a
+target.
+
+\begin{nota}{A larger model reads more}
+The agent reads the parts of the guides that matter for your request, as
+many as fit in the model's context. If your model supports a longer context,
+start the application with the environment variable
+\texttt{LYRA\_AGENT\_NUM\_CTX} set to it (for example \texttt{32768}): the
+agent will read more of the guides, and longer conversations will keep more
+of their history.
+\end{nota}
 
 \begin{attenzione}{Read what the assistant writes}
 The generated code is installed in the system and runs on your data --- and
@@ -243,6 +470,58 @@ wrong, the reason appears under the editor and nothing is saved.
 \voce{Output} says \voce{Number}, or the other way round, the output is
 corrected by itself, and \voce{Chart type} follows what the code draws.
 
+\paragraph{Running it while you write.}\label{sez:studio-metric-run}
+\pulsante{Run} --- or \texttt{Ctrl+Enter} --- runs the code and shows what
+it produces right under the editor: the number, every chart, the tables and
+the lines it prints, with how long it took. The line between the code and the
+output can be dragged. \voce{Run on} chooses what it runs on:
+\voce{Auto} runs without a strategy when the code does not read an equity,
+and on the strategy with the longest results when it does (the tooltip says
+which); \voce{Data only (no strategy)} and the name of a strategy choose by
+hand. While it runs the button becomes \pulsante{Stop}, and a metric that
+runs longer than two minutes is stopped anyway. An error marks its line in the
+editor, with the message under it.
+
+\figuraSchermata{1.0}{figure/schermate/studio-metric-run.png}
+  {A metric run on the data alone: under the code, the output --- here a
+   surface in 3D of the volatility by window and by date, to turn with the
+   mouse.}
+  {studio-metric-run}
+
+\paragraph{Without a strategy.}
+Code that does not read a strategy's equity runs on the data alone: the place
+to test an idea on the data before writing a strategy on it. It sees what a
+strategy sees.
+
+\begin{codiceInterno}{python}{A test on the data, with no strategy}{}
+spy = candles("SPY", "D1")                    # the candles, with the indicator functions
+r = spy.close.pct_change().dropna()
+print("mean daily return", r.mean())
+t, p = stats.ttest_1samp(r, 0)                # the tests of scipy.stats
+fit = ols(r, spy.rsi(spy.close, 14).shift(1).reindex(r.index))
+table(fit, "Does yesterday's RSI explain today's return?")
+gap = indicator("ema_gap", "SPY")             # an indicator of your library
+\end{codiceInterno}
+
+\noindent
+\cod{candles(symbol, timeframe)} gives the candles with the functions of the
+indicators (\cod{.close}, \cod{.volume}, \cod{.sma}, \cod{.rsi},
+\cod{.atr}, \cod{.df}), the order flow (\cod{.fp}) and the liquidity heatmap
+(\cod{.hm}); \cod{indicator(...)} the values an indicator of your library
+exports; \cod{data} everything loaded in the system; \cod{stats} the tests
+of \texttt{scipy.stats}, and \cod{ols(y, x)} a regression with its
+coefficients, \emph{t}, \emph{p} and $R^2$.
+
+\paragraph{Charts in 3D.}
+\cod{surface(z, x, y, "Title")} draws a surface (a table: rows on one axis,
+columns on the other), \cod{scatter3d(x, y, z, "Title")} a cloud of points,
+and \cod{chart3d("Title", x=..., y=..., z=...)} a figure where you add
+surfaces, points and lines one by one. They turn when you drag them and zoom
+with the wheel, in Studio, on the page of a stream, in the chat and in the
+export to Excel. Very large ones are thinned out, and the chart says so. The
+2D charts accept an axis of names --- categories, assets --- as well as dates
+and numbers.
+
 \begin{nota}{Saving a metric whose data is missing}
 If the metric reads something that is not in the system yet, Studio says so
 and saves it anyway: it is not an error in the code. On the stream page it
@@ -282,8 +561,13 @@ number that does not add up).
   \item \textbf{Split} --- each asset's history is cut in time order: the
         evolution learns on the first part (\voce{Training}), chooses on the
         second (\voce{Evaluation}) and confirms on the last (\voce{Test}).
-        The three colours are the same everywhere on the page: in the bar,
-        in the chart and in the results.
+        The cut falls on the same dates for every asset. The three colours are
+        the same everywhere on the page: in the bar, in the chart and in the
+        results.
+  \item \textbf{Retrainings} --- how many times the evolution is repeated
+        over the history, the way the live repeats it
+        (\vediSez{studio-genetics-retrainings}). With \voce{1}, the default,
+        there is one evolution on the whole history.
   \item \textbf{Building blocks} --- the indicators the evolution can
         combine, grouped by family: trend, momentum, mean reversion,
         volatility, breakout. The indicators of the system that export a
@@ -335,7 +619,92 @@ menu at the top of the box goes back to the others.
 \begin{nota}{The run lives in the application}
 The evolution runs on your computer, inside the application: you can leave
 the page and come back, and the run is where you left it. Closing the
-application stops it.
+application stops it, and so does \pulsantesec{Stop} --- but neither throws
+the work away (\vediSez{studio-genetics-resume}).
+\end{nota}
+
+\subsection{Retrainings}\label{sez:studio-genetics-retrainings}
+
+A strategy evolved once on the whole history meets in its test part a market
+it was never trained on --- and so would a strategy in the live, months
+after it was born. The live, however, does not keep the same expression for
+ever: it evolves it again from time to time on the most recent data. With
+\voce{Retrainings} above \voce{1} the evolution does the same over the
+history, so that the results you read are those of a strategy that was
+retrained as it would be in the live.
+
+\figuraSchermata{0.55}{figure/schermate/genetic-retrainings-plan.png}
+  {The \voce{Retrainings} field with its preview: the window of the first
+   evolution in its three colours, then the out-of-sample with a mark at each
+   retraining, on the real dates of the assets.}
+  {genetic-retrainings-plan}
+
+\noindent
+With \voce{n} retrainings each evolution sees a \emph{window} that is one
+$n$-th of the history, cut into training, evaluation and test as in the split.
+The first strategy is evolved on the first window and trades its test
+period; then, at the end of every test period, a new one is evolved with the
+same settings on the most recent window of data, and trades the next period;
+and so on to the end of the history. The test share therefore sets how often
+the strategy is retrained, and with more than one retraining it must be at
+least 5\% of the window and the three shares must add up to 1.
+
+The line under the field says the plan in words before you start --- how many
+evolutions, on windows of what length, how often, and from when the
+out-of-sample begins --- and how the strategy will retrain in the live. The
+bar above it draws the same plan on the dates of the assets the evolution
+would choose. The most is 20.
+
+\paragraph{Reading the result.}
+The test periods put one after the other are the \textbf{out-of-sample}: each
+traded by the strategy evolved just before it, on data it had never seen.
+They are the realistic results, and the \voce{Out-of-sample} panel shows them
+as a curve, with a mark at each retraining. Under it, \voce{Retrainings}
+lists every evolution: from when it applied, the data it was evolved on, its
+expression, its Sharpe on the evaluation data, and its return and Sharpe in
+its own period. The strategy installed is the last one, but its backtest
+replays each expression in its own period, as here.
+
+\figuraSchermata{0.85}{figure/schermate/genetic-retrainings-result.png}
+  {Eleven periods, each traded by the strategy evolved just before it. The
+   table under the curve says which expression applied when, and how it
+   did.}
+  {genetic-retrainings-result}
+
+\paragraph{In the live.}
+A strategy born in Genetics carries its plan with it: in the live it retrains
+itself on the same schedule --- every test period, on the most recent window
+--- with the settings it was born with, starting from the expression in force.
+If no new expression does better on the new data, the old one stays. The past
+is not rewritten: the stream replays the expressions of the time, and the new
+one applies from the day it was evolved. The retraining runs in the
+background, without stopping the runner, and is counted from the last one, not
+from when the runner started: a runner stopped for months retrains as soon as
+it starts again. In the table of the evolved strategies these strategies carry
+\voce{Retrains}; their detail has the \voce{Retrain in live} switch, with
+when the next retraining is due. Turned off, the runner keeps the expressions
+it has.
+
+\subsection{Stopping and resuming}\label{sez:studio-genetics-resume}
+
+An evolution with many retrainings can take hours. If you stop it, or close
+the application, the work done so far stays on disk: run it again with the
+same settings and it resumes where it was --- the building blocks of every
+asset, each retraining already finished, and the generation the interrupted
+one had reached. The form reopens with the settings of the last run, so
+\pulsante{Start evolution} is enough; the name may even be different. The
+\voce{Log} says what was resumed: \enquote{resumes the interrupted run from
+generation 7/25}.
+
+\begin{nota}{When the saved work is not reused}
+Only the same evolution resumes: the same settings (the name and the
+approval filter do not count, they are applied at the end), the same candles
+of the same assets, the same code of the indicators used as building blocks,
+and the same version of Lyra. If any of these changed, it starts from the
+beginning and the log says what changed. The work of one interrupted
+evolution is kept at a time: starting a different one removes it. Without the
+agent among the mutations, a resumed run gives the same result as one never
+interrupted.
 \end{nota}
 
 \subsection{Reading the result}
@@ -362,16 +731,17 @@ backtest says more. \pulsantesec{Open in Studio} and
 \subsection{The evolved strategies}
 
 Under the run, the table of every strategy born here: Sharpe on the
-evaluation and test data, the return and the drawdown on the test data, the
-approval --- \voce{Approved} with how many assets passed, or
-\voce{On request} --- and when it was created. The columns sort with a
+evaluation and test data --- the out-of-sample, with retrainings --- the
+return and the drawdown on the same data, the approval --- \voce{Approved}
+with how many assets passed, or \voce{On request} --- and when it was
+created. \voce{Retrains} marks those that retrain themselves in the live. The columns sort with a
 click; with more than one strategy, a field filters them by name or by
 expression.
 
 \figuraSchermata{0.85}{figure/schermate/genetic-library.png}
   {The evolved strategies, with one of them open: the expression and the
-   rule, how it was evolved, the results on the three parts of the data and
-   the fitness curve of its run.}
+   rule, how it was evolved and retrained, the results on the three parts of
+   the data, the out-of-sample and the switch that retrains it in the live.}
   {genetic-library}
 
 \section{What happens when you save}\label{sez:studio-install}
@@ -407,14 +777,14 @@ family expects and what you can choose.
 \voce{Strategies} & a folder, a .zip, .py files
   & every folder with \file{strategy.py}, taken with all its files and
     subfolders; or a \file{.py} that declares the strategy, around which the
-    folder is made \\
-\voce{Approaches} & a folder, a .zip, .py files
-  & the same, with \file{approach.py} \\
-\rigaTenue
+    folder is made. An approach written for an earlier version
+    (\file{approach.py}) is imported as a strategy that computes its own
+    returns (\vediSez{studio-bypass}) \\
 \voce{Weight modes}, \voce{Overlays} & a folder, a .zip, .py files
   & the folder with \file{weight\_mode.py} or \file{overlay.py} (and its
     \file{data\_port.py}), or a single \file{.py} with \cod{META} and
     \cod{compute()} \\
+\rigaTenue
 \voce{Metrics} & .py files only
   & each file is a metric, named after the file: a metric is never a folder \\
 \bottomrule

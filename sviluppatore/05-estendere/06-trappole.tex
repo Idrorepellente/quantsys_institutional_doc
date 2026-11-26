@@ -21,8 +21,8 @@ Il nome della cartella comincia con \cod{\_}
     che non si guarda. \\
 \rigaTenue
 Manca il file atteso
-  & \file{strategy.py}, \file{approach.py}, \file{weight\_mode.py},
-    \file{overlay.py}. Il filtro delle cartelle lo richiede per nome. \\
+  & \file{strategy.py}, \file{weight\_mode.py}, \file{overlay.py}. Il
+    filtro delle cartelle lo richiede per nome. \\
 Manca \cod{META} o \cod{compute}
   & La condizione di ammissione al registro li richiede entrambi. Senza, il
     modulo viene scartato senza una riga di registro. \\
@@ -34,12 +34,12 @@ La \cod{key} non coincide col nome del file
   & Rifiutata per i regimi; altrove l'artefatto compare con un nome diverso
     da quello che si sta cercando. \\
 \rigaTenue
-In \pkgOverlay{} si è esposto \cod{APPROACH\_DESCRIPTOR}
-  & Il registro degli overlay cerca \cod{META}+\cod{compute}. Quel file è un
-    \emph{approccio}, e come overlay non esiste. \\
+In \pkgOverlay{} si è esposto un \cod{DESCRIPTOR} con \cod{build}
+  & Il registro degli overlay cerca \cod{META}+\cod{compute}. Quel file è
+    una \emph{strategia con bypass}, e come overlay non esiste. \\
 \cod{stream\_type} fuori allowlist
-  & Per gli approcci è l'unico caso che dà un \cod{ValueError} chiaro al
-    caricamento. \\
+  & È l'unico caso che dà un \cod{ValueError} chiaro al caricamento:
+    \cod{STREAM\_TYPES} in \file{strategies/descriptor.py}. \\
 \rigaTenue
 \cod{output\_path\_pattern} vuoto
   & L'artefatto c'è, ma lo \emph{stream} non compare in \voce{Streams}: la
@@ -58,7 +58,7 @@ artefatto scritto a runtime --- dallo Studio, dall'agente, dal marketplace ---
 esiste su disco e non compare. \cod{reload\_registry()} risolve, ma deve fare
 due cose che non sono ovvie:
 
-\begin{codiceInterno}{python}{Le due accortezze}{overlays/\_\_init\_\_.py:144}
+\begin{codiceInterno}{python}{Le due accortezze}{overlays/\_\_init\_\_.py:131}
     Due accortezze necessarie perche' la ricarica sia davvero visibile:
     - COMPUTERS viene aggiornato SUL POSTO: `reporting.ensemble` ne tiene un
       riferimento preso all'import, e rilegarlo qui non lo aggiornerebbe;
@@ -70,7 +70,7 @@ due cose che non sono ovvie:
 Per le modalità di pesatura c'è un terzo punto, ed è quello che produce il
 sintomo più sconcertante:
 
-\begin{codiceInterno}{python}{Il terzo oggetto da aggiornare}{weights/\_\_init\_\_.py:117}
+\begin{codiceInterno}{python}{Il terzo oggetto da aggiornare}{weights/\_\_init\_\_.py:172}
     try:                      # l'attributo di classe e' legato alla creazione
         from reporting.ensemble import EnsembleEngine
         EnsembleEngine.WEIGHTING_MODE_REGISTRY = REGISTRY
@@ -106,27 +106,33 @@ parità di nome il package vince sempre, e \cod{regime.logics} risolve a
 \file{regime/logics/\_\_init\_\_.py}. Chi lo modifica non cambia niente e non
 se ne accorge.
 
-\subsection{Due incoerenze nelle mappe dell'interfaccia}
+\subsection{Le mappe dell'interfaccia}
+
+Due mappe dicono quale file aspettarsi per ogni famiglia, e devono dire la
+stessa cosa. Fino a poco fa non era così: \file{dashboard/studio\_browser.py}
+elencava overlay e modalità di pesatura come file singoli mentre gli store
+scrivono la cartella, e gli elenchi «in the system» restavano vuoti;
+\file{dashboard/agent.py} aveva tre risposte alla stessa domanda, una delle
+quali era \file{approach.py}. Ora:
 
 \begin{itemize}
   \item \file{dashboard/studio\_browser.py} dichiara \cod{overlay} e
-        \cod{weightmode} come artefatti «a file», mentre tutti e ventuno
-        quelli installati sono a cartella.
-  \item \file{dashboard/agent.py} ha la stessa incoerenza al suo interno, e i
-        suoi commenti la annotano già: «\emph{Qui indicava un file singolo, e
-        altrove \cod{approach.py}: tre posti, tre risposte diverse alla stessa
-        domanda}».
+        \cod{weightmode} \enquote{misti}: la cartella
+        \file{<nome>/<principale>}, che è la forma che gli store scrivono, o
+        il file singolo \file{<nome>.py} della forma storica;
+  \item \file{dashboard/agent.py} tiene il file principale delle zone a
+        cartella in \cod{\_FILE\_ZONA} e le zone a file unico in
+        \cod{\_ZONE\_FILE\_UNICO}.
 \end{itemize}
 
 \noindent
-Non rompono niente oggi, perché la scoperta accetta entrambe le forme. Vanno
-sapute quando si aggiunge una famiglia: la mappa canonica da seguire è
-\cod{\_FILE\_ZONA} in \file{dashboard/agent.py}.
+Chi aggiunge una famiglia aggiorna tutte e due, e \cod{\_KIND\_ZONA} accanto
+alla seconda.
 
-\begin{codiceInterno}{python}{Il file principale atteso per famiglia}{dashboard/agent.py:66}
-_FILE_ZONA = {"strategies": "strategy.py", "approaches": "approach.py",
-              "overlays": "overlay.py", "weights": "weight_mode.py",
-              "metrics": "metric.py", "indicators": "indicator.py"}
+\begin{codiceInterno}{python}{Il file principale atteso per famiglia}{dashboard/agent.py:67}
+_FILE_ZONA = {"strategies": "strategy.py",
+              "overlays": "overlay.py", "weights": "weight_mode.py"}
+_ZONE_FILE_UNICO = {"metrics", "indicators", "regime/logics"}
 \end{codiceInterno}
 
 \subsection{Un elenco obsoleto}

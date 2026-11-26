@@ -10,8 +10,17 @@ personale.
 
 \subsection{Dove sta il token}
 
-\begin{codiceInterno}{python}{La ricerca del token, in ordine}{dashboard/app\_api.py:67}
+\begin{codiceInterno}{python}{Il token, e quando non lo si dà}{dashboard/app\_api.py:95}
 def token() -> str | None:
+    ...
+    tok = _token_salvato()
+    if tok and _richiesta_senza_accesso():
+        return None
+    return tok
+\end{codiceInterno}
+
+\begin{codiceInterno}{python}{La ricerca del token, in ordine}{dashboard/app\_api.py:111}
+def _token_salvato() -> str | None:
     global _TOKEN, _TOKEN_LOADED
     if _TOKEN_LOADED:
         return _TOKEN
@@ -21,23 +30,40 @@ def token() -> str | None:
         _TOKEN = env
         return _TOKEN
     try:
-        p = _token_path()
-        if p.exists():
+        p = next((c for c in _token_paths() if c.exists()), None)
+        if p is not None:
             data = json.loads(p.read_text(encoding="utf-8"))
             _TOKEN = (data.get("token") or "").strip() or None
     except Exception:
         _TOKEN = None
     return _TOKEN
+
 \end{codiceInterno}
 
 \noindent
 Variabile d'ambiente prima, file dopo, e il risultato è messo in cache per
 tutta la vita del processo. La cache è la ragione per cui, dopo un accesso
-nuovo, può servire un riavvio: \cod{\_TOKEN\_LOADED} resta vero.
+nuovo, può servire un riavvio: \cod{\_TOKEN\_LOADED} resta vero. Il file è
+\file{.app\_token} fra i file di stato (\file{.lyra/}, \simbolo{\_token\_path});
+\simbolo{\_token\_paths} legge anche quello che una versione di prima lasciava
+nella radice dello spazio di lavoro, e all'uscita si cancellano tutti e due,
+perché un token dimenticato in un posto vecchio tornerebbe valido al prossimo
+avvio.
+
+\begin{attenzione}{Senza accesso nella sessione, niente token}
+Il token dice al sito \emph{chi} sei. Dentro una richiesta della dashboard
+\simbolo{token} lo dà solo se nella sessione dell'app c'è l'accesso
+(\simbolo{\_richiesta\_senza\_accesso}): una rotta che parla con il sito a
+nome dell'account non agisce per chi non ha fatto l'accesso, o ha fatto
+\voce{Sign out}, anche se nessuno l'ha messa fra le aree che richiedono un
+account (\cod{\_SERVE\_ACCOUNT} in \file{auth.py}). Prima l'elenco era l'unica
+difesa, e un endpoint nuovo nasceva aperto. Fuori dalle richieste --- i lavori
+in sottofondo --- vale il token salvato.
+\end{attenzione}
 
 \subsection{La chiamata che non solleva}
 
-\begin{commento}{dashboard/app\_api.py:137 $\cdot$ \cod{chiama\_sito()}}
+\begin{commento}{dashboard/app\_api.py:184 $\cdot$ \cod{chiama\_sito()}}
 Chiamata al sito che NON solleva: ritorna (ok, dati).
 
 Serve alle rotte che fanno solo da ponte — sicurezza dell'account, per
@@ -62,7 +88,7 @@ C'è un secondo segreto, oltre al token dell'utente: quello della dashboard.
 Servono a cose diverse, e scambiarli produce il più insidioso dei difetti
 di questo capitolo.
 
-\begin{commento}{dashboard/community.py:76 $\cdot$ \cod{SI()}}
+\begin{commento}{dashboard/community.py:65 $\cdot$ \cod{stato\_abbonamento()}}
 SI CHIAMA CON IL TOKEN DELL'UTENTE, non col segreto della dashboard.
 Prima no, e per questo non ha mai funzionato: \percorsoHTTP{/api/app/abbonamento}
 riconosce la persona dal token, quindi rispondeva 401, l'eccezione veniva
@@ -85,7 +111,7 @@ spesso passa da un'altra strada e non lo attraversa mai.
 Per la pubblicazione il ripiego prudente è invece la scelta corretta, ed è
 dichiarata:
 
-\begin{commento}{dashboard/community.py:72 $\cdot$ \cod{In()}}
+\begin{commento}{dashboard/community.py:65 $\cdot$ \cod{stato\_abbonamento()}}
 In caso di errore risponde «livello 0, non puo' pubblicare»: non sapere
 vale come no. Pubblicare per errore mette in vetrina roba di cui nessuno
 risponde e si toglie dopo; non pubblicare si risolve riprovando.

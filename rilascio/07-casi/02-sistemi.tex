@@ -1,0 +1,46 @@
+% ===========================================================================
+%  rilascio/07-casi/02-sistemi.tex
+% ===========================================================================
+\section{Windows e macOS nella stessa versione}\label{sez:sistemi}
+
+Ogni sistema costruisce i suoi pacchetti (\vediSez{cosa-si-costruisce}), ma
+la versione deve uscire con tutti insieme: una copia per macOS che trova la
+\cod{1.2.0} pubblicata senza il suo pacchetto si ferma con un errore. Si
+caricano quindi i pacchetti di ciascun sistema nella stessa bozza, e la si
+pubblica solo alla fine.
+
+\begin{codiceInterno}{console}{Su Windows, poi sul Mac, dallo stesso commit}{build/release.py}
+python build/release.py 1.2.0 --publish --keep-draft
+\end{codiceInterno}
+
+\begin{codiceInterno}{console}{Alla fine, da uno dei due}{build/release.py}
+python build/release.py --finish-draft 1.2.0 --notes note-versioni/1.2.0.md
+\end{codiceInterno}
+
+\noindent
+Con \cod{--keep-draft} ogni sistema fa i controlli, costruisce, carica e
+verifica, poi si ferma lasciando la bozza: la seconda volta trova la bozza
+della prima e ci aggiunge i suoi pacchetti. \cod{--finish-draft} non
+costruisce nulla: controlla che nella bozza ci siano i file degli
+aggiornamenti di ogni sistema (\file{latest.yml} per Windows,
+\file{latest-mac.yml} per macOS) con i pacchetti che nominano, e la
+pubblica.
+
+\begin{nota}{Lo stesso commit, sui due computer}
+Le due build devono venire dallo stesso codice: sul Mac, prima,
+\cod{git pull}, e controlla con \cod{git log -1} che il commit sia quello
+della build di Windows (\file{release.py} lo scrive nella fase \cod{[1/6]}).
+Sul Mac i comandi sono gli stessi, con \cod{python3} al posto di
+\cod{python} e \cod{export GH\_TOKEN=...} al posto di
+\cod{\$env:GH\_TOKEN}.
+\end{nota}
+
+\noindent
+Dopo la pubblicazione il commit della versione si fa da un computer solo
+(\vediSez{dopo}). Sull'altro si scartano le stesse modifiche e si prende
+quel commit:
+
+\begin{codiceInterno}{console}{Sul secondo computer, dopo il commit sul primo}{}
+git checkout -- dashboard/electron
+git pull
+\end{codiceInterno}

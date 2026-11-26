@@ -18,10 +18,16 @@ l'interruttore di spegnimento, e il filtro che lo applica è questo.
 
 \begin{codiceInterno}{python}{Il filtro delle cartelle}{strategies/registry.py:55}
 def _is_valid_strategy_dir(p: Path) -> bool:
-    if not p.is_dir():                                   return False
-    if p.name.startswith("_") or p.name.startswith("."): return False
-    if p.name in SKIP_DIR_NAMES:                         return False
-    if not (p / "strategy.py").exists():                 return False
+    """True se p e' una cartella che dovrebbe contenere una strategia."""
+    if not p.is_dir():
+        return False
+    if p.name.startswith("_") or p.name.startswith("."):
+        return False
+    if p.name in SKIP_DIR_NAMES:
+        return False
+    # Deve avere strategy.py
+    if not (p / "strategy.py").exists():
+        return False
     return True
 \end{codiceInterno}
 
@@ -66,17 +72,25 @@ barra con un \cod{TypeError}.
 
 \subsection{Il livello dei metadati}
 
-\simbolo{StrategyDescriptor} ha sei campi obbligatori e una ventina di
-opzionali.
+\simbolo{StrategyDescriptor} ha sei campi di testa e una ventina di
+opzionali. Dei sei, solo \cod{name} e \cod{description} non hanno un valore
+predefinito: \cod{category}, \cod{timeframe} e \cod{factory} non servono a
+una strategia con bypass (\vediSez{strategia-bypass}), che al posto della
+\cod{factory} ha \cod{build}. \simbolo{\_\_post\_init\_\_} controlla il
+resto: senza bypass la \cod{factory} dev'essere chiamabile, con il bypass la
+\cod{build}; \cod{default\_params} un dizionario; \cod{stream\_type}, se
+vuoto, diventa \cod{equity\_curve} senza bypass e \cod{pnl\_daily} con.
 
-\begin{codiceInterno}{python}{I sei obbligatori}{strategies/descriptor.py:107}
-    # Required
+\begin{codiceInterno}{python}{I campi di testa}{strategies/descriptor.py:177}
+    # Required (category, timeframe e factory non servono a una strategia con
+    # bypass: per questo hanno un valore predefinito, e __post_init__ controlla
+    # che una strategia senza bypass abbia la sua factory)
     name: str
     description: str
-    category: StrategyCategory
-    timeframe: StrategyTimeframe
-    factory: Callable[[dict], Any]
-    default_params: dict
+    category: StrategyCategory = StrategyCategory.CUSTOM
+    timeframe: StrategyTimeframe = StrategyTimeframe.D1
+    factory: Optional[Callable[[dict], Any]] = None
+    default_params: dict = field(default_factory=dict)
 \end{codiceInterno}
 
 \noindent
@@ -86,14 +100,15 @@ Un esempio reale, che mostra anche il modo idiomatico di scrivere la
 \begin{codiceInterno}{python}{Il descrittore di una strategia di libreria}{strategies/\_momentum/strategy.py:16}
 DESCRIPTOR = StrategyDescriptor(
     name="momentum",
-    description="Cross-Sectional Momentum 12-1 (Jegadeesh-Titman). "
-                "Top decile, monthly rebalance, long-only.",
+    description="Cross-Sectional Momentum 12-1 (Jegadeesh-Titman). Top decile, monthly rebalance, long-only.",
     category=StrategyCategory.D1_LONG_ONLY,
     timeframe=StrategyTimeframe.D1,
-
-    excluded_instruments=["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD"],
+    excluded_instruments=[
+        ...
+        "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD",
+        "USDCAD", "NZDUSD", "EURGBP", "EURJPY", "GBPJPY",
+    ],
     required_indicators=["momentum_252_21"],
-
     factory=lambda params: CrossSectionalMomentumStrategy(**{
         k: v for k, v in params.items() if not k.startswith("exit_")
     }),
@@ -102,16 +117,22 @@ DESCRIPTOR = StrategyDescriptor(
         "skip_window": 21,
         "top_decile_pct": 0.10,
         "max_positions": 25,
+        "min_eligible_stocks": 50,
         "rebalance_every_n_days": 21,
+        "target_vol_per_stock": 0.005,
+        ...
         "exit_catastrophic_sl_pct": None,
     },
-
-    min_lookback_days=300,
+    min_lookback_days=300,   # >= formation_window per warmup
+    ...
     backtest_script="strategies/momentum/run_backtest.py",
+    ...
     output_path_pattern="output/strategies/wf_momentum_oos_equity*.parquet",
     stream_type="equity_curve",
     stream_category="d1",
+    ...
     exit_policy_type="signal_only",
+    ...
     regime_weights={"bull": 1.0, "neutral": 1.0, "bear": 0.7},
 )
 \end{codiceInterno}
@@ -127,7 +148,7 @@ produce un \cod{TypeError} su un argomento inatteso.
 \subsection{I campi opzionali che contano davvero}
 
 \begin{center}
-\begin{tabular}{@{}L{40mm}L{98mm}@{}}
+\begin{tabular}{@{}L{44mm}L{94mm}@{}}
 \toprule
 \textbf{Campo} & \textbf{A che serve} \\
 \midrule

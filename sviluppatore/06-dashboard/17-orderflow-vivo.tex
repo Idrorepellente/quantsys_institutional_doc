@@ -1,0 +1,202 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/17-orderflow-vivo.tex
+% ===========================================================================
+\section{L'order flow dal vivo e il libro vero}\label{sez:orderflow-vivo}
+
+Il footprint del deposito (\vediSez{footprint}) basta al backtest. Dal vivo
+servono le barre appena chiuse, e quasi nessun broker le manda; e una
+heatmap della liquidità può essere simulata dalle candele (il proxy MMS)
+oppure osservata nel libro degli ordini. Questa sezione è il percorso dei
+dati che il broker non dà: chi li chiede, da dove arrivano, dove si scrivono.
+
+\subsection{I ruoli delle strategie}
+
+\file{core/ruoli.py} dà a ogni strategia e a ogni progetto i suoi
+\emph{ruoli}, letti dal codice con \pkg{ast}, senza eseguirlo:
+
+\begin{center}
+\begin{tabular}{@{}L{26mm}L{112mm}@{}}
+\toprule
+\textbf{Ruolo} & \textbf{Quando} \\
+\midrule
+\rigaTenue
+approccio & \cod{bypass=True} nel \cod{DESCRIPTOR}: la strategia produce da
+  sé i suoi rendimenti (\vediSez{strategia-bypass}). \\
+genetica & \cod{tags=["genetic"]}: l'ha creata la sezione Genetics, e dal
+  vivo si riaddestra (\vediSez{genetica-ritraining}). \\
+\rigaTenue
+order flow & Decide su dati che il broker non manda: il footprint
+  (\cod{fp}, \cod{footprint(\ldots)}) o il libro vero
+  (\cod{heatmap(source="real")}, oppure \cod{hm} e \cod{heatmap()} quando un
+  asset dell'universo ha il libro caricato). Lo si può dichiarare con
+  \cod{tags=["orderflow"]}. \\
+standard & Tutto il resto. La heatmap \emph{proxy} non fa una strategia di
+  order flow: non chiede nulla a nessuno. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Il codice che conta è quello della cartella dell'artefatto, gli indicatori
+della libreria che legge per nome, le loro copie scritte da Optimize e il
+codice degli indicatori che una strategia genetica si porta dietro. La
+\emph{categoria} (\simbolo{categoria}) è il primo ruolo nell'ordine
+\cod{approach} \freccia{} \cod{genetic} \freccia{} \cod{orderflow}
+\freccia{} \cod{default}: prima come gira, poi da dove viene, poi che dati
+chiede. In \voce{Run backtest} la scheda la scrive in alto a sinistra, al
+posto di \enquote{Strategy}, con un colore per categoria e un alone leggero;
+gli altri ruoli restano in basso. La pagina Live e gli elenchi la leggono da
+\rotta{GET}{/api/roles}.
+
+\subsection{Il data feed}
+
+\file{data/datafeed/} è la porta che riceve l'order flow dal vivo e lo
+scrive dove il backtest lo legge. Il fornitore, nella beta, è dxFeed:
+
+\begin{center}
+\begin{tabular}{@{}L{42mm}L{96mm}@{}}
+\toprule
+\textbf{File} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{dxlink.py} & Il protocollo dxLink: JSON su WebSocket con canali
+  virtuali (\cod{SETUP}, \cod{AUTH}, \cod{CHANNEL\_REQUEST}, servizi
+  \cod{FEED} e \cod{DOM}). Gira in un thread suo, rifà le sottoscrizioni a
+  ogni ricollegamento con un'attesa che cresce fino a un minuto; un token
+  rifiutato ferma i tentativi. \\
+\file{dxfeed.py} & Gli eventi \cod{TimeAndSale} diventano righe della barra
+  di base del footprint dell'asset, con
+  \simbolo{da\_operazioni} di \file{data/footprint.py}, la stessa funzione
+  dei file caricati; un lato \cod{UNDEFINED} si deduce dalle quotazioni (Lee
+  e Ready) e poi dalla regola del tick. Le gambe di uno spread non si
+  contano; correzioni e cancellazioni valgono finché la barra non è chiusa.
+  Le fotografie della profondità passano dal campionatore del libro. \\
+\rigaTenue
+\file{vivo.py} & Dentro un runner: \simbolo{piano} traduce i bisogni dei
+  componenti nelle sottoscrizioni (simbolo dxFeed, passo e barra di base,
+  da dove riprendere la storia), \simbolo{avvia} e \simbolo{ferma} il
+  collegamento condiviso, \simbolo{aggiorna\_footprint} e
+  \simbolo{aggiorna\_libro} scrivono le barre chiuse. \\
+\file{\_\_init\_\_.py} & La configurazione e \simbolo{pronto}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Alla sottoscrizione si chiede anche la storia delle operazioni da dove il
+deposito (o il live) si ferma, entro \cod{MAX\_ORE} = 48: dxLink la manda come
+istantanea dal più recente al più vecchio, e finché non è finita nessuna
+barra si chiude. Il libro non ha storia: c'è da quando ci si collega. Una
+barra si chiude quando l'orologio ha passato la sua fine di
+\cod{MARGINE\_S} = 2 secondi. Le righe vanno in \file{data/live/\_footprint}
+e \file{data/live/\_heatmap} della cartella del runner, \emph{mai} nel
+deposito.
+
+\begin{attenzione}{Il token non esce}
+La configurazione sta in \file{datafeed.json}, fra i file di stato
+(\file{.lyra/}), accanto alle credenziali dei broker. Il token non torna mai
+al browser e non va nei registri: \rotta{GET}{/api/datafeed} ne mostra le
+ultime cifre. \file{tests/prova\_datafeed.py} lo controlla sulle rotte.
+\end{attenzione}
+
+\subsection{Il cancello del live}
+
+\simbolo{bisogni} (\file{core/ruoli.py}) dice quali asset hanno bisogno del
+feed e per che cosa. Si chiedono solo per gli asset che hanno la storia nel
+deposito: il backtest ha visto quelli, e il live deve vedere le stesse cose.
+Il footprint scaricato dai tick di Dukascopy si aggiorna da Dukascopy, come
+sempre, e non chiede niente. \simbolo{pronto} risponde con un motivo per ogni
+caso che non basta: il feed non è configurato; l'ultimo controllo del
+collegamento è fallito, o non c'è mai stato; le impostazioni sono cambiate
+dopo il controllo; il controllo non ha visto un simbolo o il canale della
+profondità.
+
+Nella pagina Live, quando ciò che il runner fa girare legge order flow,
+compare il passo \voce{Order-flow data} con il modulo di dxFeed (tipo,
+indirizzo, token, simboli, profondità);
+\rotta{GET}{/api/live/orderflow} gli dice i componenti, gli asset e il
+simbolo dxFeed di ognuno. Senza un collegamento controllato
+(\rotta{POST}{/api/datafeed/verify}) il runner non si salva e non parte, e
+nemmeno un progetto che contiene una strategia di order flow; l'indirizzo
+dimostrativo di dxFeed è segnalato e non guida ordini veri; dall'errore
+d'avvio un clic porta al modulo. Sul broker TEST il feed non serve, e la
+pagina lo dice.
+
+\subsection{Il libro vero}
+
+\file{data/libro.py}. Il footprint dice che cosa si è \emph{scambiato} dentro
+una barra; il libro dice che cosa \emph{aspetta} di essere scambiato: le
+quantità degli ordini limite in attesa a ogni prezzo, al bid e all'ask. Gli
+stop non ci sono: finché non scattano non sono nel libro. Il proxy (\pkg{mms/})
+è un libro simulato dalle candele; questo è quello osservato.
+
+\begin{codiceInterno}{testo}{Il libro sul disco, come lo descrive data/libro.py}{}
+    data/heatmap/<SIMBOLO>/M1/AAAA-MM.parquet
+        time, level, bid, ask, bid_end, ask_end
+    data/heatmap/<SIMBOLO>/M1/meta.json
+        passo, fonte, unita', profondita', campionamento, periodo
+\end{codiceInterno}
+
+\noindent
+Il libro cambia molte volte al secondo, una strategia ragiona per barre. Il
+\simbolo{Campionatore} guarda lo stato del libro ogni secondo
+(\cod{CAMPIONE\_S}) e di ogni minuto tiene, per livello, la media dei 60
+campioni e l'ultimo; un libro fermo da più di \cod{MAX\_FERMO\_S} (15 minuti)
+non dà campioni, e si tengono i livelli entro \cod{BANDA} (\perc{5}) dal
+prezzo medio. Lo stesso campionatore lavora sui file caricati --- Databento
+MBP-10, le istantanee e gli aggiornamenti L2 di Tardis, tabelle larghe o
+lunghe, anche \file{.csv.gz} e file grandi --- e sul libro che dxFeed manda
+dal vivo: una strategia vede dal vivo i numeri che il backtest calcola dai
+file, se i libri sono gli stessi.
+
+Un libro si carica dalla pagina Data come gli altri file
+(\rotta{POST}{/api/data/upload}); se il nome non dice l'asset, la pagina lo
+chiede. La lettura gira in un filo a parte (\simbolo{avvia\_importazione}),
+perché un giorno di un future sono milioni di righe:
+\rotta{GET}{/api/data/book\_import/<id>} dà l'avanzamento,
+\rotta{GET}{/api/data/books} i libri caricati.
+
+\subsection{La heatmap come serie}
+
+\file{data/heatmap\_serie.py} porta la heatmap sulle candele, con due fonti e
+una griglia. Il \cod{proxy} ha i canali \cod{limit}, \cod{sl} e \cod{tp}; il
+\cod{real}, il libro vero, \cod{bid} e \cod{ask}, per candela la media dei
+suoi minuti (\cod{book="mean"}) o l'ultimo (\cod{book="end"}).
+\cod{source="auto"}, quello di \cod{hm}, prende il libro vero se l'asset ce
+l'ha: chi carica i dati veri li usa al posto del proxy senza cambiare una
+riga. La griglia ha \cod{bins} righe da $-$\cod{extent} a $+$\cod{extent} ATR
+attorno alla chiusura (100 righe, 4 ATR), e le misure --- squilibrio,
+profondità sopra e sotto, muri, il gruppo più vicino, centri di massa --- stanno
+in ATR e in quote del totale, quindi si confrontano fra fonti e fra asset.
+
+La leggono gli indicatori (\cod{hm}), le strategie (\simbolo{heatmap},
+nell'SDK del marketplace insieme a \simbolo{footprint}, \vediSez{codice-marketplace}),
+la genetica (le sette primitive della famiglia \cod{liquidity}) e il live,
+che la costruisce barra per barra con le stesse regole. La View la disegna
+con la fonte scelta (\vediSez{view-guscio}).
+
+\begin{nota}{Il proxy, corretto}
+Insieme al libro vero il proxy MMS ha smesso di leggere la chiusura del giorno
+in corso; il calcolo della sola coda è identico a quello completo, e la cache
+di prima è stata rifatta. Le feature di un timeframe più grosso si leggono a
+barra chiusa, e \cod{ind.mms} dal vivo si calcola dalle barre.
+\end{nota}
+
+\subsection{Le prove}
+
+\file{tests/prova\_datafeed.py} (circa un minuto, contro un server dxLink finto,
+\file{tests/dxlink\_finto.py}): il client e i suoi errori, la porta (storia e
+vivo come un file di time \& sales, ricollegamento senza doppioni,
+correzioni, gambe di spread), la configurazione e il token, il live che
+scrive nella cartella del runner, il runner che non parte senza il feed
+controllato o con la demo e gli ordini veri, le rotte.
+\file{tests/prova\_heatmap.py}: il proxy (la coda uguale allo storico
+intero, la chiusura del giorno in corso non letta, le feature a barra
+chiusa), il libro vero (il campionamento uguale al calcolo a forza bruta, i
+file Databento e Tardis, un registro di operazioni che non è un libro, il
+caricamento dalla pagina Data), la heatmap per indicatori e strategie, le
+primitive della genetica che passano l'analisi del marketplace. \file{tests/e2e\_orderflow.js} nel browser: la categoria nelle schede
+di Run backtest, il passo \voce{Order-flow data} del Live, un libro
+Databento caricato senza l'asset nel nome, la heatmap di \cod{ES=F} dal libro
+vero e il ritorno al proxy, nei due temi. \file{tests/studio\_finto.py}
+prepara la copia dell'app con \cod{--orderflow}.

@@ -1,0 +1,162 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/19-obiettivo.tex
+% ===========================================================================
+\section{L'agente con un obiettivo}\label{sez:agente-obiettivo}
+
+Un messaggio può chiedere all'agente di iterare finché un risultato non
+raggiunge delle soglie, per un numero massimo di tentativi, e di dire alla
+fine se regge su dati che non ha mai visto. Il codice è il pacchetto
+\file{dashboard/obiettivo/}, che il ciclo dell'agente (\vediSez{agente})
+consulta a ogni passo:
+
+\begin{center}
+\begin{tabular}{@{}L{30mm}L{108mm}@{}}
+\toprule
+\textbf{Modulo} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{soglie.py} & Le metriche che si possono chiedere e il confronto, con lo
+  scarto relativo. \\
+\file{richiesta.py} & Che cosa chiede un messaggio: soglie, tentativi,
+  ambito, ripresa. \\
+\rigaTenue
+\file{statistica.py} & Metriche, taglio dei dati, impronta dei risultati,
+  Sharpe deflazionato. \\
+\file{registro.py} & Lo stato di un obiettivo e le copie dei tentativi, per
+  chat. \\
+\rigaTenue
+\file{regia.py} & \simbolo{Regia}: ciò che il ciclo consulta. \\
+\file{verdetto.py} & A fine turno: il migliore ripristinato, i dati nascosti,
+  il giudizio. \\
+\rigaTenue
+\file{messaggi.py}, \file{scheda.py} & I testi per il modello e la chat; i
+  dati del riquadro. \\
+\file{sistema.py}, \file{vista.py} & Ciò che la regia usa del sistema vivo
+  (nelle prove: finto); i risultati fino al taglio. \\
+\rigaTenue
+\file{rotte.py} & Il codice di un tentativo, quando lo si apre. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Quando nasce un obiettivo}
+
+\simbolo{richiesta} lo apre quando il messaggio contiene almeno una soglia
+misurabile --- Sharpe, Sortino, Calmar, CAGR, max drawdown, volatilità ---
+\emph{e} chiede di lavorare per raggiungerla: una parola d'obiettivo, un
+numero di tentativi, un verbo di miglioramento o uno di creazione con il suo
+oggetto. \enquote{Mostrami gli stream con Sharpe > 1} non apre niente: è un
+filtro, non un lavoro da iterare. I tentativi si leggono dal messaggio; se
+mancano valgono \cod{TENTATIVI\_PREDEFINITI} = 5, e oltre
+\cod{TENTATIVI\_MASSIMI} = 20 si riducono al tetto, dicendolo.
+\enquote{continua}, \enquote{riprova}, \enquote{altri 3 tentativi} riprendono
+l'obiettivo del turno appena chiuso.
+
+Le metriche sono quelle di \simbolo{all\_metrics} di
+\file{reporting/metrics.py}, lo stesso motore delle pagine: il numero che
+l'agente insegue è quello che l'utente ritrova aprendo lo stream o il
+progetto.
+
+\subsection{La regia, non il modello}
+
+È la regia a leggere le metriche e a decidere se il risultato basta; il
+modello riceve lo scarto e il conto dei tentativi. Quattro agganci:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\simbolo{passi\_massimi}] I passi del turno: i \num{12} di sempre
+    (\cod{MAX\_PASSI} in \file{agent\_tools.py}) più
+    \cod{PASSI\_PER\_TENTATIVO} = 6 per ogni tentativo chiesto --- scrivere,
+    provare, eseguire, correggere, rieseguire, mostrare.
+  \item[\simbolo{veto}] Un testo al posto della chiamata quando non va
+    eseguita: l'obiettivo è già concluso (backtest, ensemble, progetti e
+    scritture si fermano), o la strategia è identica a un tentativo già
+    fatto. Un risultato identico non conta come tentativo.
+  \item[\simbolo{dopo\_strumento}] Misura ogni backtest, ensemble o progetto
+    con le soglie, registra il tentativo e restituisce la nota per il
+    modello.
+  \item[\simbolo{prima\_di\_chiudere}] Se il modello si ferma con l'obiettivo
+    aperto e tentativi rimasti, una spinta --- una sola di fila.
+\end{description}
+
+\noindent
+Ogni tentativo è copiato a parte e nessuno sovrascrive il precedente:
+
+\begin{codiceInterno}{testo}{Lo stato di un obiettivo}{dashboard/obiettivo/registro.py:3}
+    data/chat/obiettivi/<chat>/attivo.json          quale obiettivo e' in corso
+    data/chat/obiettivi/<chat>/<obiettivo>/
+        obiettivo.json                              soglie, taglio, tentativi, verdetti
+        t001/, t002/, ...                           i file della strategia al tentativo
+\end{codiceInterno}
+
+\noindent
+Sotto \file{data/chat/} l'agente non legge (\cod{read\_file} lo rifiuta): i
+numeri dei dati nascosti e le copie restano fuori dalla sua portata.
+
+\subsection{Il periodo nascosto}
+
+All'apertura si fissa una data di taglio all'\perc{80} del periodo dei dati
+(\cod{QUOTA\_NASCOSTA} = \num{0.20}). Fino al verdetto ogni backtest dei
+tentativi si ferma lì: la data arriva al walk-forward nella variabile
+\cod{LYRA\_FINE\_DATI}, solo per quel processo
+(\file{execution/dati\_nascosti.py}), e il risultato la registra in
+\cod{config.fine\_visibile}. Ensemble e progetti si compongono su stream
+tagliati; stream, confronti ed elenchi che l'agente vede si fermano alla
+stessa data, e le metriche personali girano solo su ciò che non va oltre.
+\cod{LYRA\_FINE\_DATI} è anche una componente della firma della corsa: il
+checkpoint di una corsa tagliata non si mescola con quello di una intera
+(\vediSez{checkpoint-firma}).
+
+\begin{attenzione}{Una corsa tagliata non si pubblica}
+Chi legge i risultati riconosce una corsa che non arriva in fondo ai dati da
+\cod{fine\_visibile}: la pubblicazione automatica non decide su di lei, e
+l'agente non ne mostra le metriche fuori dal suo obiettivo.
+\end{attenzione}
+
+\subsection{Il verdetto}
+
+A fine turno, in ordine (\simbolo{concludi}):
+
+\begin{enumerate}
+  \item il tentativo migliore, sui soli dati visibili, torna sul disco se dopo
+        di lui la strategia o il progetto sono cambiati;
+  \item le strategie girate tagliate nel turno si rilanciano sul periodo
+        intero, la migliore per prima: nessuno stream resta a metà dei dati;
+  \item il migliore si misura sul tratto dopo il taglio, con le stesse
+        soglie (almeno \cod{MIN\_NASCOSTI} = \num{126} giorni di risultati,
+        mezzo anno);
+  \item lo Sharpe deflazionato (Bailey e López de Prado, 2014) dice quanto il
+        risultato visibile resta credibile dopo tutti i tentativi fatti per
+        ottenerlo.
+\end{enumerate}
+
+\noindent
+Lo stato è uno di \cod{confermato}, \cod{non\_significativo},
+\cod{non\_confermato}, \cod{non\_raggiunto}, \cod{non\_valutabile},
+\cod{nessun\_tentativo}. Ogni verdetto \enquote{usa} il periodo nascosto, e il
+successivo lo dichiara (\cod{usi\_precedenti}): un periodo nascosto guardato
+dieci volte non è più nascosto.
+
+I numeri dei dati nascosti stanno nel riquadro in chat
+(\file{static/js/ag\_obiettivo.js}, \simbolo{LyraObiettivo}), che non torna al
+modello; la nota in coda alla risposta dice solo il giudizio. Il riquadro
+mostra le soglie, il conto dei tentativi, il giudizio, il migliore sui dati
+visibili accanto agli stessi numeri su quelli nascosti, lo Sharpe deflazionato
+e l'elenco dei tentativi; il codice di un tentativo si chiede quando si apre
+la riga (\rotta{GET}{/agent/api/chats/<chat>/objective/<obiettivo>/attempts/<n>}),
+perché otto tentativi da qualche centinaio di righe appesantirebbero ogni
+riapertura della chat. La frase del giudizio è Markdown: il riquadro rende il
+grassetto, invece di mostrare gli asterischi.
+
+\subsection{Le prove}
+
+\file{tests/prova\_obiettivo.py}, in due parti. Senza l'app, pochi secondi:
+il messaggio (soglie, verso, unità, tentativi, ambito, ripresa), la
+statistica, le soglie, il registro e la regia nel ciclo con strumenti finti.
+Sull'app vera in una cartella temporanea, con quindici anni di barre e un
+Ollama a copione: il walk-forward che si ferma al taglio, la pubblicazione
+automatica che non pubblica una corsa tagliata, la chat completa via HTTP con
+due tentativi veri, il verdetto, nessuna data del periodo nascosto arrivata
+al modello, la ripresa con \enquote{continua}. \file{tests/e2e\_obiettivo.js}
+nel browser: i passi sotto \voce{Working}, il riquadro e il suo codice, la
+nota del sistema, la chat riaperta nel tema chiaro, lo schermo stretto, il
+grassetto del giudizio.

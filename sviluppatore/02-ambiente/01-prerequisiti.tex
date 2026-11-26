@@ -38,18 +38,22 @@ pip install -r requirements.txt
 
 \noindent
 Il file \file{requirements.txt} è diviso in blocchi commentati e dichiara
-di che cosa è responsabile ogni dipendenza. Tre di essi vanno guardati:
+di che cosa è responsabile ogni dipendenza. Quattro di essi vanno guardati:
 
 \begin{description}[leftmargin = 1.6em, style = nextline, itemsep = 4pt]
   \item[Stack numerico] \pkg{numpy}, \pkg{pandas}, \pkg{scipy},
     \pkg{scikit-learn}, \pkg{statsmodels}, \pkg{pyarrow}. Senza
     \pkg{pyarrow} non si leggono i \file{parquet}, cioè non si legge niente.
   \item[Machine learning] \pkg{lightgbm}, \pkg{hmmlearn}, \pkg{shap}. Servono
-    agli approcci ML e alle modalità di pesatura \cod{regime\_ml} e
+    alle strategie ML con bypass e alle modalità di pesatura \cod{regime\_ml} e
     \cod{regime\_style}. Un sistema senza di esse parte, e quelle voci
     semplicemente non funzionano.
   \item[Sorgenti dati] \pkg{yfinance}, \pkg{requests}, \pkg{fredapi},
     \pkg{python-dotenv}.
+  \item[Il live] \pkg{websockets}, per il data feed dell'order flow (dxFeed
+    via dxLink, \vediSez{orderflow-vivo}); \pkg{MetaTrader5}, solo su
+    Windows e commentato nel file (si installa a mano), per il conto reale. Interactive Brokers non è più nella beta, e
+    con lui \pkg{ib\_insync}.
 \end{description}
 
 \begin{nota}{Il modello locale è opzionale}

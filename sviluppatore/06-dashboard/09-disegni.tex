@@ -34,18 +34,21 @@ guida per chi scrive strategie è in
   portati sulle candele del timeframe scelto. \\
 \file{dashboard/static/js/visual\_plots.js} & Il disegno nella pagina. \\
 \rigaTenue
-\file{dashboard/static/js/visual.js} & Riquadri, legende, marker, replay
-  della View su Lightweight Charts 5. \\
+\file{dashboard/static/js/visual/} & Riquadri (\file{riquadri.js}),
+  legende (\file{legenda.js}), marker e replay della View su Lightweight
+  Charts 5, un file per responsabilità (\vediSez{view-guscio}). \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \subsection{Il registro}
 
-\simbolo{chart} legge un \cod{ContextVar}: fuori da un backtest che registra
+\simbolo{chart} legge un \cod{ContextVar}: fuori da un registro attivo
 restituisce \simbolo{NULLA}, una superficie che accetta ogni chiamata e non fa
-nulla. Il live, le prove rapide e la validazione eseguono quindi lo stesso
-codice senza disegnare e senza pagarne il costo, una lettura di variabile.
+nulla. Le prove rapide, la validazione e il live con i dati di debug spenti
+eseguono quindi lo stesso codice senza disegnare e senza pagarne il costo, una
+lettura di variabile. Con i dati di debug accesi lo stream del live attiva un
+registro suo intorno a ogni barra (\vediSez{indicatori-valori}).
 Dentro, il \simbolo{Registro} dell'esecuzione tiene per ogni coppia
 (strategia, asset) una \simbolo{Chart}. Tre regole fanno sì che i disegni non
 cambino mai i risultati:
@@ -62,7 +65,8 @@ cambino mai i risultati:
     barra non duplica e non riscrive il passato;
   \item \textbf{solo se chiesti}. \cod{BacktestConfig.grafici} è falso per
     difetto: lo accende il walk-forward, non il motore che il live usa per
-    rigiocare la storia.
+    rigiocare la storia. Nel live li chiede l'impostazione dei dati di debug,
+    e solo per le barre decise dal vivo.
 \end{itemize}
 
 \noindent

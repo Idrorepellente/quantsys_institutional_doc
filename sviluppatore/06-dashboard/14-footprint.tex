@@ -1,0 +1,254 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/14-footprint.tex
+% ===========================================================================
+\section{Il footprint}\label{sez:footprint}
+
+Il footprint è il volume a ogni prezzo dentro la barra, diviso fra chi ha
+venduto sul bid e chi ha comprato sull'ask. Nella View compare zoomando oltre
+una soglia (la larghezza di una barra) e torna candela allargando la vista; con
+il tipo \voce{Candles} resta sempre candela. Arriva in due modi: dai tick di
+Dukascopy, scaricati dalla pagina Data, e da un file caricato.
+
+\begin{center}
+\begin{tabular}{@{}L{52mm}L{86mm}@{}}
+\toprule
+\textbf{Dove} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+\file{data/footprint.py} & Il deposito, la vista per la View, la costruzione
+  da quotazioni e operazioni, il passo delle righe, il riconoscimento e la
+  preparazione dei file, il confronto con le candele. \\
+\file{data/dukascopy\_api.py} & \simbolo{codice}, \simbolo{info},
+  \simbolo{scarica\_tick}. \\
+\rigaTenue
+\file{scripts/download\_dukascopy\_footprint.py} & I tick giorno per giorno,
+  il footprint a M1, le candele da un minuto e le M5 mancanti. \\
+\file{data/assets\_layout.py} & \simbolo{assorbi} passa l'order flow al
+  footprint; \simbolo{leggi\_date} e \simbolo{simbolo\_dal\_nome}, comuni
+  alle candele. \\
+\rigaTenue
+\file{dashboard/routes/visual.py} & \cod{/api/visual/footprint/<simbolo>}, la
+  disponibilità in \cod{/chart/}, le preferenze. \\
+\file{dashboard/routes/data\_download.py} & Il lavoro dei tick,
+  \cod{/api/data/footprint}. \\
+\file{static/js/visual\_footprint.js} & La primitiva, le richieste, la
+  soglia, la legenda. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Che cosa serve, e che cosa c'era}
+
+Le candele che il sistema scarica da Dukascopy sono barre del lato BID
+(\cod{fetch} con \cod{OFFER\_SIDE\_BID}): apertura, massimo, minimo, chiusura
+e volume. Il volume a ogni prezzo e la divisione fra bid e ask non ci sono, e
+non si ricavano. Servono i tick: \simbolo{fetch\_ticks} di dukascopy-python 6
+(codice \cod{EUR-USD}; prima \cod{fetch(..., INTERVAL\_TICK, ...)} con il nome
+\cod{EUR/USD}) restituisce bid, ask e le quantità in cima al libro a ogni
+variazione. \simbolo{info} prende pip e decimali dalla tabella degli strumenti
+del pacchetto (\cod{INSTRUMENT\_CODE\_TO\_DATA}); sono cambi i gruppi
+\cod{FX\_MAJOR} e \cod{FX\_CROSS}, non i metalli (\cod{FX\_METAL}), che si
+muovono di dollari.
+
+Il forex non ha un registro centrale delle operazioni. Il volume è il numero
+di tick; il lato si deduce dal prezzo \emph{medio} con la regola del tick:
+sale, compratore; scende, venditore; fermo, come prima (lo stato
+--- ultimo medio e ultimo lato --- passa da un giorno al successivo). Il
+livello è il bid, lo stesso lato delle candele: celle e candele coincidono.
+Da un file di operazioni il lato viene dal file; dove manca, dalle quotazioni
+del momento (Lee e Ready: all'ask o sopra compra, al bid o sotto vende, in
+mezzo dalla parte del medio), poi dalla regola del tick. Un lato ignoto (prezzo
+sempre fermo) divide il volume a metà, che resta intero.
+
+\subsection{Il deposito}
+
+\file{data/footprint/<SIMBOLO>/<TF>/AAAA-MM.parquet}, una riga per barra e
+livello, e accanto \file{meta.json} (passo, unità, fonte, lato, periodo, i
+giorni scaricati):
+
+\begin{center}
+\begin{tabular}{@{}L{22mm}L{116mm}@{}}
+\toprule
+\textbf{Colonna} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+\cod{time} & L'inizio della barra, UTC senza fuso. \\
+\cod{level} & Intero: il prezzo è \cod{level × passo}, il centro della riga. \\
+\rigaTenue
+\cod{bid}, \cod{ask} & Il volume venduto sul bid e comprato sull'ask. \\
+\cod{trades} & Dalle operazioni: quante. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Un file per mese: la View chiede poche decine di barre e si leggono solo i
+mesi che servono. \simbolo{scrivi} sostituisce le barre negli stessi istanti.
+Un passo diverso si concilia (\simbolo{griglia\_comune}): se il nuovo è più
+fine i livelli già scritti si riscalano, altrimenti le righe nuove vanno sulla
+griglia esistente. Fonte o unità diverse non si sommano --- tick di Dukascopy
+e contratti di un file ---: il footprint di quel timeframe riparte e il
+ritorno ha \cod{sostituito}. \file{data/footprint/} è fra le cartelle
+riservate di \file{data/categories.py}: non è una categoria di dati ausiliari.
+
+\paragraph{Il passo.} \simbolo{passo\_dai\_prezzi} è il massimo comune
+divisore dei prezzi sulla griglia dei loro decimali (0.25 per ES).
+\simbolo{passo\_adatto}, per tick e operazioni: mezzo pip per i cambi
+(0.00005 su EURUSD, 0.005 sulle coppie in yen, come il tick di 6E); per il
+resto, se una barra da un minuto attraverserebbe più di 40 righe, 1, 2, 5,
+10\ldots\ tick finché ne attraversa una ventina.
+
+\paragraph{La vista.} \simbolo{per\_la\_vista} somma livello per livello alla
+barra della View, con le etichette delle candele (\cod{floor}, ancorate alla
+mezzanotte UTC), e restituisce i livelli interi: \cod{\{t, l: [[livello, bid,
+ask]], s\}}. Più basi (i tick a M1 e un file a M5) si completano: ogni barra
+viene dalla più grossa che la copre, mai da due sommate; \cod{s} è l'indice
+della sua fonte in \cod{fonti}, con passo e unità. \simbolo{disponibilita}
+dice se c'è e da dove viene, o perché no; la risposta di \cod{/chart/} la
+porta in \cod{footprint}.
+
+\subsection{Lo scaricamento dei tick}
+
+\cod{POST /api/data/download/forex} con \cod{timeframe: "TICK"},
+\cod{symbols}, \cod{start} e \cod{end} (giorni UTC) mette in coda un lavoro
+che lancia \file{scripts/download\_dukascopy\_footprint.py} con
+\cod{QS\_FP\_SYMBOLS}, \cod{QS\_FP\_START}, \cod{QS\_FP\_END}. Lo script va
+giorno per giorno: i giorni completi già nel meta si saltano, quello in corso
+si riscarica sempre, un giorno senza tick (sabato) si ricorda, un giorno che
+non si scarica scrive \cod{[ERROR]} (il lavoro risulta fallito) e resta da
+rifare. Con gli stessi tick scrive le candele da un minuto (\file{data/assets/M1},
+\simbolo{riempi\_candele\_m1}: la View parte dal minuto per gli asset con il
+footprint, \vediSez{view-guscio}) e riempie le candele M5 che mancano: BID,
+volume = somma delle quantità sul bid come nelle candele di Dukascopy; se le candele
+presenti contano il volume in altre unità si ricalibra (sulle barre in comune,
+o sui livelli tipici quando la differenza di scala è evidente). Le candele
+presenti non si toccano; l'aggiunta è annotata con \simbolo{annota\_unione}.
+I giorni scaricati prima che si scrivessero le candele da un minuto --- hanno
+il footprint ma non le candele --- si riscaricano per costruirle. Ogni simbolo
+è un elemento dell'avanzamento e ogni giorno una sua parte: la barra della
+pagina Data si muove mentre scarica (\vediSez{job-avanzamento}).
+\cod{LYRA\_DUKASCOPY\_FINTO} indica un file Python con la stessa
+\simbolo{scarica\_tick}: le prove lavorano senza rete
+(\file{tests/dukascopy\_finto.py}).
+
+\subsection{I file caricati}
+
+\simbolo{assorbi} di \file{assets\_layout.py} chiede a
+\simbolo{footprint.riconosci} se il file è order flow; se sì il resto lo fa
+\simbolo{footprint.assorbi}. Un file di barre con colonne di order flow per
+barra resta un file di barre. Le forme:
+
+\begin{center}
+\begin{tabular}{@{}L{30mm}L{108mm}@{}}
+\toprule
+\textbf{Forma} & \textbf{Quando} \\
+\midrule
+\rigaTenue
+\cod{livelli} & Un prezzo per riga e bid e ask (volumi: lontani dal prezzo),
+  oppure volume e delta, il volume e un lato, il solo volume (righe al minuto
+  esatto, ripetute). \\
+\cod{livelli\_json} & Una colonna \cod{levels}, \cod{footprint},
+  \cod{cluster}\ldots\ con un oggetto o una lista per barra. \\
+\rigaTenue
+\cod{operazioni} & Un prezzo per riga con la quantità o il lato; bid e ask
+  vicini al prezzo sono le quotazioni del momento. \\
+\cod{quote} & Bid e ask vicini fra loro, senza prezzo. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+I nomi stanno in \cod{ALIAS}, per ruolo, nell'ordine in cui vincono: quelli
+di ATAS (\cod{Bid Vol}), Sierra Chart, Quantower, NinjaTrader (\cod{Date} e
+\cod{Time}), Dukascopy (\cod{Gmt time}, \cod{BidVolume}), Databento
+(\cod{ts\_event}), Polygon (\cod{sip\_timestamp}), Binance
+(\cod{transact\_time}, \cod{quantity}, \cod{is\_buyer\_maker}) e i nomi
+italiani. \cod{rinominate} dice all'utente che cosa è stato letto come che
+cosa. Le correzioni implicite:
+
+\begin{itemize}
+  \item gli istanti (\simbolo{leggi\_date}, la stessa lettura delle
+    candele): unix in secondi, milli, micro o nanosecondi dalla grandezza,
+    giorni di Excel, AAAAMMGG; data e ora in due colonne si uniscono. Quando
+    \texttt{02/01/2024} si legge in due modi vince la lettura in cui i giorni
+    distinti sono più vicini, poi i nomi delle colonne in italiano, poi le
+    date col punto (sempre col giorno davanti); un'ora senza giorno non è una
+    data;
+  \item i lati: parole e lettere (\cod{buy}, \cod{S}, \cod{at\_ask}\ldots),
+    \cod{is\_buyer\_maker} (vero: vende l'aggressore). Le sole lettere A/B
+    sono ambigue --- per Databento A è chi vende, per altri \enquote{at ask} è
+    chi compra ---: decide il movimento dei prezzi, la lettura che gli dà
+    ragione più spesso, e la nota lo dice;
+  \item le barre etichettate con la fine: \simbolo{confronta\_candele}
+    confronta massimo e minimo dei livelli con le candele già presenti, anche
+    spostati indietro di una barra, e sposta se torna molto meglio.
+\end{itemize}
+
+\noindent
+Gli errori (\simbolo{NonNormalizzabile}, con \cod{varianti} ed \cod{esempi}
+nella diagnosi che la pagina mostra): order flow senza prezzo, un lato con
+valori che non sono né compra né vendi, volumi negativi, un lato solo senza
+nulla da cui ricavare l'altro, nessuna data. \simbolo{TimeframeRichiesto} quando
+gli istanti non dicono quanto dura una barra (\cod{serve\_timeframe}, la
+pagina chiede e rimanda il file con \cod{timeframe}).
+
+\paragraph{Le candele.} Da operazioni, quotazioni e livelli con apertura e
+chiusura il file contiene anche le candele. Si scrivono solo negli istanti
+che non ne hanno, a M5 se la base è M1, e solo nel file di quel timeframe: se
+le candele di quel timeframe vengono da un file più fine, un file nuovo le
+oscurerebbe, e si dice quali barre restano scoperte. Se l'asset è nuovo la
+categoria si chiede \emph{prima} di scrivere (\simbolo{CategoriaRichiesta}).
+Quando la base è M1 e l'asset ha già delle candele, le barre di base diventano
+anche le candele da un minuto dove mancano (\simbolo{riempi\_candele\_m1}),
+come per i tick.
+Se i prezzi dei livelli non tornano con le candele presenti --- un'altra
+fonte, un altro contratto --- lo dice un avviso.
+
+\begin{nota}{Il simbolo dal nome del file}
+Il caricamento salvava il file temporaneo \cod{qs\_upload\_<nome>} e ne
+prendeva il nome: \texttt{EURUSD.csv} diventava l'asset
+\texttt{QS\_UPLOAD\_EURUSD}. Ora \cod{/api/data/upload} passa il nome
+originale e \simbolo{simbolo\_dal\_nome} toglie le parole che dicono che cosa
+c'è nel file e le date (\texttt{AAPL\_D1} → \texttt{AAPL},
+\texttt{EUR\_USD\_ticks} → \texttt{EURUSD}, \texttt{BRK\_B} resta
+\texttt{BRK\_B}).
+\end{nota}
+
+\subsection{Il disegno nella View}
+
+\file{visual\_footprint.js} crea un controllore (\simbolo{LyraFootprint.create})
+con la primitiva attaccata alla serie principale. Il tipo \cod{footprint} è
+una serie a candele; \simbolo{fpNuovoAsset} lo sceglie quando l'asset ha i dati
+e la preferenza \cod{attivo} è vera. Sopra la soglia (\cod{barSpacing}) il
+controllore chiede il tratto visibile allargato di una vista per parte; quando
+almeno una barra visibile ha i dati, \simbolo{fpAttivo} rende trasparente la
+serie --- resta per la scala, il mirino e i marker --- e la primitiva disegna
+tutte le barre visibili: footprint dove ci sono i dati, candela dove mancano.
+Scorre gli indici logici visibili con \simbolo{dataByIndex}: nel replay la
+serie ha solo le barre fino al cursore, e il footprint non va oltre.
+
+\noindent
+Una barra: a sinistra la candela sottile, a destra le righe. Il numero di
+livelli per riga (1, 2, 4, 5, 10\ldots) si sceglie una volta per frame
+dall'altezza in pixel di un passo, uguale per tutte le barre e allineato a
+multipli; le righe vuote dentro la barra sono celle a zero. Gli squilibri in
+diagonale: l'ask di una riga contro il bid della riga sotto, il bid contro
+l'ask della riga sopra; contano le celle oltre il 2\,\% della più piena della
+barra. Le preferenze (\cod{footprint} in \cod{/api/visual/prefs}, controllate
+da \simbolo{\_prefs\_footprint}): \cod{attivo}, \cod{mostra} (\cod{bidask},
+\cod{delta}, \cod{volume}), \cod{squilibrio} (1.1--10, 0 = non segnarli),
+\cod{soglia} (30--240 px), \cod{poc}.
+
+\subsection{Le prove}
+
+\file{tests/prova\_footprint.py} (94 controlli): costruzione, passo, deposito e
+vista a ogni timeframe, le forme dei file con i nomi delle piattaforme, le
+correzioni e gli errori, le domande, le candele solo dove mancano, il simbolo
+dal nome, lo scaricamento con la fonte finta (ripresa, giorni chiusi, errori,
+volume ricalibrato) e il lavoro dalla pagina Data, le API e le preferenze.
+\file{tests/e2e\_footprint.js} (62): la View nel browser (soglia nei due
+versi, le celle disegnate, la legenda, i tre modi, \voce{Candles} salvato e
+ricaricato, un asset senza dati, \voce{Bars} e ritorno, il replay, due temi)
+e la pagina Data (i tick fino alla fine del lavoro, i caricamenti, il
+rifiuto, la domanda sul timeframe). \cod{studio\_finto.py --footprint} prepara
+EURUSD con i tick finti per guardarlo a mano.

@@ -1,0 +1,38 @@
+% ===========================================================================
+%  guide-overlays.tex --- GENERATO da strumenti/genera-guide.py
+% ===========================================================================
+%  Il PDF di overlays/OVERLAY_TEMPLATE.md.
+%  Il testo e' quello del Markdown dell'app: si rigenera con
+%      make guide-md APP=/percorso/dell/app
+%  Si compila con   make guide   (o: latexmk -pdf guide-overlays)
+% ===========================================================================
+\documentclass[11pt, a4paper, twoside, openany]{book}
+
+\newcommand{\lyraLingua}{english}
+\input{comune/preambolo}
+\input{comune/stile-md}
+
+\hypersetup{
+  pdftitle  = {Lyra \textemdash\ Writing overlays},
+  pdfauthor = {Lyra Capital},
+  pdfsubject = {How to write an overlay for Lyra},
+  pdfkeywords = {Lyra, overlay, ensemble, exposure, multipliers},
+  pdflang = {en-GB},
+}
+\mdTestate{Writing overlays}
+
+\begin{document}
+
+\frontmatter
+\mdCopertina{Writing}{overlays}{How much of the ensemble's exposure to keep: the\\contract, a working example, maintenance and data.}{%
+\textbf{What this is.} The PDF edition of \file{overlays/OVERLAY\_TEMPLATE.md}: the guide the agent reads before it writes an overlay. The text is the same: this document is generated from it.\par
+\vspace{4pt}
+\textbf{If the two ever differ}, the Markdown file that ships with Lyra is the reference: it is the one the agent reads. The original of each file is on the documentation page of the site.\par}
+
+\tableofcontents
+
+\mainmatter
+
+\input{artefatti/overlays}
+
+\end{document}

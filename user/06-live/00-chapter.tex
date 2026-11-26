@@ -14,9 +14,10 @@ on runner by runner, when you decide, with an explicit confirmation. From
 then on, money moves.
 
 \figuraSchermata{1.0}{figure/schermate/live.png}
-  {The Live page. At the top the status, below it the three steps to create a
-   runner, on the right the summary of what is missing and the saved
-   runners.}
+  {The Live page. At the top the status --- runners running and stopped,
+   MetaTrader~5 on this computer, the pace of the simulator --- below it the
+   three steps to create a runner, on the right the summary of what is missing
+   and the saved runners.}
   {live}
 
 \section{What a runner is}\label{sez:runner}
@@ -28,18 +29,23 @@ parts, and they are exactly what the three steps ask for:
   \item \textbf{A name.} It only serves to recognise it in the list.
   \item \textbf{What it runs.} A project (with its weights and its overlays),
         or a single strategy.
-  \item \textbf{Where it runs.} Which broker. For MetaTrader 5 and
-        Interactive Brokers there is also the choice of orders: simulated or
-        real (\vediSez{real-orders}).
+  \item \textbf{Where it runs.} Which broker. For MetaTrader 5 there is
+        also the choice of orders: simulated or real (\vediSez{real-orders}).
 \end{enumerate}
 
 \noindent
-The panel on the right shows which of the three are in place: the
-\pulsante{Save runner} button stays off until all three are. Below it, a line
+When what it runs reads the order flow --- the footprint of a file or the real
+order book --- a fourth part appears, \voce{Order-flow data}: where those data
+come from in the live, since the broker does not send them
+(\vediSez{orderflow-feed}).
+
+\noindent
+The panel on the right shows which of them are in place: the
+\pulsante{Save runner} button stays off until all of them are. Below it, a line
 says what the orders will be like, already in the colour they will have on
 the runner's card.
 
-\figuraSchermata{0.62}{figure/schermate/live-empty.png}
+\figuraSchermata{0.5}{figure/schermate/live-empty.png}
   {A project made of two empty streams. The list says how many streams of
    each project are empty, and the summary names them: they run like the
    others, with no backtest to compare them with.}
@@ -53,7 +59,7 @@ as it runs any other; what is missing is only the backtest to compare the live
 with. Names too long for their card end with \enquote{\ldots}: the full name is
 in the tooltip.
 
-\section{The three brokers}\label{sez:brokers}
+\section{The two brokers}\label{sez:brokers}
 
 \begin{center}
 \begin{tabular}{@{}L{34mm}L{104mm}@{}}
@@ -73,13 +79,17 @@ in the tooltip.
   \voce{Algo Trading} is on. The names of the symbols on the broker are
   found by themselves; the few that are not go in \pulsantesec{Symbols}
   (\vediSez{mt5-symbols}). \\
-\rigaTenue
-\voce{Interactive Brokers} & Connects to TWS or IB Gateway with the host,
-  port, client ID and account saved with \pulsantesec{Connect}. If they are
-  missing, it asks for them at start-up. \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\begin{nota}{Interactive Brokers}
+This version of Lyra, the beta, does not offer Interactive Brokers: a real
+account goes through MetaTrader 5. A runner saved on Interactive Brokers with
+an earlier version stays in the list, with a note that says so, but it cannot
+be started or saved again: build it again on MetaTrader 5 or TEST, then
+delete it.
+\end{nota}
 
 \begin{pratica}{The order to follow, without exceptions}
 \begin{enumerate}
@@ -100,7 +110,7 @@ with the money in.
 
 \section{Where the prices come from}\label{sez:live-prices}
 
-On MetaTrader 5 and Interactive Brokers the runner gets its bars by itself.
+On MetaTrader 5 the runner gets its bars by itself.
 Every part of what it runs declares the history it needs: a strategy, the
 bars its indicators look back over and the stretch it replays to rebuild its
 state; the regime, the series that drives it in each market (SPY for
@@ -153,6 +163,10 @@ the close as in the backtest. The positions it holds after a restart are the
 ones it would hold had it never stopped.
 
 \begin{itemize}
+  \item \textbf{A strategy born in Genetics} evolves again on its own
+        schedule, in the background, without stopping the cycles
+        (\vediSez{studio-genetics-retrainings}): the journal says when the
+        next retraining is due, and how each one went.
   \item \textbf{Stops and take-profits} are checked every minute on the
         broker's prices, not only at the cycles. A position opened at a bar
         is watched from the next one, as in the backtest.
@@ -166,11 +180,68 @@ ones it would hold had it never stopped.
         once in the journal and waits; it starts when the data arrive.
 \end{itemize}
 
+\section{Order-flow data}\label{sez:orderflow-feed}
+
+A strategy of the \voce{Order flow} category (\vediSez{run}) decides on what
+happened inside the bars --- the footprint --- or on what is waiting in the
+order book. In the backtest it reads them from the files you loaded on the
+Data page; in the live it needs the bars just closed, and almost no broker
+sends them. They come from a \emph{data feed}: in this version,
+\textbf{dxFeed}, which sends time \& sales and the depth of the market.
+
+When the runner you are building runs such a strategy --- on its own or inside
+a project --- the \voce{Order-flow data} step appears under step~\num{2}. It
+names the strategies that need it and, for each asset, what must come from the
+feed: the footprint, the order book, or both. The currencies whose footprint
+comes from Dukascopy ticks need nothing: the runner keeps downloading their
+ticks, as for the backtest.
+
+\figuraSchermata{0.45}{figure/schermate/live-orderflow.png}
+  {The \voce{Order-flow data} step for a project with two order-flow
+   strategies on the E-mini S\&P 500: the address, the symbol of the future on
+   dxFeed and a connection just checked.}
+  {live-orderflow}
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{dxLink address}] The address that your dxFeed account, or a
+    broker that gives you dxFeed data, gives you. The dxFeed demo
+    (\voce{use it}) has delayed data: good to try the simulation, not for real
+    orders --- a runner with real orders refuses it.
+  \item[\voce{Token}] The one of your dxFeed account, if your address asks
+    for one. It stays on this computer: it is never shown again --- the field
+    only says which digits it ends with --- and never written in a log.
+  \item[\voce{Symbols on dxFeed}] How dxFeed calls each asset. Shares and ETFs
+    keep their ticker and currencies are written \texttt{EUR/USD}, so Lyra
+    fills them in; a future needs the contract and the exchange, such as
+    \texttt{/ESZ25:XCME}, and that you write.
+  \item[\voce{Depth sources}, \voce{Levels}] Only for the order book: which
+    sources of depth to read (\texttt{GLBX}, \texttt{NTV},
+    \texttt{AGGREGATE}\ldots) and how many price levels per side, 20 unless
+    you change it.
+\end{description}
+
+\noindent
+\pulsante{Check connection} connects to dxFeed with these settings and waits
+for the data of each asset: the line under it says when it was checked and
+what arrived (\enquote{ES=F 2 trades $\cdot$ ES=F 1 book snapshot}), or why it
+did not connect --- the token, the address, the network. Until a check has
+succeeded the runner cannot be saved, and a runner that is already saved does
+not start; if you change a setting afterwards, check again. A saved runner
+that does not start for this reason shows the error on its card with
+\pulsantesec{Set up the data feed}, which opens the step for what it runs.
+
+\noindent
+What the feed sends goes into the runner's folder in \file{data/live}, like
+the bars from the broker (\vediSez{data-live}), and is read the way the
+backtest reads the files: a strategy sees in the live the numbers its
+backtest computed, if the books are the same. The TEST broker does not use the
+feed: its world is synthetic, without order flow.
+
 \section{Simulation or real orders}\label{sez:real-orders}
 
-Once MetaTrader 5 or Interactive Brokers is chosen, the \voce{Orders} panel
-appears below the broker cards, with two positions: \voce{Simulation}, the
-starting one, and \voce{Real orders}.
+Once MetaTrader 5 is chosen, the \voce{Orders} panel appears below the broker
+cards, with two positions: \voce{Simulation}, the starting one, and
+\voce{Real orders}.
 
 \figuraSchermata{1.0}{figure/schermate/live-ordini.png}
   {A runner with real orders on: the \voce{Orders} panel and the summary line
@@ -179,8 +250,7 @@ starting one, and \voce{Real orders}.
 
 \begin{pratica}{Switching real orders on}
 \begin{enumerate}
-  \item In step~\num{3}, choose \voce{MetaTrader 5} or
-        \voce{Interactive Brokers}.
+  \item In step~\num{3}, choose \voce{MetaTrader 5}.
   \item In the \voce{Orders} panel, press \voce{Real orders}. A window opens
         that says what changes.
   \item Read it, tick the box and press \pulsante{Enable real orders}: the
@@ -241,19 +311,17 @@ again, you confirm again.
 \subsection{The confirmation is for one account}\label{sez:bound-account}
 
 At the first start after the confirmation, the runner records the account it
-is connected to --- on MT5 the number and server, on IBKR the number --- and
-from then on it does not move. If later the MT5 terminal is logged into
-another account, or the \pulsantesec{Connect} settings point to another IBKR
-account, the runner does not start and the journal says which account it
-expected and which one it found. If it happens while it is running, it stops
+is connected to --- its number and server --- and from then on it does not
+move. If later the MT5 terminal is logged into another account, the runner
+does not start and the journal says which account it expected and which one
+it found. If it happens while it is running, it stops
 before sending anything else. The account is shown on the runner's card and
 in the start window.
 
 \begin{pratica}{Moving to another account}
 \begin{enumerate}
   \item With the runner stopped, \voce{Back to simulation}.
-  \item Connect the broker to the new account (the MT5 terminal, or
-        \pulsantesec{Connect} for IBKR).
+  \item Log the MetaTrader 5 terminal into the new account.
   \item \voce{Switch to real orders\ldots} and confirm: at the next start the
         runner binds itself to the new account.
 \end{enumerate}
@@ -309,8 +377,10 @@ The same error is written once, not at every attempt. The cards on
 and the new rows wait in \file{data/live} (\vediSez{data-live}).
 
 \figuraSchermata{1.0}{figure/schermate/live-registro.png}
-  {The journal of a runner with real orders: two orders filled, one cancelled
-   because it was not filled in time, a warning.}
+  {The journal of a runner with real orders on MetaTrader 5, newest line
+   first: the start, the account the confirmation is bound to, the first cycle
+   with three orders filled and one still pending, a symbol the broker does not
+   trade, and the next cycle holding back the order on that symbol.}
   {live-journal}
 
 \noindent
@@ -415,16 +485,14 @@ so in one line. The most common ones, what they mean and what to do:
 \toprule
 \textbf{In the journal} & \textbf{What it means, and what to do} \\
 \midrule\endhead
-\rigaTenue
 \enquote{orders NOT sent: the data are too old}
   & Some symbols did not reach the last closed session of their market: for
     US shares and ETFs, the New York Stock Exchange calendar, holidays
-    included; for forex and crypto, one session is tolerated. On MetaTrader
-    5 and Interactive Brokers the runner keeps asking the broker and the
-    providers for the missing bars, and the journal says why they are not
-    in (a provider that does not answer, a key that was rejected); with the
-    other brokers the prices are those of \percorso{Settings \freccia
-    Data}. The orders on the symbols that are behind wait, and so do those
+    included; for forex and crypto, one session is tolerated. The runner
+    keeps asking the broker and the providers for the missing bars, and the
+    journal says why they are not in (a provider that does not answer, a key
+    that was rejected). The orders on the symbols that are behind wait, and
+    so do those
     that increase exposure; reductions on the other symbols go out. The held
     orders go out at the first cycle with fresh data. The closes ordered by
     the account's kill-switch go out regardless. \\
@@ -438,10 +506,8 @@ so in one line. The most common ones, what they mean and what to do:
   & The account cannot receive orders from Lyra, and the line says why: on
     MT5, a \emph{hedging} account (a \emph{netting} account is needed),
     trading disabled or not allowed to expert advisors, \voce{Algo Trading}
-    off, the Python API switched off in the terminal's options; on IBKR, a
-    login with several accounts and no account given in
-    \pulsantesec{Connect}; on both, an account in another currency with no
-    rate to convert it. \\
+    off, the Python API switched off in the terminal's options, an account
+    in another currency with no rate to convert it. \\
 \rigaTenue
 \enquote{the real orders of this runner were confirmed for \ldots{}}
   & The broker is connected to an account different from the one the runner
@@ -468,36 +534,32 @@ so in one line. The most common ones, what they mean and what to do:
     the next cycle. \\
 An order \emph{rejected}
   & The reason is the broker's, written in the line: permissions, market
-    closed, quantity below the minimum. In TWS and IB Gateway the
-    \voce{Read-Only API} option must be off, otherwise every order is
-    rejected. \\
+    closed, quantity below the minimum. \\
 \rigaTenue
-An order \emph{cancelled} on IBKR
-  & It was not filled within \num{30} seconds, usually because the market
-    was closed, and the runner cancelled it: left open, it would have been
-    filled later while the runner was working out another one. \\
 An order \emph{pending}
-  & The broker accepted it but has not filled it yet (MT5), or its
-    cancellation is not yet confirmed (IBKR): it can still be filled. The
-    runner sends no other orders on that symbol while it stays open, and
-    cancels it when it stops. \\
-\rigaTenue
+  & The broker accepted it but has not filled it yet: it can still be
+    filled. The runner sends no other orders on that symbol while it stays
+    open, and cancels it when it stops. \\
 An order \emph{skipped}
   & The quantity is below the broker's minimum lot, and nothing went out: the
     difference is smaller than one lot. \\
+\rigaTenue
 \enquote{the broker is not answering}
-  & Connection dropped, TWS or MetaTrader~5 closed or restarting. The runner
+  & Connection dropped, MetaTrader~5 closed or restarting. The runner
     sends nothing and keeps trying without giving up, with waits that grow
     up to a quarter of an hour; when the broker answers again, it says so. \\
-\rigaTenue
 \enquote{cycle failed (1 of 3 in a row)}
   & An error of another kind. The runner tries again within a minute; three
     errors in a row stop it, with the cause in the journal --- except when it
     is closing an account closed by the kill-switch. \\
-\enquote{cannot connect to TWS/IB Gateway}
-  & TWS or IB Gateway off or not logged in, API not enabled
-    (\percorso{Configure \freccia API \freccia Settings}), wrong port, or
-    another program is using the same client ID. \\
+\rigaTenue
+\enquote{\ldots{} decides on order flow that the broker does not send}
+  & The runner reads the order flow and the data feed is not ready: never
+    checked, last check failed, or settings changed after it. Check the
+    connection in \voce{Order-flow data} (\vediSez{orderflow-feed}). \\
+\enquote{the data feed is the dxFeed demo}
+  & The demo has delayed data and cannot drive real orders: write the address
+    of your dxFeed account, or go back to simulation. \\
 \bottomrule
 \end{longtable}
 
@@ -517,13 +579,9 @@ if the retraining has a problem you find out at once instead of next month.
 
 The broker credentials stay \textbf{on the computer of whoever uses the
 application}, in a local file. They do not go through the site, they do not
-end up in any database and they do not leave the machine.
-
-For Interactive Brokers, \pulsantesec{Connect} saves the host, the port, the
-client ID and the account. Port and client ID must be numbers, and the window
-says so at once. The usual ports are \num{7497} for TWS in paper and
-\num{7496} for real, \num{4002} and \num{4001} for IB Gateway. The account
-must be given if the login manages more than one.
+end up in any database and they do not leave the machine. MetaTrader 5 needs
+none: the terminal is already logged into the account. The settings of the
+data feed --- the dxFeed token included --- are kept in the same way.
 
 \begin{attenzione}{Two consequences}
 The first: nobody can recover them for you: if they are lost, you set them
@@ -561,9 +619,10 @@ Once saved, the runner appears in the list at the bottom right, with the
 commands to start and stop it. The two counters at the top ---
 \voce{RUNNING} and \voce{STOPPED} --- say how many are in each state.
 
-\figuraSchermata{1.0}{figure/schermate/live-runner.png}
-  {Two runners on the same model: one stopped in simulation, one running
-   with real orders.}
+\figuraSchermata{0.5}{figure/schermate/live-runner.png}
+  {Three saved runners: two on MetaTrader 5, in simulation and with real
+   orders --- its \pulsante{RUN} is red --- both stopped, and one on the
+   simulator, running.}
   {live-runner}
 
 \noindent

@@ -1,0 +1,67 @@
+% ===========================================================================
+%  rilascio/09-promemoria/01-promemoria.tex
+%  Da stampare. Le sezioni sono le stesse del documento, in poche parole: se
+%  una procedura cambia, va cambiata anche qui.
+% ===========================================================================
+\section{Una volta sola}\label{sez:promemoria-una-volta}
+
+\begin{itemize}[label = \casella, itemsep = 0pt, parsep = 1pt, topsep = 2pt, leftmargin = 2em]
+  \item Python 3.13, Node.js LTS, Git; l'ambiente \mbox{\file{.venv}} con
+        \file{requirements.txt} e PyInstaller; \cod{npm ci} in
+        \file{dashboard/electron} (\vediCap{computer}).
+  \item Il repository delle release: pubblico, con il README; \cod{owner} e
+        \cod{repo} nel \file{package.json}; \cod{python build/aggiornamenti.py}
+        risponde \cod{Pubblica si'}; il commit (\vediSez{repository}).
+  \item Il token fine-grained, solo sul repository delle release, con
+        \voce{Contents: Read and write}, in un gestore di password
+        (\vediSez{token}).
+  \item La firma, se possibile prima della prima distribuzione; con il
+        comando di firma, \cod{LYRA\_WIN\_PUBLISHER} uguale al CN
+        (\vediSez{firma}).
+  \item \cod{LYRA\_SITE\_DIR}, se il sito non sta accanto al progetto
+        (\vediSez{sito-cartella}).
+  \item Una build di prova installata su un computer pulito:
+        \percorso{Settings \freccia Updates} dice da dove arrivano le
+        versioni nuove (\vediSez{provare}).
+  \item Google: i quattro indirizzi di ritorno (\vediSez{google}).
+  \item Le copie già distribuite: controllate, e sistemate con la
+        reinstallazione, il ponte o il cambio di nome
+        (\vediSez{gia-distribuite}).
+  \item La prima versione, con \file{release.py}; agli utenti il link
+        \file{releases/latest} (\vediSez{prima-versione}).
+\end{itemize}
+
+\section{A ogni versione}\label{sez:promemoria-ogni-versione}
+
+\begin{itemize}[label = \casella, itemsep = 0pt, parsep = 1pt, topsep = 2pt, leftmargin = 2em]
+  \item Tutto il codice nel commit: \cod{git status} senza modifiche.
+  \item Il numero: più alto di tutti quelli pubblicati, mai riusato
+        (\vediSez{numero}).
+  \item Se sono cambiate le query: il manifesto rigenerato e il sito
+        pubblicato, \emph{prima} (\vediSez{prima-sito}).
+  \item Le note, in inglese, in \file{note-versioni/X.Y.Z.md}.
+  \item Una finestra di PowerShell nuova: l'ambiente attivo,
+        \cod{GH\_TOKEN}, le variabili della firma.
+  \item \cod{python build/release.py X.Y.Z --publish --notes \ldots}, fino a
+        «Fatto.» (\vediSez{rilascio}).
+  \item Su una copia installata: \pulsantesec{Check now}, poi
+        \pulsante{Restart and update} (\vediSez{dopo}).
+  \item Il commit di \file{package.json}, \file{package-lock.json} e delle
+        note; il tag \cod{vX.Y.Z}; il push.
+  \item Se sono cambiati il manuale, le guide degli artefatti o i Markdown
+        dell'agente: \cod{make sito} nel repository della documentazione e il
+        sito pubblicato (\vediSez{dopo-documenti}).
+\end{itemize}
+
+\section{Mai}\label{sez:promemoria-mai}
+
+\begin{itemize}[itemsep = 0pt, parsep = 1pt, topsep = 2pt]
+  \item Dare agli utenti un installer che non esce da \file{release.py}.
+  \item Cambiare \cod{appId}, \cod{productName} o il nome del certificato;
+        rendere privato, rinominare o cancellare il repository delle release
+        (\vediSez{non-cambiano}).
+  \item Pubblicare un numero già usato o più basso dell'ultimo.
+  \item Scrivere in un file il token o la password di un certificato.
+  \item Creare un repository pubblico con il vecchio nome del codice prima
+        di aver cambiato i remote ovunque (\vediSez{gia-distribuite}).
+\end{itemize}

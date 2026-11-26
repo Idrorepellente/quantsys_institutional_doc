@@ -36,7 +36,7 @@ serializzato in JSON è direttamente la stringa minuscola.
 
 \subsection{Il registro in diretta}
 
-\begin{codiceInterno}{python}{Lo stream SSE}{dashboard/app.py:3720}
+\begin{codiceInterno}{python}{Lo stream SSE}{dashboard/routes/jobs.py:341}
     def api_job_stream(job_id):
         """Server-Sent Events stream of log lines."""
         job = job_manager.get(job_id)
@@ -76,11 +76,84 @@ questo codice regge:
     piena) farebbe sì che una scheda lasciata aperta fermi un calcolo.
 \end{description}
 
+\noindent
+Oltre alle righe, lo stream manda l'avanzamento come evento a parte
+(\cod{event: progress}), al più due volte al secondo e solo quando cambia;
+a lavoro finito, \cod{event: done} con lo stato.
+
 \begin{nota}{Il registro è limitato a \num{5000} righe}
 \cod{deque(maxlen=5000)}: un backtest lungo ne produce molte di più, e le
 prime scorrono via. Per conservarle tutte si guarda il file di registro, non
 l'interfaccia.
 \end{nota}
+
+\subsection{A che punto è, e quanto manca}\label{sez:job-avanzamento}
+
+Un backtest gira in un processo a parte, e l'unico canale verso la dashboard
+è il suo output. Il processo vi scrive, accanto al registro, righe di
+servizio che cominciano con \cod{@@LYRA-PROGRESS} e portano un JSON:
+
+\begin{codiceInterno}{testo}{Una riga di avanzamento}{core/avanzamento.py:11}
+    @@LYRA-PROGRESS {"fase": "fold", "fatti": 1200, "totale": 9000, "nota": "fold 2/8"}
+\end{codiceInterno}
+
+\noindent
+\simbolo{Job.add\_log} le riconosce (\simbolo{leggi}), non le mostra e le
+passa a una \simbolo{StimaTempo} (\file{execution/stima\_tempo.py}). I tre
+pezzi:
+
+\begin{center}
+\begin{tabular}{@{}L{38mm}L{100mm}@{}}
+\toprule
+\textbf{Chi} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\simbolo{Avanzamento} (\file{core/avanzamento.py}) & Scrive le righe: il
+  \simbolo{piano} delle fasi all'inizio (per il walk-forward \cod{dati},
+  \cod{indicatori}, \cod{fold}, \cod{salvataggio}; per una strategia con
+  bypass \cod{build} e \cod{salvataggio}), ogni \simbolo{fase} quando si
+  apre, i \simbolo{passo} del lavoro contato. Uno scaricamento usa
+  \simbolo{elementi}, un simbolo dopo l'altro, e \simbolo{parte} dentro un
+  simbolo lungo (gli anni di Dukascopy, i giorni del footprint). Al più una
+  riga ogni mezzo secondo. \\
+\simbolo{StimaTempo} (\file{execution/stima\_tempo.py}) & Il tempo che manca
+  alla fase in corso: il lavoro che manca al ritmo misurato in questa corsa,
+  se il lavoro è contato; altrimenti quanto è durata la stessa fase
+  nell'ultima corsa riuscita della stessa strategia. Le fasi che devono
+  venire valgono quanto l'ultima volta. \\
+\rigaTenue
+\simbolo{StoricoDurate} & Le durate delle corse riuscite, una voce per
+  strategia, in \file{.lyra/durate\_lavori.json}; il \simbolo{JobManager} lo
+  riceve da \simbolo{create\_app()}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\simbolo{Job.avanzamento} dà fase, lavoro fatto, frazione e secondi che
+mancano; per una catena di backtest (\pulsante{Run All},
+\simbolo{inizia\_passo} e \simbolo{fine\_passo}) anche il passo, e il tempo
+che manca somma quanto sono durati i passi che seguono. Arriva nel campo
+\cod{progress} di \rotta{GET}{/api/jobs}, solo mentre il lavoro gira, e come
+evento del registro in diretta. \file{static/js/run\_avanzamento.js} disegna
+la colonna \voce{Progress} della tabella dei lavori e la barra sotto
+l'intestazione del registro; \file{static/js/data\_jobs.js} la barra della
+pagina Data, con il simbolo in corso; le parole del tempo sono di
+\file{static/js/avanzamento\_testo.js} (\simbolo{LyraTempo}), le stesse nelle
+due pagine.
+
+\begin{perche}{Una stima che non c'è non si inventa}
+Se una fase che deve venire non è mai stata misurata, \cod{eta\_s} e
+\cod{frazione} sono \cod{None}: la barra scorre senza un numero e il testo
+dice che sta stimando. Una stima sbagliata di dieci minuti è peggio di
+\enquote{estimating\ldots}. La frazione è il tempo trascorso sul trascorso più
+quello che manca, e una volta comparsa non torna indietro: se il ritmo
+rallenta la barra resta ferma mentre il tempo che manca cresce. Prima si
+contavano le fasi come se durassero uguali, e la barra arrivava a metà
+all'inizio dei fold per poi tornare al dieci per cento; e uno scaricamento di
+un passo solo restava a zero fino alla fine, perché si contavano i passi
+della sequenza (il vecchio \cod{Job.set\_progress}, che non c'è più).
+\end{perche}
 
 \subsection{Un lavoro per volta}
 

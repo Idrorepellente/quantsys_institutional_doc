@@ -1,0 +1,34 @@
+% ===========================================================================
+%  rilascio/01-quadro/04-non-cambiano.tex
+% ===========================================================================
+\section{Quattro cose che non cambiano mai}\label{sez:non-cambiano}
+
+Una volta distribuito il primo installer, queste quattro scelte sono scritte
+dentro ogni copia. Cambiarle dopo non le aggiorna: lascia indietro chi ha già
+installato.
+
+\begin{center}
+\begin{tabular}{@{}L{40mm}L{104mm}@{}}
+\toprule
+\textbf{Che cosa} & \textbf{Se cambia} \\
+\midrule
+\rigaTenue
+\cod{appId} e \cod{productName} nel \file{package.json} &
+  Oggi valgono \cod{com.lyracapital.dashboard} e \cod{Lyra}. Con valori
+  diversi Windows installa un altro programma accanto a quello di prima, che
+  resta lì senza aggiornamenti. \\
+il repository delle release &
+  Le copie distribuite continuano a cercare le versioni nuove nel vecchio.
+  Non va rinominato, cancellato né reso privato. \\
+\rigaTenue
+il nome del certificato di firma (il CN), da quando firmi &
+  Una copia firmata accetta solo versioni firmate con lo stesso nome: le
+  altre le scarica e le rifiuta. Cominciare senza firma e firmare dopo,
+  invece, si può (\vediSez{firma}). \\
+il numero di versione, che va solo in su &
+  Una copia ignora una versione che non sia più alta della sua, e un numero
+  già pubblicato non si riusa, nemmeno dopo aver cancellato quella release. \\
+\bottomrule
+\end{tabular}
+\end{center}
+

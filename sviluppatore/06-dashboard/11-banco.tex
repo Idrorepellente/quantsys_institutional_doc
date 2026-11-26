@@ -4,10 +4,27 @@
 \section{Studio › Blueprint \& code: il banco di lavoro}\label{sez:studio-banco}
 
 \file{templates/studio.html}, \file{static/css/studio.css},
-\file{static/js/studio.js}; la lavagna è \file{static/js/node\_editor.js}
-con l'ossatura in \file{templates/\_v2\_studio\_bp.html}; il codice di
-strategie e approcci è \file{templates/editor.html} in un iframe
-(\file{static/js/editor.js}, \file{static/css/editor.css}).
+\file{static/js/studio/}; la lavagna è \file{static/js/node\_editor.js}
+con l'ossatura in \file{templates/\_v2\_studio\_bp.html}; il codice delle
+strategie è \file{templates/editor.html} in un iframe
+(\file{static/js/editor.js}, \file{static/css/editor.css}, e
+\file{static/js/editor\_codice.js} per i riquadri, il menu del tasto destro
+e Optimize, \vediSez{studio-editor-codice}).
+
+\begin{nota}{Diciannove file al posto di uno}
+\file{studio.js} aveva quasi tremila righe. Ora la pagina carica in ordine
+diciannove file di \file{static/js/studio/}: gli aiuti comuni
+(\file{comune.js}: API, esiti, CodeMirror, \simbolo{studioActivateTab}),
+la colonna (\file{colonna.js}), il banco (\file{banco.js}: stato e tastiera),
+l'interruttore delle viste (\file{modo\_pannello.js}), la lavagna
+(\file{blocchi.js}, \file{costrutti\_blocchi.js}), un file per pannello
+(\file{strategie.js}, \file{weight\_mode.js}, \file{overlay.js},
+\file{metriche.js} con \file{metriche\_esecuzione.js}), l'iframe
+dell'editor (\file{editor\_strategie.js}, \file{vista\_editor.js}),
+l'importazione (\file{importa.js}) e i collegamenti in arrivo
+(\file{apri\_da\_link.js}, \file{metriche\_da\_link.js}). Il codice è
+quello di prima; ciò che si condivide passa da \simbolo{window.LyraStudio}.
+\end{nota}
 
 La pagina è una superficie alta quanto la finestra, come Agent e Genetics
 (\vediSez{studio-pagine}): \cod{.studio.wb}, una griglia con la colonna del
@@ -18,11 +35,12 @@ modulo senza il banco.
 
 \subsection{La colonna}
 
-In alto le famiglie, \cod{.wb-type} con \cod{data-tab} uguale alla chiave
-del pannello (\cod{strat}, \cod{approccio}, \cod{wm}, \cod{overlay},
-\cod{metric}) e il conto nel sistema. Sotto, per ogni famiglia, una sezione
+In alto le quattro famiglie, \cod{.wb-type} con \cod{data-tab} uguale alla
+chiave del pannello (\cod{strat}, \cod{wm}, \cod{overlay}, \cod{metric}; il
+pannello \cod{approccio} non c'è più, \vediSez{strategia-bypass}) e il conto
+nel sistema. Sotto, per ogni famiglia, una sezione
 \cod{.inst-bar[data-inst]}: ricerca, \enquote{+}, importazione ed elenco.
-Un solo modulo di \file{studio.js} le disegna da
+Un solo modulo, \file{studio/colonna.js}, le disegna da
 \percorsoHTTP{/studio/api/installati/<categoria>} e le offre al resto della
 pagina:
 
@@ -53,7 +71,7 @@ pagina:
 una riga in cima all'elenco e si controlla lì (\cod{[a-z][a-z0-9\_]*}, nomi
 già presi). Poi dipende dalla vista: sulla lavagna si svuota la lavagna e
 le si dà il nome (\simbolo{studioNuovaLavagna}, che chiede conferma se ci
-sono blocchi non salvati); nel codice di strategie e approcci l'iframe crea
+sono blocchi non salvati); nel codice delle strategie l'iframe crea
 la cartella col template e la apre; negli altri si riparte dal template.
 Eliminare passa per \simbolo{window.showConfirm} e per
 \percorsoHTTP{/studio/api/installati/<categoria>/<nome>/elimina}.
@@ -63,9 +81,10 @@ uno script in linea prima del primo disegno.
 
 \subsection{Due viste, due documenti}
 
-Strategie e approcci hanno la lavagna (\cod{.bp-pane}) e il codice
+Le strategie hanno la lavagna (\cod{.bp-pane}) e il codice
 (\cod{.code-pane}), ognuna con la sua testa \cod{.wb-head} e la sua copia
-dell'interruttore Blueprint/Code, nello stesso punto: \file{studio.js} tiene
+dell'interruttore Blueprint/Code, nello stesso punto:
+\file{studio/modo\_pannello.js} tiene
 allineate le due copie (\cod{aria-pressed}), passa il fuoco a quella della
 vista che si apre e manda l'evento \cod{studio:modo}. A schermo intero va la
 vista intera, testa compresa, quindi i comandi restano a portata.
@@ -84,12 +103,11 @@ Il documento di ciascuna vista cambia solo per un gesto fatto lì.
 
 \subsection{La lavagna: Check e Save}
 
-\simbolo{wireNodeCompile} collega i due comandi. \enquote{Check} chiama
+\simbolo{wireNodeCompile} (\file{studio/blocchi.js}) collega i due comandi. \enquote{Check} chiama
 \percorsoHTTP{/studio/api/compile} e mostra l'esito sotto la lavagna, con il
 codice generato chiuso in un \cod{details}. \enquote{Save} compila e, se il
 controllo passa e il codice ha il descrittore, installa
-(\percorsoHTTP{/studio/api/install}, \percorsoHTTP{/studio/api/approach/install})
-con il grafo accanto al codice; poi ricarica l'elenco con il nome. Ogni
+(\percorsoHTTP{/studio/api/install}) con il grafo accanto al codice; poi ricarica l'elenco con il nome. Ogni
 \cod{onChange} della lavagna scrive \enquote{Unsaved changes};
 \simbolo{studioLoadGraph} e \simbolo{studioNuovaLavagna} caricano con
 \cod{\_\_carica} acceso, così aprire non conta come modifica.
@@ -100,7 +118,7 @@ L'esempio della lavagna vuota ha le colonne a 214 pixel l'una dall'altra:
 entra tutto a 1440 pixel con la libreria aperta, e fra due colonne resta
 posto per le etichette \enquote{yes}/\enquote{no}.
 
-\subsection{Il codice di strategie e approcci, nell'iframe}
+\subsection{Il codice delle strategie, nell'iframe}
 
 \file{editor.html} con \cod{?embed=1} è l'editor a più file. In Studio
 (\cod{body.in-studio}) la sua barra è nascosta: la testa del pannello mostra

@@ -1,0 +1,37 @@
+% ===========================================================================
+%  rilascio/05-prima-distribuzione/03-google.tex
+% ===========================================================================
+\section{L'accesso con Google}\label{sez:google}
+
+Una regolazione da fare una volta, prima che gli utenti installino. Il server
+dell'app sceglie all'avvio una porta libera: la \num{5000} se c'è, altrimenti
+\num{47821}, \num{47822} o \num{47823} (su un Mac la \num{5000} è quasi
+sempre presa da AirPlay). Chi entra con Google viene rimandato all'indirizzo
+locale di quella porta, e Google accetta solo indirizzi registrati con la
+porta esatta: senza, l'accesso con Google finisce con
+\cod{redirect\_uri\_mismatch} proprio sui computer dove la \num{5000} è
+occupata. Email e password non c'entrano.
+
+\begin{pratica}{Registrare gli indirizzi}
+\begin{enumerate}
+  \item Google Cloud Console, il progetto del sito \freccia \voce{Google
+        Auth Platform} \freccia \voce{Clients} (prima si chiamava
+        \percorso{API e servizi \freccia Credenziali}).
+  \item Il client \voce{Applicazione web} il cui ID è il
+        \cod{GOOGLE\_CLIENT\_ID} del sito \freccia \voce{URI di
+        reindirizzamento autorizzati}.
+  \item Accanto a quelli che ci sono già (l'indirizzo del sito,
+        \cod{https://<sito>/api/app/google}), aggiungi questi quattro:
+\end{enumerate}
+\end{pratica}
+
+\begin{codiceInterno}{testo}{Esattamente così: http, 127.0.0.1 e non localhost, nessuna barra finale}{}
+http://127.0.0.1:5000/auth/google/callback
+http://127.0.0.1:47821/auth/google/callback
+http://127.0.0.1:47822/auth/google/callback
+http://127.0.0.1:47823/auth/google/callback
+\end{codiceInterno}
+
+\noindent
+La modifica può metterci da qualche minuto a qualche ora per valere. Non va
+ripetuta a ogni versione.

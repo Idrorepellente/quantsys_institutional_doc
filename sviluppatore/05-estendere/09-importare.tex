@@ -8,8 +8,8 @@ giusta: in Studio ogni famiglia ha il pulsante d'importazione accanto alla
 sua ricerca, nella colonna di sinistra (\vediSez{studio-banco}); accetta un
 file \file{.py}, una cartella o uno \file{.zip} e ci cerca dentro la forma
 della categoria. La logica è in \file{dashboard/studio\_import.py}, le rotte in
-\file{dashboard/ui\_ext\_import.py}, la finestra in coda a
-\file{static/js/studio.js}.
+\file{dashboard/ui\_ext\_import.py}, la finestra in
+\file{static/js/studio/importa.js}.
 
 \begin{center}
 \begin{tabular}{@{}L{24mm}L{30mm}L{84mm}@{}}
@@ -17,11 +17,13 @@ della categoria. La logica è in \file{dashboard/studio\_import.py}, le rotte in
 \textbf{Categoria} & \textbf{Si sceglie} & \textbf{Che cosa diventa un artefatto} \\
 \midrule
 \rigaTenue
-strategia, approccio & cartella, zip, .py
-  & ogni cartella che contiene \file{strategy.py} / \file{approach.py}, con
-    tutti i file e le sottocartelle (di due annidate vale la più esterna);
-    un \file{.py} che assegna \cod{DESCRIPTOR} / \cod{APPROACH\_DESCRIPTOR},
-    attorno al quale si crea la cartella \\
+strategia & cartella, zip, .py
+  & ogni cartella che contiene \file{strategy.py}, con tutti i file e le
+    sottocartelle (di due annidate vale la più esterna); un \file{.py} che
+    assegna \cod{DESCRIPTOR}, attorno al quale si crea la cartella. Un
+    approccio di una versione di prima (\file{approach.py} con
+    \cod{APPROACH\_DESCRIPTOR}) si converte in strategia con bypass prima dei
+    controlli (\simbolo{converti\_file}, \vediSez{strategia-bypass}) \\
 overlay, weight mode & cartella, zip, .py
   & la cartella con \file{overlay.py} / \file{weight\_mode.py}; un \file{.py}
     con \cod{META} (dizionario di letterali con \cod{key}) e \cod{def compute},
@@ -52,7 +54,7 @@ stesso disco, e lo spostamento è atomico.
 
 \begin{description}
   \item[Il nome] è quello della cartella, perché il registro usa quello
-    (\vediSez{due-forme}). Per strategie e approcci deve rispettare la
+    (\vediSez{due-forme}). Per le strategie deve rispettare la
     regola dell'editor, \cod{\^{}[a-z][a-z0-9\_]\{0,49\}\$}: una cartella
     \file{My-Strategy} si ferma, perché rinominarla romperebbe il codice che
     costruisce percorsi dal proprio nome (\cod{backtest\_script}). Un nome
@@ -65,9 +67,8 @@ stesso disco, e lo spostamento è atomico.
   \item[Ciò che c'è già] un artefatto con lo stesso nome si sostituisce solo
     se scelto; il precedente va in
     \file{.studio\_import/sostituiti/<categoria>/<nome>-<ora>/} (le ultime
-    cinque versioni). Una strategia e un approccio con lo stesso nome
-    avrebbero gli stessi risultati: si ferma. Un'obsoleta con lo stesso nome
-    (\file{\_nome}) e risultati rimasti sono note.
+    cinque versioni). Un'obsoleta con lo stesso nome (\file{\_nome}) e
+    risultati rimasti sono note.
   \item[Chi lo usa] non si sostituisce ciò che un runner del Live usa o che
     un backtest sta leggendo: la stessa regola di «nascondi» ed «elimina»
     (\simbolo{strategie\_obsolete.uso}).

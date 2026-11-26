@@ -1,0 +1,3344 @@
+% ===========================================================================
+%  artefatti/strategies-custom.tex --- GENERATO: non modificarlo a mano
+% ===========================================================================
+%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 9136ec05685b).
+%  Si rigenera con   make guide-md APP=/percorso/dell/app
+%  e si controlla con make citazioni APP=/percorso/dell/app
+% ===========================================================================
+
+\part{Strategies in code}
+
+\chapter*{Guide: writing a custom Strategy}\phantomsection
+\addcontentsline{toc}{chapter}{Guide: writing a custom Strategy}
+\markboth{Guide: writing a custom Strategy}{}\label{custom:guide-writing-a-custom-strategy}
+
+This guide explains how to add a new strategy to Lyra. The system uses a
+\textbf{plugin descriptor pattern}: each strategy lives in its own folder, exposes a
+\cod{DESCRIPTOR} object, and is loaded automatically by the dashboard.
+
+\chapter{Quick start}\label{custom:quick-start}
+
+Want a ``Hello World'' strategy in 5 minutes? Here are the 5 minimal files.
+Studio and the agent write \cod{\_\_init\_\_.py} and \cod{run\_backtest.py} by themselves:
+by hand you write all five.
+
+\section*{1. Create the folder}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}1. Create the folder}\label{custom:1-create-the-folder}
+
+\begin{mdCodiceSemplice}{testo}
+strategies/
+(*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) my_strategy/
+    (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) __init__.py
+    (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) strategy.py
+    (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) my_impl.py
+    (*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) run_backtest.py
+\end{mdCodiceSemplice}
+
+\section*{2. \cod{\_\_init\_\_.py}}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}2. \cod{\_\_init\_\_.py}}\label{custom:2-initpy}
+
+\begin{mdCodice}{python}{Python}
+"""My custom strategy."""
+from .my_impl import MyStrategyImpl
+from .strategy import DESCRIPTOR
+
+__all__ = ["MyStrategyImpl", "DESCRIPTOR"]
+\end{mdCodice}
+
+\section*{3. \cod{my\_impl.py}}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}3. \cod{my\_impl.py}}\label{custom:3-myimplpy}
+
+\begin{mdAttenzione}
+\textbf{WARNING --- mandatory engine contract}: the signature of
+\cod{generate\_signals} is EXACTLY
+\mdCodiceLungo{generate\_\allowbreak{}signals(\allowbreak{}self,\allowbreak{} t\_\allowbreak{}decision,\allowbreak{} t\_\allowbreak{}execution,\allowbreak{} indicators\_\allowbreak{}by\_\allowbreak{}symbol,\allowbreak{} portfolio) -\textgreater{} list[Signal]}
+(the engine calls it by keyword: other parameter names blow up with
+\mdCodiceLungo{TypeError: missing arguments \textquotesingle{}date\textquotesingle{} and \textquotesingle{}data\textquotesingle{}}). The \cod{style} and
+\cod{allowed\_asset\_classes} properties and the \cod{reset()} method remain mandatory.
+ALWAYS copy the skeleton below, imports included.
+\end{mdAttenzione}
+
+\begin{mdCodice}{python}{Python}
+"""Implementation of the strategy (real engine contract)."""
+import pandas as pd
+
+from strategies.base import BaseAtomicStrategy
+from core.types import Side, Signal, StrategyStyle
+from data.universe import AssetClass
+
+
+class MyStrategyImpl(BaseAtomicStrategy):
+    def __init__(self, lookback: int = 20, threshold: float = 0.05):
+        super().__init__()          # sets up excluded_symbols / applicable_symbols()
+        self.lookback = lookback
+        self.threshold = threshold
+        self._open: set = set()
+
+    # --- engine contract (MANDATORY) --------------------------------------
+    @property
+    def style(self) -> StrategyStyle:
+        # VALID values (core.types.StrategyStyle): TREND, MEAN_REVERSION,
+        # MOMENTUM, BREAKOUT, STAT_ARB, STAT_ARB_INTRADAY, FACTOR, VALUE,
+        # MACRO, CARRY, VOL. No other names exist.
+        return StrategyStyle.TREND
+
+    @property
+    def allowed_asset_classes(self) -> set:
+        return {AssetClass.EQUITY_STOCK, AssetClass.EQUITY_ETF}
+
+    def reset(self):
+        """Called by the engine at the start of every backtest/fold."""
+        self._open = set()
+    # ---------------------------------------------------------------------
+
+    def generate_signals(self, t_decision, t_execution,
+                         indicators_by_symbol, portfolio) -> list:
+        """Test momentum: LONG if the return over `lookback` bars is above
+        `threshold`; FLAT when the signal decays. Anti-lookahead: it uses
+        ONLY `.loc[:t_decision]`."""
+        t = pd.Timestamp(t_decision)
+        signals: list = []
+        for symbol, ind in (indicators_by_symbol or {}).items():
+            close = ind.close.loc[:t]
+            if len(close) < self.lookback + 1:
+                continue
+            ret = close.iloc[-1] / close.iloc[-self.lookback] - 1
+            if ret > self.threshold:
+                self._open.add(symbol)
+                signals.append(Signal(symbol=symbol, side=Side.LONG,
+                                      timestamp=t_execution, strength=1.0,
+                                      style=self.style))
+            elif symbol in self._open:
+                self._open.discard(symbol)
+                signals.append(Signal(symbol=symbol, side=Side.FLAT,
+                                      timestamp=t_execution, strength=0.0,
+                                      style=self.style))
+        return signals
+\end{mdCodice}
+
+\section*{4. \cod{strategy.py}}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}4. \cod{strategy.py}}\label{custom:4-strategypy}
+
+\begin{mdCodice}{python}{Python}
+"""Plugin descriptor."""
+from strategies.descriptor import (
+    StrategyDescriptor, StrategyTimeframe, StrategyCategory,
+)
+from .my_impl import MyStrategyImpl
+
+DESCRIPTOR = StrategyDescriptor(
+    name="my_strategy",
+    description="Trend following 20-day lookback, threshold 5%",
+    category=StrategyCategory.D1_LONG_ONLY,
+    timeframe=StrategyTimeframe.D1,
+    factory=lambda params: MyStrategyImpl(**params),
+    default_params={"lookback": 20, "threshold": 0.05},
+    required_indicators=[],   # no indicator from the shared pool
+    author="Your Name",
+    tags=["trend", "lookback"],
+    # Exit policy: signal_only (the default) means "it closes at the next
+    # rebalance, with a hard catastrophic SL at -20% per position".
+    # For TP/SL by ATR or custom, see the Exit Policy section.
+    exit_policy_type="signal_only",
+    # Without these two the strategy is in the registry but not in (*@\guillemotleft{}@*)Run
+    # backtest(*@\guillemotright{}@*), and its results never become a stream (see step 5).
+    backtest_script="strategies/my_strategy/run_backtest.py",
+    output_path_pattern="output/strategies/wf_my_strategy_oos_equity*.parquet",
+)
+\end{mdCodice}
+
+\section*{5. \cod{run\_backtest.py}}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}5. \cod{run\_backtest.py}}\label{custom:5-runbacktestpy}
+
+The script that \guillemotleft{}Run backtest\guillemotright{} launches. It only delegates to the generic
+walk-forward runner, which reads the DESCRIPTOR:
+
+\begin{mdCodice}{python}{Python}
+"""Walk-forward launch: delegates to the generic runner."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from execution.run_walkforward import run_walkforward
+
+if __name__ == "__main__":
+    sys.exit(run_walkforward("my_strategy"))
+\end{mdCodice}
+
+\textbf{Done.} The registry scans \cod{strategies/} every time it is asked: the
+strategy appears in \guillemotleft{}Run backtest\guillemotright{} without restarting, and after its first
+backtest its stream appears in \guillemotleft{}Streams\guillemotright{}.
+
+\textbf{Written elsewhere?} A strategy that already exists as a folder --- written
+in another editor, received as a .zip --- does not need to be copied by hand:
+\textbf{Studio \guilsinglright{} Strategies \guilsinglright{} Import\dots{}} takes the folder, a .zip that contains it
+(or several), or a single \cod{strategy.py}. It looks for every folder with a
+\cod{strategy.py}, takes it with all its files, shows what it found and what is
+wrong before writing anything, and the strategy is in \guillemotleft{}Run backtest\guillemotright{} right
+after, without restarting. A strategy with the same name is replaced only if
+you tick it, and the previous version is kept in \cod{.studio\_import/sostituiti/}.
+The folder name is the strategy's name: lowercase letters, digits and
+underscores, starting with a letter. The same works for overlays and weight
+modes; a metric is imported from its \cod{.py} file. A folder with an
+\cod{approach.py} (the old form of a strategy with bypass) is converted while it
+is imported: see \hyperref[custom:bypassing-the-allocator-bypasstrue]{Bypassing the allocator}.
+
+Check:
+
+\begin{mdCodiceSemplice}{testo}
+GET http://127.0.0.1:5000/api/plugins
+\end{mdCodiceSemplice}
+
+\begin{mdNota}
+\textbf{NB}: the generic runner attaches the DESCRIPTOR to the instance by itself,
+so the exit policy declared in it is the one the engine applies. Only a
+legacy walk-forward script must do it by hand (see the
+\hyperref[custom:exit-policy-tpsl]{Exit Policy} section \textrightarrow{} ``Attaching the descriptor in the
+walk-forward script'').
+\end{mdNota}
+
+\chapter{Folder structure}\label{custom:folder-structure}
+
+The discovery system scans \cod{strategies/} looking for folders that contain a
+\cod{strategy.py} file. The convention is:
+
+\begin{mdCodiceSemplice}{testo}
+strategies/
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) descriptor.py              # PROVIDED by the framework
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) registry.py                # PROVIDED by the framework
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) base.py                    # PROVIDED (the AtomicStrategy contract)
+(*@\mdAlberoV{}@*)
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) <strategy_name>/           # (*@\ensuremath{\leftarrow}@*) ONE FOLDER PER STRATEGY
+(*@\mdAlberoV{}@*)   (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) __init__.py            # optional but recommended
+(*@\mdAlberoV{}@*)   (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) strategy.py            # MANDATORY - exposes DESCRIPTOR
+(*@\mdAlberoV{}@*)   (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) <impl>.py              # the implementation
+(*@\mdAlberoV{}@*)   (*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) <subfolder>/           # arbitrary dependencies allowed
+(*@\mdAlberoV{}@*)       (*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) ...
+\end{mdCodiceSemplice}
+
+\section{Discovery rules}\label{custom:discovery-rules}
+
+\begin{itemize}
+\item \mdSi{} The folder is scanned if it contains \cod{strategy.py}
+\item \mdNo{} Folders starting with \cod{\_} or \cod{.} are ignored (e.g. \cod{\_archived/})
+\item \mdNo{} \cod{\_\_pycache\_\_} and \cod{\_archived} are skipped explicitly. The library strategies ship disabled, with a leading underscore (\cod{strategies/\_momentum/}): read them, and copy what you need under a name without it
+\item \mdNo{} If \cod{strategy.py} does not expose \cod{DESCRIPTOR}, the strategy is skipped with a WARNING
+\item \mdNo{} If the import fails (e.g. a missing dependency), the strategy is skipped
+\item \mdSi{} Errors in one strategy do not break the others
+\end{itemize}
+
+\section{Strategy name}\label{custom:strategy-name}
+
+The name is determined by the \textbf{folder name}, not by the descriptor's \cod{name}
+field (although it is recommended that they match). So:
+
+\begin{itemize}
+\item \cod{strategies/momentum/} \textrightarrow{} strategy ``momentum''
+\item \cod{strategies/my\_cool\_strategy/} \textrightarrow{} strategy ``my\_cool\_strategy''
+\end{itemize}
+
+Convention: lowercase, snake\_case, no spaces.
+
+\chapter{The \cod{strategy.py} file and the DESCRIPTOR}\label{custom:the-strategypy-file-and-the-descriptor}
+
+\cod{strategy.py} must export a global variable called \cod{DESCRIPTOR} of
+type \cod{StrategyDescriptor}. The framework looks it up by exact name.
+
+\section{DESCRIPTOR fields}\label{custom:descriptor-fields}
+
+\subsection{Required}\label{custom:required}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.258\linewidth-2\tabcolsep\relax}L{\dimexpr 0.242\linewidth-2\tabcolsep\relax}L{\dimexpr 0.501\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Field} & \textbf{Type} & \textbf{Example} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Field} & \textbf{Type} & \textbf{Example} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{name} & str & \cod{\textquotedbl{}my\_strategy\textquotedbl{}} \\
+\rigaTenue \cod{description} & str & \mdCodiceLungo{\textquotedbl{}Custom mean-rev 5d hold\textquotedbl{}} \\
+\cod{category} & StrategyCategory & \mdCodiceLungo{StrategyCategory.\allowbreak{}D1\_\allowbreak{}LONG\_\allowbreak{}ONLY} \\
+\rigaTenue \cod{timeframe} & StrategyTimeframe & \mdCodiceLungo{StrategyTimeframe.\allowbreak{}D1} \\
+\cod{factory} & callable & \mdCodiceLungo{lambda p: MyImpl(\allowbreak{}**p)} \\
+\rigaTenue \cod{default\_params} & dict & \cod{\{\textquotedbl{}lookback\textquotedbl{}:\ 20\}} \\
+\cod{backtest\_script} & str & \mdCodiceLungo{\textquotedbl{}strategies/\allowbreak{}my\_\allowbreak{}strategy/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py\textquotedbl{}} --- without it the strategy is not in \guillemotleft{}Run backtest\guillemotright{} \\
+\rigaTenue \mdCodiceLungo{output\_\allowbreak{}path\_\allowbreak{}pattern} & str & \mdCodiceLungo{\textquotedbl{}output/\allowbreak{}strategies/\allowbreak{}wf\_\allowbreak{}my\_\allowbreak{}strategy\_\allowbreak{}oos\_\allowbreak{}equity*.\allowbreak{}parquet\textquotedbl{}} --- without it the results never become a stream \\
+\end{longtable}
+\endgroup
+
+The framework would load a DESCRIPTOR without the last two, but the dashboard
+could neither run it nor show its results: for a strategy that must work in
+the dashboard they are mandatory.
+
+\subsection{Optional}\label{custom:optional}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.272\linewidth-2\tabcolsep\relax}L{\dimexpr 0.141\linewidth-2\tabcolsep\relax}L{\dimexpr 0.228\linewidth-2\tabcolsep\relax}L{\dimexpr 0.359\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Field} & \textbf{Type} & \textbf{Default} & \textbf{Notes} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Field} & \textbf{Type} & \textbf{Default} & \textbf{Notes} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\mdCodiceLungo{excluded\_\allowbreak{}instruments} & list[str] & \cod{[]} & Tickers to exclude \\
+\rigaTenue \mdCodiceLungo{included\_\allowbreak{}instruments} & list[str] & \cod{[]} & If not empty, a WHITELIST (overrides the universe) \\
+\mdCodiceLungo{required\_\allowbreak{}indicators} & list[str] & \cod{[]} & Names from the indicator pool; informative: see \hyperref[custom:shared-indicators]{Shared indicators} \\
+\rigaTenue \cod{extra\_timeframes} & list[str] & \cod{[]} & Other timeframes whose OHLCV the runner attaches as \mdCodiceLungo{self.\allowbreak{}timeframes[tf][symbol]} \\
+\mdCodiceLungo{min\_\allowbreak{}lookback\_\allowbreak{}days} & int & 252 & Minimum warm-up days \\
+\rigaTenue \cod{author} & str & \cod{\textquotedbl{}\textquotedbl{}} & For ownership/credits \\
+\cod{tags} & list[str] & \cod{[]} & Free tags (shown in the UI) \\
+\rigaTenue \cod{enabled} & bool & True & Disable without removing \\
+\cod{exit\_policy\_type} & str & \cod{\textquotedbl{}signal\_only\textquotedbl{}} & The exit policy type. See the \hyperref[custom:exit-policy-tpsl]{Exit Policy} section. \\
+\rigaTenue \mdCodiceLungo{allocator\_\allowbreak{}overrides} & dict & \cod{\{\}} & Allocator overrides for THIS strategy only. See the \hyperref[custom:allocator-and-sizing]{Allocator and sizing} section. Essential for CONCENTRATED strategies (few assets). \\
+\cod{signal\_overlap} & float \textbar{} None & \cod{None} & How much the signals on different assets are THE SAME IDEA (1.0) or INDEPENDENT information (close to 0). The \cod{correlation} sizing uses it; \cod{None} = the walk-forward estimates it. See \hyperref[custom:correlations-between-the-strategys-assets]{Correlations between the strategy's assets}. \\
+\end{longtable}
+\endgroup
+
+\section{Enum StrategyCategory}\label{custom:enum-strategycategory}
+
+\begin{mdCodice}{python}{Python}
+class StrategyCategory(str, Enum):
+    D1_LONG_ONLY        # daily long-only (momentum, value, quality)
+    D1_LONG_SHORT       # daily long-short
+    ML_OVERLAY          # ML overlay regime-dependent
+    INTRADAY_MEAN_REV   # intraday mean reversion
+    INTRADAY_TREND      # intraday trend
+    STAT_ARB            # statistical arbitrage / pairs
+    CUSTOM              # anything else (default for examples)
+\end{mdCodice}
+
+\section{Enum StrategyTimeframe}\label{custom:enum-strategytimeframe}
+
+\begin{mdCodice}{python}{Python}
+class StrategyTimeframe(str, Enum):
+    D1          # daily
+    H4, H1, M30, M15, M5    # intraday
+    INTRADAY    # generico intraday multi-TF
+\end{mdCodice}
+
+\chapter{Implementing the strategy}\label{custom:implementing-the-strategy}
+
+Your strategy class can have \textbf{any interface}, as long as the descriptor's
+\cod{factory} knows how to instantiate it. Following the framework conventions is
+recommended nonetheless.
+
+\section{The contract, in full}\label{custom:the-contract-in-full}
+
+There is one, and it is not negotiable: the engine calls \textbf{by keyword} and
+expects a \textbf{list of \cod{Signal}}. A different signature --- \cod{(date,\ data,\ ...)} ---
+stops the backtest at the first bar with a \cod{TypeError}, and a returned \cod{dict}
+is not even looked at.
+
+\begin{mdCodice}{python}{Python}
+from core.types import Side, Signal, StrategyStyle, flat_signal
+from strategies.base import BaseAtomicStrategy
+from data.universe import AssetClass
+
+
+class MyStrategyImpl(BaseAtomicStrategy):
+    def __init__(self, **params):
+        super().__init__()
+        self.lookback = params.get("lookback", 20)
+
+    @property
+    def style(self) -> StrategyStyle:
+        return StrategyStyle.TREND
+
+    @property
+    def allowed_asset_classes(self) -> set:
+        return {AssetClass.EQUITY_STOCK}
+
+    def reset(self):
+        """Called by the engine at the start of every fold."""
+        pass
+
+    def generate_signals(self, t_decision, t_execution,
+                         indicators_by_symbol, portfolio) -> list:
+        """
+        t_decision  : close of the OBSERVATION bar (T-1). The indicators are
+                      read here: `.loc[:t_decision]`.
+        t_execution : open of the EXECUTION bar (T). It goes into
+                      `Signal.timestamp`.
+        portfolio   : the current state, read-only.
+
+        Returns list[Signal]:
+            Side.LONG / Side.SHORT  -> open or keep
+            Side.FLAT               -> close explicitly (`flat_signal`)
+            symbol absent           -> "no opinion": the position stays
+        """
+        return []
+\end{mdCodice}
+
+\subsection{The \cod{Signal} fields that concern the size}\label{custom:the-signal-fields-that-concern-the-size}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.228\linewidth-2\tabcolsep\relax}L{\dimexpr 0.386\linewidth-2\tabcolsep\relax}L{\dimexpr 0.386\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{field} & \textbf{what it means} & \textbf{who reads it} \\
+\midrule\endfirsthead
+\toprule
+\textbf{field} & \textbf{what it means} & \textbf{who reads it} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{side} & the direction. \cod{Side.FLAT} closes & always \\
+\rigaTenue \cod{strength} \ensuremath{\in} [0,1] & \textbf{conviction}, not weight: it multiplies the vol budget the allocator has already distributed. It can only reduce & \cod{correlation}, \cod{equal\_weight}, \cod{stream\_level}, \cod{covariance} \\
+\cod{target\_vol} & a vol \textbf{cap} for that position, never a target (in \cod{correlation} the size \cod{target\_vol\ /\ vol} is the position's cap: whoever asks for a fixed 25\% gets exactly that) & \cod{correlation}, \cod{equal\_weight}, \cod{stream\_level}, \cod{covariance} \\
+\rigaTenue \cod{target\_weight} & the \textbf{real weight} you want, as a fraction of capital. It is a MAGNITUDE: the sign is given by \cod{side} & \cod{explicit} only \\
+\cod{leg\_id} & two legs on the same symbol that do not net (a hedge) & always \\
+\end{longtable}
+\endgroup
+
+\textbf{\cod{strength} is not a weight.} Passing \cod{strength=0.45} thinking ``45\% of the
+capital'' squashes the sizing by about 2x on top of the cap. If you want to
+express a relative tilt between the legs, use values normalised to the maximum
+(SPY 1.0, IEF 0.7, GLD 0.45), not portfolio fractions.
+
+\subsection{If your logic produces a WEIGHT VECTOR}\label{custom:if-your-logic-produces-a-weight-vector}
+
+It is the case of a cross-sectional optimiser: mean-variance, min-variance,
+ERC between stocks, a book built with precise proportions. That vector used
+not to get through --- \cod{strength} only reduces, \cod{target\_vol} is a cap, and the
+allocator recomputed everything with its own budget anyway. Now it is
+declared:
+
+\begin{mdCodice}{python}{Python}
+# w = the output of your optimiser, {symbol: signed weight}
+for sym, weight in w.items():
+    if abs(weight) < 1e-6:
+        signals.append(flat_signal(sym, t_execution, style=self.style))
+        continue
+    signals.append(Signal(
+        symbol=sym,
+        side=Side.LONG if weight > 0 else Side.SHORT,
+        timestamp=t_execution,
+        strength=1.0,
+        target_weight=abs(weight),      # MAGNITUDE: the sign is in `side`
+        style=self.style,
+    ))
+\end{mdCodice}
+
+and in the YAML (or in the descriptor's \cod{allocator\_overrides}):
+
+\begin{mdCodice}{yaml}{YAML}
+strategy_mix_mode: explicit
+\end{mdCodice}
+
+In that mode the allocator \textbf{takes the vector as given}: no vol-targeting,
+because whoever declares the weights has already decided how much to risk.
+Only the three caps (\cod{max\_position\_weight}, \cod{max\_asset\_class\_gross},
+\cod{max\_gross\_leverage}) and the risk manager stay in force.
+
+Three things to know before using it:
+
+\begin{itemize}
+\item \textbf{in every other mode \cod{target\_weight} is ignored.} Declaring it is not an
+error: a strategy can always fill it and work everywhere. But if you expect
+your weights and the mode is not \cod{explicit}, you will not get them;
+\item \textbf{whoever does not declare the weight counts as zero}, in that mode. Mixing
+``I decide'' and ``you decide'' in one book would mean that neither controls the
+total risk. The allocator flags it once per run;
+\item \textbf{no vol-targeting, and \cod{portfolio\_target\_vol\_annual} has NO effect here.}
+The key stays in the YAML but does nothing: the allocator tells you once per
+run. A fixed vector does not have a fixed risk --- the same weights that make
+the account swing by 11\% in a calm market make it swing by 41\% in a crisis,
+with the same capital employed.
+\end{itemize}
+
+If you want your weights \textbf{and} a stable risk, ask for it:
+
+\begin{mdCodice}{yaml}{YAML}
+strategy_mix_mode: explicit
+explicit_vol_target: 0.12      # absent = execute what I declared
+\end{mdCodice}
+
+The book is multiplied by a single factor, computed on the estimated
+correlations: the proportions between the stocks stay identical, the size
+changes. Without a usable estimate nothing is rescaled and the weights stay
+yours.
+
+\begin{mdNota}
+\textbf{Inside a project with several streams there is a second rescaling, and it
+is not yours.} Before weighting the streams, the ensemble brings each one to
+\cod{ensemble.target\_vol} (10\% a year by default). It holds in backtest and live
+in the same way, so it is not a surprise in production --- but it means that
+\textbf{the vol your strategy declares on its own is not the one it will run with
+in a project}: a book at 4\% is multiplied by 2.5, one at 25\% by 0.4. On its
+own (a runner on a single artifact) the rescaling does not happen. The
+details are in ARCHITETTURA.md \S{}7.1.
+\end{mdNota}
+
+If instead you want ``I decide the SHAPE, the system takes care of the risk''
+without declaring absolute weights, the right mode is still \cod{covariance} --- see
+the caveat further on and ARCHITETTURA.md \S{}6.
+
+\begin{mdNota}
+\textbf{The node blueprint does not use \cod{target\_weight}.} A graph of boolean
+conditions emits buy/sell impulses, not weights: the strategies compiled from
+a blueprint stay at \cod{strength} 1.0/0.0 and are sized by the allocator.
+\end{mdNota}
+
+\section{Anti-lookahead-bias}\label{custom:anti-lookahead-bias}
+
+\textbf{GOLDEN RULE}: use only data \cod{\textless{}=} the current decision time.
+
+\begin{mdCodice}{python}{Python}
+# (*@\mdSi{}@*) RIGHT
+close = ind.close.loc[:t_decision]   # all the data UP TO t_decision (included)
+
+# (*@\mdNo{}@*) WRONG
+close = ind.close                    # it may contain future dates
+last_value = ind.close.iloc[-1]      # in a backtest, the last row is the FUTURE
+\end{mdCodice}
+
+If you use an IndicatorPool of your own, its values are pre-computed on the
+whole history --- so read them with \cod{.loc[:t\_decision]} too:
+\mdCodiceLungo{pool.\allowbreak{}get(\allowbreak{}sym,\allowbreak{} \textquotedbl{}sma\_\allowbreak{}200\textquotedbl{}).\allowbreak{}loc[:t\_\allowbreak{}decision].\allowbreak{}iloc[-1]}.
+
+\section{Compatibility with the existing system (AtomicStrategy)}\label{custom:compatibility-with-the-existing-system-atomicstrategy}
+
+To run in \cod{WalkForward}/\cod{engine.py} (the backtest system, and the live runner
+that replays it) a strategy extends \cod{BaseAtomicStrategy} from
+\cod{strategies/base.py}. The 3 core strategies (momentum, quality\_lv, value) use
+this contract.
+
+\begin{mdAttenzione}
+\mdAvviso{} \textbf{WARNING --- the only signature the walk-forward and the live accept}
+
+\mdCodiceLungo{generate\_\allowbreak{}signals(\allowbreak{}self,\allowbreak{} t\_\allowbreak{}decision,\allowbreak{} t\_\allowbreak{}execution,\allowbreak{} indicators\_\allowbreak{}by\_\allowbreak{}symbol,\allowbreak{} portfolio)},
+called by keyword, returning a \textbf{list of \cod{Signal}}. Another signature
+(\cod{(date,\ data,\ ...)}) stops the backtest at the first bar with a
+\cod{TypeError}; a \mdCodiceLungo{dict \{symbol: weight\}} returned instead of the list is not
+read at all.
+\end{mdAttenzione}
+
+\subsection{Required imports}\label{custom:required-imports}
+
+\begin{mdCodice}{python}{Python}
+from datetime import datetime
+
+from core.indicators import PrecomputedIndicators   # per-symbol data
+from core.portfolio import Portfolio                 # portfolio state
+from core.types import Side, Signal, StrategyStyle, flat_signal
+from data.universe import AssetClass
+from strategies.base import BaseAtomicStrategy
+\end{mdCodice}
+
+\subsection{The full signature of \cod{generate\_signals}}\label{custom:the-full-signature-of-generatesignals}
+
+\begin{mdCodice}{python}{Python}
+import pandas as pd
+
+
+class MyAtomicStrategy(BaseAtomicStrategy):
+
+    _STYLE   = StrategyStyle.MOMENTUM
+    _ALLOWED = {AssetClass.EQUITY_STOCK}
+
+    def __init__(self, my_param: int = 20):
+        super().__init__()          # WITHOUT arguments
+        self.my_param = my_param
+        # internal state
+        self._current_longs:  set[str] = set()
+        self._current_shorts: set[str] = set()
+
+    @property
+    def style(self) -> StrategyStyle:       # a property, not a class attribute
+        return self._STYLE
+
+    @property
+    def allowed_asset_classes(self) -> set[AssetClass]:   # the same
+        return self._ALLOWED
+
+    def reset(self) -> None:
+        """Called by the engine at the start of every fold."""
+        self._current_longs.clear()
+        self._current_shorts.clear()
+
+    def generate_signals(
+        self,
+        t_decision: datetime,               # decision timestamp (bar close)
+        t_execution: datetime,              # execution timestamp (bar open T+1)
+        indicators_by_symbol: dict[str, PrecomputedIndicators],
+        portfolio: Portfolio,
+    ) -> list[Signal]:                      # a LIST of Signal, NOT a dict
+        t_dec = pd.Timestamp(t_decision)
+
+        target_longs:  set[str] = set()
+        target_shorts: set[str] = set()
+
+        for sym, ind in indicators_by_symbol.items():
+            # (*@\mdSi{}@*) Price access: ind.close is a pd.Series with a DatetimeIndex
+            close = ind.close.loc[:t_dec].dropna()
+            # The WHOLE BAR is available: open, high, low, volume are
+            # pd.Series like close, aligned to the same DatetimeIndex.
+            #   highs = ind.high.loc[:t_dec]
+            #   gap   = ind.open / ind.close.shift(1) - 1
+            # If you need it all together: ind.ohlcv() -> an OHLCV DataFrame.
+            if len(close) < self.my_param:
+                continue
+            # ... signal logic ...
+            target_longs.add(sym)
+
+        signals: list[Signal] = []
+
+        # Close the positions that left the target
+        for sym in (self._current_longs - target_longs):
+            signals.append(flat_signal(
+                symbol=sym, timestamp=t_execution, style=self._STYLE,
+            ))
+
+        # Emit the longs (new and kept)
+        for sym in target_longs:
+            signals.append(Signal(
+                symbol=sym,
+                side=Side.LONG,
+                target_vol=0.005,           # vol ann target per position
+                timestamp=t_execution,
+                style=self._STYLE,
+            ))
+
+        self._current_longs  = target_longs
+        self._current_shorts = target_shorts
+        return signals
+\end{mdCodice}
+
+\section{Maintenance: retraining and data freshness}\label{custom:maintenance-retraining-and-data-freshness}
+
+The system needs to know how often the strategy retrains and how often the
+data it uses must be re-downloaded. It needs this to actually schedule the work
+--- live and in the TEST broker simulation --- not for documentation.
+
+\textbf{In most cases you do not need to write anything.} These cadences are
+usually already in the code, and the system reads them from there.
+
+From the parameters the strategy already exposes:
+
+\begingroup\small
+\begin{longtable}{@{}ll@{}}
+\toprule
+\textbf{if \cod{default\_params} contains...} & \textbf{it is read as} \\
+\midrule\endfirsthead
+\toprule
+\textbf{if \cod{default\_params} contains...} & \textbf{it is read as} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\mdCodiceLungo{retrain\_\allowbreak{}every\_\allowbreak{}days}, \cod{retrain\_days} & retraining in days \\
+\rigaTenue \cod{retrain\_every}, \mdCodiceLungo{retrain\_\allowbreak{}every\_\allowbreak{}bars} & retraining in bars \\
+\cod{retrain\_dd}, \mdCodiceLungo{retrain\_\allowbreak{}on\_\allowbreak{}drawdown\_\allowbreak{}pct} & drawdown threshold \\
+\rigaTenue \mdCodiceLungo{data\_\allowbreak{}refresh\_\allowbreak{}every\_\allowbreak{}days} & data freshness \\
+\end{longtable}
+\endgroup
+
+A threshold written as a fraction (\cod{retrain\_dd=0.05}) is recognised as 5\%,
+not as 0.05\%.
+
+A cadence in bars becomes time with the strategy's timeframe and market: 16
+M15 bars are 4 hours on forex and crypto (24 hours a day) and 16/26 of a
+session on stocks (6.5 hours). The market is the one of the instruments in
+\cod{included\_instruments}, stocks when it lists none. Before, on a real account
+every bar counted as a day: an M15 strategy that retrains every 16 bars was
+scheduled every 16 days.
+
+And from the data sources you already declare in \cod{required\_external\_data}
+(plus \cod{required\_mms\_features} and \cod{required\_volume\_profile}): if you do not say
+how often to update them, the typical cadence of each one is used --- news every
+day, fundamentals every quarter.
+
+So a normal strategy --- one that parametrises its own retraining and declares
+the data it needs --- \textbf{adds nothing}:
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    default_params={"retrain_every_days": 14, "retrain_dd": 0.08},
+    required_external_data=["news"],
+    # and that is all: the system deduces "retrain every 14 days or on a
+    # drawdown > 8%, news to update every day"
+)
+\end{mdCodice}
+
+A strategy that does not retrain and uses no auxiliary data writes nothing at
+all: it is the most common case, and it is right that way.
+
+\subsection{When it must be declared by hand}\label{custom:when-it-must-be-declared-by-hand}
+
+Only if the cadence \textbf{appears nowhere} --- for example a model that retrains
+inside the training pipeline, without a matching parameter. In that case there
+is the \cod{maintenance} field:
+
+\begin{mdCodice}{python}{Python}
+    maintenance={
+        "retrain_every_days": 30,          # or in bars: retrain_every_bars
+        "retrain_on_drawdown_pct": 5.0,    # the drop threshold
+        "data_refresh_every_days": 1,      # data freshness
+        "notes": "why this cadence",
+    },
+\end{mdCodice}
+
+All the keys are optional.
+
+\textbf{Do not write it if the value already exists elsewhere.} Duplicating it
+creates two numbers free to diverge: you change the parameter, you forget the
+field, and the system schedules on the old cadence. \cod{retrain\_on\_drawdown\_pct}
+fires when the threshold is crossed, not for the whole time you stay below it:
+it becomes ready again when the drop recovers, otherwise a prolonged decline
+would retrain every day.
+
+\subsection{Retraining inside the strategy's own code}\label{custom:retraining-inside-the-strategys-own-code}
+
+There are two kinds of retraining, and the runner treats them differently:
+
+\begin{itemize}
+\item \textbf{a component with a training pipeline} (\cod{pipeline.py},
+\cod{run\_ml\_pipeline.py} or an \cod{ml/} folder next to \cod{strategy.py}): the runner
+launches the pipeline at the declared cadence, as in the backtest;
+\item \textbf{a strategy that refits its model by itself}, inside \cod{generate\_signals}
+(every N bars, every few hours, on a drawdown): there is nothing to launch.
+Live and in the TEST simulation the journal says it once --- \emph{``retraining
+every 4 hours happens inside its own code, nothing to launch here: its
+refits appear in this journal when they happen''} --- and then shows each
+refit, if the strategy reports it with \cod{runner\_events} (next paragraph).
+\end{itemize}
+
+Declaring the cadence (\cod{retrain\_every\_bars}, \cod{retrain\_every\_days} or
+\cod{maintenance}) is still useful in the second case: it is what the maintenance
+panel shows. The cadence is written as people say it: \emph{every 4 hours},
+\emph{every 10 minutes}, \emph{every day}, \emph{every 14 days}.
+
+Before, the runner launched the training pipeline also for the strategies of
+the second kind, which have none: the step failed every time, and the refits
+that did happen were invisible.
+
+\subsection{Telling the live journal what happens: \cod{runner\_events}}\label{custom:telling-the-live-journal-what-happens-runnerevents}
+
+A strategy can keep a list called \cod{runner\_events} and append to it what is
+worth knowing while it runs: a model refitted, a datum that is missing, a
+filter that switched off trading. Live, the stream empties the list after
+every bar and writes each item into the runner's journal, with its colour.
+
+\begin{mdCodice}{python}{Python}
+class MyStrategy:
+    def __init__(self, ...):
+        self.runner_events = []        # the live journal reads and empties it
+
+    def generate_signals(self, t, data, ...):
+        if self._refit_due(t):
+            n = self._fit(...)
+            self.runner_events.append({
+                "text": f"model refit on {n} bars up to {t:%Y-%m-%d %H:%M}",
+                "kind": "maintenance",   # info | maintenance | warning
+                "time": str(t),          # the bar it refers to
+            })
+            del self.runner_events[:-50] # in backtest nobody empties it
+        ...
+\end{mdCodice}
+
+The rules:
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.294\linewidth-2\tabcolsep\relax}L{\dimexpr 0.706\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+ &  \\
+\midrule\endfirsthead
+\toprule
+ &  \\
+\midrule\endhead
+\bottomrule\endlastfoot
+an item & a text; a dictionary \mdCodiceLungo{\{\textquotedbl{}text\textquotedbl{},\allowbreak{} \textquotedbl{}kind\textquotedbl{},\allowbreak{} \textquotedbl{}time\textquotedbl{}\}}; or a pair \cod{(kind,\ text)} \\
+\rigaTenue \cod{kind} & \cod{info} (default), \cod{maintenance}, \cod{warning}; anything else becomes \cod{info} \\
+per bar & at most 20 lines, then one line saying how many more there were \\
+\rigaTenue the replayed history & when the stream builds the strategy it replays the past bars: those events are the past. The first time the journal gets \textbf{one line} with how many there were and the last one; on later rebuilds (new extra data, a restart) only the items whose \cod{time} is \textbf{after the last bar already seen} \\
+backtest & nobody reads the list: keep only the last items (\mdCodiceLungo{del self.\allowbreak{}runner\_\allowbreak{}events[:-50]}) \\
+\end{longtable}
+\endgroup
+
+Put \cod{time} on the items: without it, the events produced while replaying the
+history cannot be told apart from the new ones, and on a rebuild they are
+dropped.
+
+\section{The data port: \cod{data\_port.py}}\label{custom:the-data-port-dataportpy}
+
+If the strategy reads data that \textbf{does not exist yet} at the moment it will
+run live --- news, a proprietary feed, anything arriving from outside --- it must
+tell the system how to get it.
+
+The key point: \textbf{the strategy always reads from the same folder}, in backtest
+and live. Only who fills it changes. In backtest the files are already there
+because they cover the past; live the port downloads what follows and
+writes it \textbf{to the same place}. That way the strategy's code does not change by
+one line between the two worlds, and there is no way they read different data.
+
+It is written in a \cod{data\_port.py} file inside the strategy's folder:
+
+\begin{mdCodiceSemplice}{testo}
+strategies/<name>/
+    strategy.py
+    data_port.py      <-- here
+\end{mdCodiceSemplice}
+
+\begin{mdCodice}{python}{Python}
+"""Data port of <name>: gets <what> the strategy reads."""
+import datetime as _dt
+
+FOLDER = "data/news"        # where the backtest reads (optional, informative)
+
+
+def fetch(base_path, *, symbols=None, start=None, end=None, log=print) -> dict:
+    """Downloads what is missing and writes it into FOLDER."""
+    finish = end or _dt.date.today().isoformat()
+    ...
+    return {"ok": True, "written": 12}
+\end{mdCodice}
+
+\textbf{One mandatory function}: \cod{fetch}. All the arguments after \cod{base\_path} are
+optional and can be ignored.
+
+What happens next, with nothing else on your part:
+
+\begin{itemize}
+\item the system \textbf{discovers} it from the file name, no registration needed;
+\item it calls it live on the maintenance cadence, and once at the start of a
+backtest to fill the gaps;
+\item if the strategy does not declare \cod{data\_refresh\_every\_days}, having a port
+already implies a \textbf{daily} cadence --- the most cautious one;
+\item if the port fails, the runner \textbf{carries on}: the strategy works on the data
+it has and the problem goes into the log. Stopping everything because a feed
+does not answer would be worse than the missing data.
+\end{itemize}
+
+\textbf{Before writing a port, check whether the data is a category.} The data
+categories (Settings \guilsinglright{} Data) have a \textbf{source} that keeps them up to date by
+itself --- news, earnings, fundamentals, policy rates, macro series, MMS
+features, and any category you create once you write its \cod{\_source.py}
+(\cod{DATA\_SOURCE\_TEMPLATE.md}). For those \textbf{no port needs writing}: declare them
+in \cod{required\_external\_data} and the system downloads what is missing at the
+start of a backtest (up to the end of its period), and keeps them updated live
+at your cadence, in the background. New rows are \textbf{added} to the files; the
+rows already there never change.
+
+The port is for data that is private to the strategy and that no category
+describes. It must not write into the folder of a category: two writers with
+different rules on the same files is exactly the divergence this whole
+mechanism exists to prevent.
+
+\subsection{Live: the new rows go to \cod{data/live}}\label{custom:live-the-new-rows-go-to-datalive}
+
+While a live runner is on, what a port (or a category source) downloads does
+not go into the files of \cod{data/} that the backtests read, but into
+\cod{data/live/}, with the same folders (\cod{data/news/AAPL.parquet} \textrightarrow{}
+\cod{data/live/news/AAPL.parquet}), and the runner reads the two together. The
+strategy does not need to know: inside the runner \cod{pd.read\_parquet},
+\cod{pd.read\_csv} and \cod{pd.read\_feather} on a file of \cod{data/} return the rows of
+\cod{data/} followed by those of \cod{data/live}. The user merges them into \cod{data/}
+from Settings \guilsinglright{} Data \guilsinglright{} Live data (the check fills the empty periods or asks)
+or deletes them; outside the runner --- a backtest, a page --- only \cod{data/} is
+seen.
+
+What a port should do:
+
+\begin{itemize}
+\item \textbf{write with \mdCodiceLungo{data.\allowbreak{}estendi.\allowbreak{}estendi(\allowbreak{}path,\allowbreak{} new\_\allowbreak{}rows,\allowbreak{} key)}}: it adds only
+the rows the file lacks, keeps the file's format (a CSV its header,
+separator and date style) and, live, writes into \cod{data/live} by itself.
+\cod{key=\textquotedbl{}index\textquotedbl{}} for a series with the dates as index, a list of columns for
+events (\mdCodiceLungo{[\textquotedbl{}date\textquotedbl{},\allowbreak{} \textquotedbl{}headline\textquotedbl{}]});
+\item \textbf{restart from \mdCodiceLungo{data.\allowbreak{}estendi.\allowbreak{}ultima\_\allowbreak{}data(\allowbreak{}path)}}: live it is the most
+recent date between \cod{data/} and \cod{data/live};
+\item \textbf{look for files with \cod{data.vivo.esiste(path)} and
+\mdCodiceLungo{data.\allowbreak{}vivo.\allowbreak{}elenca(\allowbreak{}folder,\allowbreak{} \textquotedbl{}*.\allowbreak{}parquet\textquotedbl{})}}: \cod{Path.exists()} sees only
+\cod{data/}, so live a file downloaded the day before would look missing and be
+downloaded again from the start.
+\end{itemize}
+
+A port that writes on its own with pandas --- \cod{df.to\_parquet(path)},
+\mdCodiceLungo{df.\allowbreak{}to\_\allowbreak{}csv(\allowbreak{}path,\allowbreak{} mode=\allowbreak{}\textquotedbl{}a\textquotedbl{})}, a temporary file then \cod{os.replace} --- is
+intercepted live: the new rows go into \cod{data/live} with the format of the
+file, never into \cod{data/}. A write with \cod{open()} (a JSON, a text file) cannot
+be intercepted: ask where to write with \cod{data.vivo.destinazione(path)} --- the
+path itself outside the live, its copy in \cod{data/live} inside.
+
+\subsection{Critical points}\label{custom:critical-points}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.294\linewidth-2\tabcolsep\relax}L{\dimexpr 0.403\linewidth-2\tabcolsep\relax}L{\dimexpr 0.303\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{What} & \textbf{\mdSi{} Right} & \textbf{\mdNo{} Wrong} \\
+\midrule\endfirsthead
+\toprule
+\textbf{What} & \textbf{\mdSi{} Right} & \textbf{\mdNo{} Wrong} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\mdCodiceLungo{super(\allowbreak{}).\allowbreak{}\_\allowbreak{}\_\allowbreak{}init\_\allowbreak{}\_\allowbreak{}(\allowbreak{})} & With no arguments & With \cod{**kwargs} \textrightarrow{} crash \\
+\rigaTenue \cod{style} / \mdCodiceLungo{allowed\_\allowbreak{}asset\_\allowbreak{}classes} & \cod{@property} & A static class attribute \\
+Price access & \mdCodiceLungo{ind.\allowbreak{}close.\allowbreak{}loc[:t\_\allowbreak{}dec]} & \mdCodiceLungo{data[sym][\textquotedbl{}close\textquotedbl{}]} \\
+\rigaTenue Whole bar & \cod{ind.high}, \cod{ind.low}, \cod{ind.open}, \cod{ind.volume} --- or \cod{ind.ohlcv()} & \cod{ind.df} (does not exist) \\
+Return type & \cod{list[Signal]} & \cod{dict[str,\ float]} \\
+\rigaTenue Closing a position & \mdCodiceLungo{flat\_\allowbreak{}signal(\allowbreak{}sym,\allowbreak{} .\allowbreak{}.\allowbreak{}.\allowbreak{})} & \cod{\{sym:\ 0\}} \\
+\cod{logger} in \cod{\_\_init\_\_} & \mdCodiceLungo{logger.\allowbreak{}debug(\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{})} & \cod{logger.info(...)} \textrightarrow{} floods the log \\
+\end{longtable}
+\endgroup
+
+\subsection{Handling positions between rebalances}\label{custom:handling-positions-between-rebalances}
+
+A symbol missing from the list means ``I hold'' (see the contract above): a
+strategy with a periodic rebalance (e.g. weekly) can return \cod{[]} outside the
+rebalance days, and the book stays as it is. What it must not do is emit only
+part of the book on those days: the signals of a bar are sized together, so
+the ones emitted would be resized while the others stay put. Either nothing,
+or the whole current book, as below:
+
+\begin{mdCodice}{python}{Python}
+def __init__(self, rebalance_every: int = 5, ...):
+    super().__init__()
+    self._days_since_rebalance: int = 9999  # forces a rebalance at the first step
+    self._current_longs:  set[str] = set()
+    self._current_shorts: set[str] = set()
+
+def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+    self._days_since_rebalance += 1
+    if self._days_since_rebalance < self.rebalance_every:
+        # Outside the rebalance: re-emit the unchanged Signals
+        return self._emit_current(t_execution)
+
+    self._days_since_rebalance = 0
+    # ... recompute the target and build the Signals ...
+
+def _emit_current(self, t_execution: datetime) -> list[Signal]:
+    signals = []
+    for sym in self._current_longs:
+        signals.append(Signal(symbol=sym, side=Side.LONG,
+                              target_vol=self.target_vol, timestamp=t_execution,
+                              style=self._STYLE))
+    for sym in self._current_shorts:
+        signals.append(Signal(symbol=sym, side=Side.SHORT,
+                              target_vol=self.target_vol, timestamp=t_execution,
+                              style=self._STYLE))
+    return signals
+\end{mdCodice}
+
+Initialising \mdCodiceLungo{\_\allowbreak{}days\_\allowbreak{}since\_\allowbreak{}rebalance =\allowbreak{} 9999} (instead of 0) guarantees that the
+first step is always a rebalance, with no separate \cod{if\ first\_run} logic.
+
+See \mdCodiceLungo{strategies/\allowbreak{}\_\allowbreak{}ising\_\allowbreak{}inverse/\allowbreak{}strategy.\allowbreak{}py} for a complete example.
+
+\chapter{Shared indicators}\label{custom:shared-indicators}
+
+\cod{indicators\_by\_symbol[sym]} is a \mdCodiceLungo{core.\allowbreak{}indicators.\allowbreak{}PrecomputedIndicators}: the
+engine builds it once per symbol, on the whole range, before the folds run
+(there is no look-ahead as long as the strategy slices with
+\cod{.loc[:t\_decision]}). It holds the raw bar and a fixed set of indicators, all
+\cod{pd.Series} on the same \cod{DatetimeIndex}:
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.394\linewidth-2\tabcolsep\relax}L{\dimexpr 0.485\linewidth-2\tabcolsep\relax}L{\dimexpr 0.122\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Field} & \textbf{What it is} & \textbf{Window} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Field} & \textbf{What it is} & \textbf{Window} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{open}, \cod{high}, \cod{low}, \cod{close}, \cod{volume} & the raw bar (\cod{ohlcv()} returns them as one DataFrame) & --- \\
+\rigaTenue \cod{log\_returns}, \cod{returns\_pct} & bar-to-bar returns & --- \\
+\cod{atr} & Average True Range (Wilder) & 14 \\
+\rigaTenue \cod{sma\_fast}, \cod{sma\_slow} & simple moving averages & 20, 100 \\
+\cod{zscore} & (close \textminus{} mean) / std & 20 \\
+\rigaTenue \cod{rolling\_std} & std of the pct returns & 20 \\
+\cod{realized\_vol} & annualised vol of the log returns & 60 \\
+\rigaTenue \cod{regression\_slope}, \cod{regression\_r2} & OLS slope of log(close) and its R\textsuperscript{2} & 90 \\
+\cod{rolling\_beta} & beta against the benchmark (SPY) & 60 \\
+\end{longtable}
+\endgroup
+
+Any other window or indicator is computed from the bar, inside
+\cod{generate\_signals}, on the data up to \cod{t\_decision}:
+
+\begin{mdCodice}{python}{Python}
+close = ind.close.loc[:t_decision]
+sma_200 = close.rolling(200).mean().iloc[-1]
+d = close.diff()
+up = d.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+dn = (-d).clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+rsi_14 = (100 - 100 / (1 + up / dn)).iloc[-1]
+\end{mdCodice}
+
+For a D1 strategy recomputing a window at every bar costs little. When it does
+not (long windows on intraday bars, many symbols), compute the whole series
+once --- on the first call, or from data passed by \cod{prepare\_extra\_data} --- and
+read it with \cod{.loc[:t\_decision]} afterwards.
+
+\section{The indicator pool and \cod{required\_indicators}}\label{custom:the-indicator-pool-and-requiredindicators}
+
+\cod{core/indicator\_pool.py} names indicators with strings, \cod{\textless{}base\textgreater{}\_\textless{}param1\textgreater{}\_\textless{}param2\textgreater{}...}:
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.277\linewidth-2\tabcolsep\relax}L{\dimexpr 0.348\linewidth-2\tabcolsep\relax}L{\dimexpr 0.375\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Name} & \textbf{Examples} & \textbf{What it does} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Name} & \textbf{Examples} & \textbf{What it does} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{sma\_\textless{}N\textgreater{}} & \cod{sma\_50}, \cod{sma\_200} & Simple Moving Average over N bars \\
+\rigaTenue \cod{ema\_\textless{}N\textgreater{}} & \cod{ema\_21}, \cod{ema\_50} & Exponential Moving Average \\
+\cod{rsi\_\textless{}N\textgreater{}} & \cod{rsi\_14} & Relative Strength Index \\
+\rigaTenue \cod{atr\_\textless{}N\textgreater{}} & \cod{atr\_14} & Average True Range \\
+\cod{bb\_\textless{}N\textgreater{}\_\textless{}std\textgreater{}} & \cod{bb\_20\_2} & Bollinger bands, N periods, std multiplier \\
+\rigaTenue \cod{realized\_vol\_\textless{}N\textgreater{}} & \cod{realized\_vol\_21}, \cod{realized\_vol\_252} & Realized volatility (annualised) \\
+\mdCodiceLungo{momentum\_\allowbreak{}\textless{}lookback\textgreater{}\_\allowbreak{}\textless{}skip\textgreater{}} & \cod{momentum\_252\_21} & Return from \cod{lookback} to \cod{skip} bars ago \\
+\rigaTenue \cod{zscore\_\textless{}N\textgreater{}} & \cod{zscore\_60} & Rolling z-score of the returns \\
+\cod{drawdown} & \cod{drawdown} & Current drawdown vs the running max \\
+\end{longtable}
+\endgroup
+
+\textbf{The engine does not pass the pool to \cod{generate\_signals} yet.} The names in
+\cod{required\_indicators} say what the strategy uses (the dashboard lists them);
+they do not add attributes to \cod{indicators\_by\_symbol[sym]}, and a strategy that
+declares them is not exercised by the agent's quick check (its walk-forward is
+the test). A strategy that wants the pool builds one of its own (see
+\hyperref[custom:usage-pattern-today]{Usage pattern (today)}).
+
+\section{Registering new built-in indicators}\label{custom:registering-new-built-in-indicators}
+
+If you add one you use often, register it in the global pool:
+
+\begin{mdCodice}{python}{Python}
+# In a module loaded at start-up (e.g. my_extension.py)
+from core.indicator_pool import register_indicator
+
+def _my_oscillator(df, period):
+    # ... compute ...
+    return series
+
+register_indicator("my_osc", _my_oscillator)
+# Now an IndicatorPool can compute "my_osc_14"
+\end{mdCodice}
+
+\section{The strategy does not appear in \guillemotleft{}Run backtest\guillemotright{}}\label{custom:the-strategy-does-not-appear-in-run-backtest}
+
+Almost always \cod{backtest\_script} is missing from the descriptor:
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    name="my_strategy",
+    ...
+    backtest_script="strategies/my_strategy/run_backtest.py",
+)
+\end{mdCodice}
+
+\cod{list\_available\_strategies()} lists only the strategies whose descriptor
+declares the script: it is how the system tells a runnable strategy from a
+support library. Without that field the strategy is still discovered by the
+registry --- it appears in the startup logs with \cod{[OK]} --- but it is not in the
+list of backtests, and that is easy to misread.
+
+Quick check:
+
+\begin{mdCodiceSemplice}{testo}
+python -c "from execution.backtest_runner import list_available_strategies; \
+           print('my_strategy' in list_available_strategies())"
+\end{mdCodiceSemplice}
+
+\chapter{The backtest runs but the stream does not appear in \guillemotleft{}Streams\guillemotright{}}\label{custom:the-backtest-runs-but-the-stream-does-not-appear-in-streams}
+
+\cod{output\_path\_pattern} is missing. They are two different things and both are
+needed:
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    # so that it appears in (*@\guillemotleft{}@*)Run backtest(*@\guillemotright{}@*)
+    backtest_script="strategies/my_strategy/run_backtest.py",
+
+    # so that the RESULT appears in (*@\guillemotleft{}@*)Streams(*@\guillemotright{}@*)
+    output_path_pattern="output/strategies/wf_my_strategy_oos_equity*.parquet",
+    stream_type="equity_curve",     # or pnl_daily, pnl_sparse
+    stream_category="d1",           # or intraday
+)
+\end{mdCodice}
+
+The stream registry skips with \cod{continue} every descriptor lacking
+\cod{output\_path\_pattern}: without it, it would not know where to look for the
+result. \cod{run\_walkforward} writes the file as \cod{wf\_\textless{}name\textgreater{}\_oos\_equity.parquet},
+so the pattern must be written with the strategy's name.
+
+Quick check:
+
+\begin{mdCodiceSemplice}{testo}
+python -c "from dashboard.config import build_streams_config; \
+           print('my_strategy' in [s.name for s in build_streams_config()])"
+\end{mdCodiceSemplice}
+
+\chapter{Declaring a custom category}\label{custom:declaring-a-custom-category}
+
+Categories are no longer a fixed list: they can be added from Config or from
+the Data page, and a strategy can declare them like any other.
+
+\begin{mdCodice}{python}{Python}
+from data.universe import AssetClass
+
+class MyStrategy:
+    _ALLOWED = {AssetClass.FX_SPOT}              # a system category
+    _ALLOWED = {"physical_energy"}               # a category you added
+    _ALLOWED = {AssetClass.FX_SPOT, "physical_energy"}   # both
+\end{mdCodice}
+
+The three forms are equivalent: the comparison is on the strings, so
+\cod{AssetClass.FX\_SPOT}, \cod{\textquotedbl{}fx\_spot\textquotedbl{}} and \cod{\textquotedbl{}FX\_SPOT\textquotedbl{}} mean the same thing.
+
+The identifier to use is the one shown next to the name in Config (in
+monospace): \cod{physical\_energy}, not \cod{Physical\ energy}.
+
+\textbf{One thing to watch.} If you delete a category that a strategy declares,
+the strategy is left with an empty universe and the backtest stops saying
+there are not enough symbols. Deleting from Config asks where to move the
+assets, but the strategies naming the category must be updated by hand.
+
+\chapter{Multi-timeframe: INDICATORS on higher timeframes}\label{custom:multi-timeframe-indicators-on-higher-timeframes}
+
+\begin{mdNota}
+Two distinct mechanisms, often confused because they used to have the same
+title. Here: \textbf{indicators} computed on a larger TF, named with the \cod{@\textless{}TF\textgreater{}}
+suffix. Further on: \textbf{whole OHLCV series} on other TFs, with
+\cod{extra\_timeframes} --- \hyperref[custom:multi-timeframe-additional-series-extratimeframes]{Multi-timeframe: additional SERIES}.
+They can be used together.
+\end{mdNota}
+
+\textbf{What works today.} The \cod{@\textless{}TF\textgreater{}} names belong to \mdCodiceLungo{core.\allowbreak{}indicator\_\allowbreak{}pool.\allowbreak{}IndicatorPool}.
+The engine does not pass the pool to \cod{generate\_signals} (see
+\hyperref[custom:shared-indicators]{Shared indicators}): \cod{ind.get(\textquotedbl{}sma\_50@H4\textquotedbl{})} does not exist
+on \cod{indicators\_by\_symbol[sym]}. Two supported routes:
+
+\begin{itemize}
+\item \textbf{\cod{extra\_timeframes}} (recommended): the runner attaches the series of the
+other timeframes to the instance, \mdCodiceLungo{self.\allowbreak{}timeframes[\textquotedbl{}H4\textquotedbl{}][\textquotedbl{}EURUSD\textquotedbl{}]} \textrightarrow{} an
+OHLCV DataFrame, already aligned to the common period. You compute the
+indicator on the \textbf{last closed bar} of that series;
+\item \textbf{a pool of your own} inside the strategy, built on the data that
+\cod{prepare\_extra\_data} passes to the constructor (the pattern at the end of
+this section).
+\end{itemize}
+
+\section{Syntax}\label{custom:syntax}
+
+The \cod{@\textless{}TF\textgreater{}} suffix on the indicator's name:
+
+\begin{mdCodice}{python}{Python}
+pool.precompute([
+    "atr_14",            # base-TF ATR
+    "sma_50@H4",         # SMA 50 computed on H4
+    "sma_200@D1",        # SMA 200 computed on D1
+    "rsi_14@H4",         # RSI 14 computed on H4
+])
+\end{mdCodice}
+
+Supported timeframes: \cod{M5}, \cod{M15}, \cod{M30}, \cod{H1}, \cod{H4}, \cod{D1}, \cod{W1}. The minimum granularity is M5 because it is the finest data currently in cache (Polygon equity, Dukascopy FX). To support M1 in future, just add the corresponding row to \cod{TIMEFRAME\_MAP} in \cod{core/indicator\_pool.py}, ONLY after M1 data is actually available.
+
+Constraint: the target timeframe must be \textbf{\textgreater{}=} the base one. A D1 strategy cannot request M5 indicators (M5 bars cannot be derived from D1 bars).
+
+\section{Access from the strategy}\label{custom:access-from-the-strategy}
+
+With \cod{extra\_timeframes=[\textquotedbl{}H4\textquotedbl{}]} in the DESCRIPTOR:
+
+\begin{mdCodice}{python}{Python}
+def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+    h4 = self.timeframes.get("H4", {}).get("EURUSD")
+    if h4 is None:
+        return []                                   # not attached: nothing to decide
+    closed = h4.loc[h4.index < t_decision]           # only the H4 bars already closed
+    sma_h4 = closed["close"].rolling(50).mean().iloc[-1]
+    atr_m5 = indicators_by_symbol["EURUSD"].atr.loc[:t_decision].iloc[-1]
+    # ... logic ...
+\end{mdCodice}
+
+Whether the bar labelled \cod{t\_decision} is closed depends on how the file
+labels its bars: \cod{strategies/\_mtf\_esempio/} shows the check for the D1/H4 case.
+
+\section{Anti-leak guarantee (important)}\label{custom:anti-leak-guarantee-important}
+
+The pool applies a precise rule to prevent look-ahead bias:
+
+\begin{mdNota}
+A bar of the target timeframe becomes visible to the strategy \textbf{only after it closes}.
+\end{mdNota}
+
+Example (base M5, target H4):
+
+\begin{itemize}
+\item the strategy decides at the M5 timestamp 14:30
+\item H4 bar \cod{[12:00-16:00]} is ``in progress'' (it will close at 16:00) \textrightarrow{} \textbf{NOT visible}
+\item H4 bar \cod{[08:00-12:00]} is already closed \textrightarrow{} \textbf{visible}, value used by the strategy
+\end{itemize}
+
+So \cod{sma\_200@H4} read at 14:30 is using an SMA bar computed on data up to 12:00. The minimum necessary lag, no extra delay.
+
+When the next H4 closes (at 16:00 in the example), the value becomes available on the 16:00 M5 bar --- a strategy deciding at 16:00 can already use it. Consistent with the engine's T+1 pattern (signal computed at the close, trade at the next open).
+
+\section{Internal implementation (for those who want to understand)}\label{custom:internal-implementation-for-those-who-want-to-understand}
+
+\cod{core/indicator\_pool.py} handles the multi-timeframe in 3 steps:
+
+\begin{enumerate}
+\item Resample of the base dataframe (M5) to the target (H4) with \mdCodiceLungo{closed=\allowbreak{}\textquotesingle{}right\textquotesingle{},\allowbreak{} label=\allowbreak{}\textquotesingle{}right\textquotesingle{}} (bar \cod{[12:00-16:00]} has index 16:00)
+\item Computation of the indicator on the resampled dataframe
+\item Reindex onto the base index with \cod{method=\textquotesingle{}ffill\textquotesingle{}}: the target bar's value is propagated onto the base bars \textbf{starting from the target bar's own index} (= its close time)
+\end{enumerate}
+
+The anti-leak guarantee comes from the semantics of \cod{ffill}: a target bar with close time T propagates its value ONLY from T onwards, never onto base timestamps in the range \cod{[T-target\_tf,\ T)} (that is, while the bar is forming). No artificial shifts are needed, and it is impossible for the strategy to ``see the future''.
+
+\section{Usage pattern (today)}\label{custom:usage-pattern-today}
+
+The system has two indicator infrastructures side by side:
+
+\begin{itemize}
+\item \textbf{\mdCodiceLungo{core.\allowbreak{}indicators.\allowbreak{}PrecomputedIndicators}}: a dataclass with fixed fields, used by the engine and the existing strategies. Single timeframe. It holds:
+
+\begin{itemize}
+\item the \textbf{raw bar}: \cod{open}, \cod{high}, \cod{low}, \cod{close}, \cod{volume} (pd.Series), or \cod{ohlcv()} which returns them together as a DataFrame;
+\item the \textbf{derived indicators}: \cod{atr}, \cod{sma\_fast}, \cod{sma\_slow}, \cod{regression\_slope}, \cod{regression\_r2}, \cod{zscore}, \cod{rolling\_std}, \cod{realized\_vol}, \cod{log\_returns}, \cod{returns\_pct}, and the optional \cod{rolling\_beta}, \cod{mms}, \cod{volume\_profile\_zones}.
+\end{itemize}
+
+\cod{has\_full\_bars()} says whether open/high/low are the real ones: on a source lacking those fields \cod{ohlcv()} falls back to \cod{close} instead of raising, and this method lets you notice.
+\item \textbf{\mdCodiceLungo{core.\allowbreak{}indicator\_\allowbreak{}pool.\allowbreak{}IndicatorPool}}: a dynamic string-keyed pool (\cod{sma\_200}, \cod{rsi\_14@H4}, etc.), it supports multi-timeframe and automatic routing per asset class. Not wired into the engine yet.
+\end{itemize}
+
+For a strategy that wants the pool, the clean route today is to \textbf{instantiate \cod{IndicatorPool} internally}, on the data the \cod{prepare\_extra\_data} hook passes to the constructor:
+
+\begin{mdCodice}{python}{Python}
+from core.indicator_pool import IndicatorPool
+from strategies.base import BaseAtomicStrategy
+
+def prepare_extra_data(cfg: dict) -> dict:
+    from data.loader import load_fx_pair
+    pairs = ["EURUSD", "GBPUSD"]
+    return {"all_data": {p: load_fx_pair(p, interval="M5") for p in pairs}}
+
+class FXMultiTFTrend(BaseAtomicStrategy):
+    def __init__(self, all_data: dict, base_tf: str = "M5", **params):
+        super().__init__()
+        # A multi-TF pool private to the strategy
+        self._pool = IndicatorPool(data=all_data, base_timeframe=base_tf)
+        self._pool.precompute([
+            "atr_14",            # M5 ATR (base)
+            "sma_50@H4",         # SMA on H4 (resample + anti-leak)
+            "sma_200@D1",        # SMA on D1
+            "rsi_14@H4",
+        ])
+
+    def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+        # indicators_by_symbol comes from the engine (PrecomputedIndicators),
+        # the multi-TF values come from the internal pool
+        for sym in self._pool.data:
+            sma_d1 = self._pool.get(sym, "sma_200@D1").loc[:t_decision].iloc[-1]
+            sma_h4 = self._pool.get(sym, "sma_50@H4").loc[:t_decision].iloc[-1]
+            rsi_h4 = self._pool.get(sym, "rsi_14@H4").loc[:t_decision].iloc[-1]
+            # ... multi-TF logic ...
+\end{mdCodice}
+
+The keys returned by \cod{prepare\_extra\_data} reach the constructor as keyword
+arguments (see \hyperref[custom:optional-hooks-for-strategies-with-special-needs]{Optional hooks}).
+
+In future the engine may become natively multi-TF by integrating \cod{IndicatorPool} as the default. Until then, the routes above are the supported ones.
+
+\chapter{Universe filtering}\label{custom:universe-filtering}
+
+Every strategy can filter the available universe in two ways:
+
+\section{Excluded (blacklist)}\label{custom:excluded-blacklist}
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    excluded_instruments=["TSLA", "GME", "AMC"],
+)
+\end{mdCodice}
+
+The strategy does not trade these tickers. All the other tickers in the
+universe are allowed.
+
+\section{Included (whitelist)}\label{custom:included-whitelist}
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    included_instruments=["AAPL", "MSFT", "GOOGL", "AMZN", "META"],
+)
+\end{mdCodice}
+
+The strategy trades ONLY these 5 tickers. Everything else is ignored.
+
+\textbf{Rule}: if \cod{included\_instruments} is non-empty, it overrides \cod{excluded\_instruments}.
+
+\section{Helper}\label{custom:helper}
+
+\begin{mdCodice}{python}{Python}
+from strategies.registry import filter_universe
+
+filtered = filter_universe(symbols_full_universe, DESCRIPTOR)
+# filtered holds only the tickers the strategy allows
+\end{mdCodice}
+
+\section{FX strategies}\label{custom:fx-strategies}
+
+FX spot pairs (\cod{AssetClass.FX\_SPOT}) are handled transparently by the framework. A strategy trading FX simply declares:
+
+\begin{mdCodice}{python}{Python}
+class FXTrendStrategy(BaseAtomicStrategy):
+    _ALLOWED = {AssetClass.FX_SPOT}
+
+    @property
+    def allowed_asset_classes(self) -> set[AssetClass]:
+        return self._ALLOWED
+\end{mdCodice}
+
+Nothing else needs touching: the framework automatically handles:
+
+\begin{enumerate}
+\item \textbf{Data loading}: \cod{load\_universe()} detects FX symbols and loads them from \cod{data/cache\_fx\_d1/} (Dukascopy) instead of yfinance.
+\item \textbf{Indicator annualisation}: \cod{realized\_vol} for FX uses 260 bars/year instead of 252 (FX trades 5 days a week without equity holidays).
+\item \textbf{Execution costs}: the engine applies \cod{fx\_spread\_bps=0.5} and \cod{fx\_slippage\_bps=0.5} for every FX trade, instead of the equity \cod{spread\_bps=2.0} / \cod{slippage\_bps=5.0}. The round-trip cost on a major pair is \textasciitilde{}2 bps, reflecting interbank liquidity.
+\end{enumerate}
+
+The FX cost parameters can be overridden in the \cod{PortfolioConfig} passed to the engine:
+
+\begin{mdCodice}{python}{Python}
+PortfolioConfig(
+    initial_capital=1_000_000,
+    # Standard equity costs
+    spread_bps=2.0,
+    slippage_bps=5.0,
+    # FX override (default 0.5/0.5)
+    fx_spread_bps=1.0,        # more conservative: a 1 bps half-spread
+    fx_slippage_bps=1.0,      # 1 bps slippage
+)
+\end{mdCodice}
+
+\begin{mdAttenzione}
+\mdAvviso{} \textbf{WARNING --- intraday strategies (M5/M15/M30/H1)}: point 1 above (data loading via \cod{load\_universe}) loads \textbf{D1} for every symbol (both FX and equity), \textbf{even if the strategy declares \mdCodiceLungo{timeframe=\allowbreak{}StrategyTimeframe.\allowbreak{}M5}}. The descriptor's \cod{timeframe} field is informative, it does NOT drive the loader.
+
+An intraday strategy that does not handle the problem explicitly will receive daily data and fail silently: hourly kill zones never fire (a daily timestamp is not inside London 07:00-09:00 UTC), the warm-up on an M5 EMA(200) needs 800 bars but daily gives you \textasciitilde{}250 a year, intra-bar sweep \& reclaim makes no sense. The diagnosis is treacherous: the backtest runs without errors, but makes 0 trades over 0 folds.
+
+\textbf{The solution}: a \cod{prepare\_extra\_data(cfg)} hook that loads the real intraday TF, plus the \cod{\_\_replace\_data\_for\_symbols\_\_} key in the return. Documented in:
+
+\begin{itemize}
+\item \textbf{``Intraday FX strategies''} just below (loader: \cod{load\_fx\_pair(interval=\textquotedbl{}M5\textquotedbl{})})
+\item \textbf{``Intraday equity strategies''} (loader: \mdCodiceLungo{load\_\allowbreak{}equity\_\allowbreak{}intraday(\allowbreak{}interval=\allowbreak{}\textquotedbl{}M5\textquotedbl{})})
+\item \textbf{``Internal multi-timeframe''} (the \cod{resample\_to\_tf} utility to derive H1/H4/D1 from M5)
+\end{itemize}
+
+The pattern is asset-agnostic: the fix in the runner (\cod{run\_walkforward.py} section 5b, \cod{\_\_replace\_data\_for\_symbols\_\_}) replaces \textbf{any} symbol in the \cod{data} dict, and the engine natively supports heterogeneous TFs (\mdCodiceLungo{backtest/\allowbreak{}engine.\allowbreak{}py:\_\allowbreak{}build\_\allowbreak{}trading\_\allowbreak{}calendar} takes the \cod{union} of the indices; the main loop and mark-to-market skip symbols missing at a given \cod{t}).
+\end{mdAttenzione}
+
+\section{Intraday FX strategies: the M5 pattern with \cod{prepare\_extra\_data}}\label{custom:intraday-fx-strategies-the-m5-pattern-with-prepareextradata}
+
+For any FX strategy trading on a timeframe below D1, you must:
+
+\begin{enumerate}
+\item Download M5 with \mdCodiceLungo{python scripts/\allowbreak{}download\_\allowbreak{}dukascopy\_\allowbreak{}fx.\allowbreak{}py --m5-only --yes} (populates \cod{data/cache\_fx\_m5/}). M5 granularity is the minimum the system supports.
+\item Define a \cod{prepare\_extra\_data(cfg)} hook in the descriptor that loads \cod{cache\_fx\_m5/} with \mdCodiceLungo{load\_\allowbreak{}fx\_\allowbreak{}pair(\allowbreak{}pair,\allowbreak{} interval=\allowbreak{}\textquotedbl{}M5\textquotedbl{},\allowbreak{} start=\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{},\allowbreak{} end=\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{})}.
+\item Pre-compute in the hook any timeframe-sensitive indicators too (e.g. ATR), because the framework's indicator pool will compute them on the D1 data loaded by default.
+\item Make the strategy class accept extra kwargs (\cod{ohlcv\_by\_symbol}, \cod{precomputed\_atr\_by\_symbol}, etc.) that the framework injects automatically into the constructor.
+\item Make the strategy read the data from the kwargs instead of the standard \cod{PrecomputedIndicators} (which stay at D1 granularity).
+\item \textbf{Also return from the hook the special key \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}: dict(\allowbreak{}ohlcv\_\allowbreak{}by\_\allowbreak{}symbol)}}. This is essential, because otherwise the backtest's \cod{data} dict holds the FX pairs at D1 (loaded by \cod{load\_universe}) and the engine iterates over D1 timestamps, preventing any intraday kill zone from firing.
+\end{enumerate}
+
+\subsection{Consistency with the framework's multi-TF design}\label{custom:consistency-with-the-frameworks-multi-tf-design}
+
+The framework \textbf{natively} supports symbols at heterogeneous timeframes in the backtest's \cod{data} dict. The proof is in \cod{backtest/engine.py}:
+
+\begin{itemize}
+\item \cod{\_build\_trading\_calendar} (\textasciitilde{}line 1191): the loop's time axis is the UNION of all the symbols' indices (\cod{union\_idx.union(df.index)}). So if \cod{data[\textquotedbl{}EURUSD\textquotedbl{}]} is M5 and \cod{data[\textquotedbl{}SPY\textquotedbl{}]} is D1, the loop iterates over all the M5 timestamps plus all the daily ones.
+\item Main loop (\textasciitilde{}line 909): \mdCodiceLungo{if t\_\allowbreak{}execution not in df\_\allowbreak{}sym.\allowbreak{}index: continue}. A silent skip for symbols with no bar at a given \cod{t}. So at an M5 timestamp of 09:35 the loop does not trade SPY (which only has the 00:00 daily bar).
+\item Mark-to-market (\textasciitilde{}line 1060): the same protection.
+\end{itemize}
+
+Practical consequence: replacing \cod{data[\textquotedbl{}EURUSD\textquotedbl{}]} from D1 with M5 is \textbf{architecturally legitimate} and breaks nothing. The \cod{indicator@TF} syntax (e.g. \cod{sma\_200@H4}) keeps working and stays orthogonal for higher-TF derivations inside the same strategy.
+
+\textbf{Current design limit} (a future case, not blocking today): if an ensemble combines strategies on the same symbol at different TFs (e.g. \cod{hvn\_hedge\_fx} D1 + \cod{fx\_volumetric\_intraday} M5 on the same EURUSD), \cod{data[\textquotedbl{}EURUSD\textquotedbl{}]} must be at the \textbf{finest TF required} (M5 in this case); the D1 strategy will then have to read from \cod{close@D1} (internal resample) or have its own data access channel. For the single-strategy case this is not a problem.
+
+A bare-bones minimal example (see \mdCodiceLungo{strategies/\allowbreak{}\_\allowbreak{}fx\_\allowbreak{}volumetric\_\allowbreak{}intraday/\allowbreak{}} for a complete implementation):
+
+\begin{mdCodice}{python}{Python}
+# strategies/<name>/strategy.py
+
+FX_PAIRS = ["EURUSD", "GBPUSD", "USDJPY", ...]  # the pairs the strategy trades
+
+def prepare_extra_data(cfg: dict) -> dict:
+    """Loads M5 explicitly from cache_fx_m5/ and pre-computes the M5 ATR."""
+    from data.loader import load_fx_pair
+    import pandas as pd
+
+    start = cfg.get("data", {}).get("start_date")
+    end = cfg.get("data", {}).get("end_date")
+
+    ohlcv_by_symbol, atr_by_symbol = {}, {}
+    for pair in FX_PAIRS:
+        df = load_fx_pair(pair, interval="M5", start=start, end=end)
+        if df is None or df.empty:
+            continue
+        ohlcv_by_symbol[pair] = df
+        # ATR(14) on the real M5 bars (NOT on the D1 bars the framework would use)
+        tr = pd.concat([
+            df["high"] - df["low"],
+            (df["high"] - df["close"].shift(1)).abs(),
+            (df["low"]  - df["close"].shift(1)).abs(),
+        ], axis=1).max(axis=1)
+        atr_by_symbol[pair] = tr.rolling(14, min_periods=1).mean()
+
+    if not ohlcv_by_symbol:
+        raise RuntimeError(
+            "No M5 pair loaded. Run:\n"
+            "    python scripts/download_dukascopy_fx.py --m5-only --yes"
+        )
+    return {
+        # Data passed as kwargs to the strategy's __init__
+        "ohlcv_by_symbol": ohlcv_by_symbol,
+        "precomputed_atr_by_symbol": atr_by_symbol,
+        # SPECIAL KEY read by run_walkforward.py: it replaces, in the backtest's
+        # `data` dict, the DataFrames of these symbols with the real M5 bars.
+        # Without this key, the engine keeps iterating over D1 timestamps
+        # (loaded by load_universe by default) and the hourly M5 kill zones
+        # never fire. The key is removed from the kwargs before they are
+        # passed to the strategy's __init__ (it does not reach the constructor).
+        "__replace_data_for_symbols__": dict(ohlcv_by_symbol),
+    }
+
+
+DESCRIPTOR = StrategyDescriptor(
+    name="my_fx_intraday",
+    timeframe=StrategyTimeframe.M5,
+    factory=lambda params: MyFXStrategy(**{
+        k: v for k, v in params.items() if not k.startswith("exit_")
+    }),
+    default_params={
+        # ... tunable parameters of the strategy. Do NOT put here parameters
+        # used only by prepare_extra_data (e.g. atr_period): the factory would
+        # pass them to an __init__ that does not accept them -> TypeError.
+    },
+    extra_universe_symbols=FX_PAIRS,
+    # ...
+)
+\end{mdCodice}
+
+In the strategy's \cod{\_\_init\_\_}:
+
+\begin{mdCodice}{python}{Python}
+class MyFXStrategy(BaseAtomicStrategy):
+    def __init__(
+        self,
+        # ... tunable parameters ...
+        ohlcv_by_symbol: Optional[dict] = None,
+        precomputed_atr_by_symbol: Optional[dict] = None,
+    ):
+        super().__init__()
+        # ... parameter assignments ...
+        # Preferred channel: the M5 data pre-loaded by the hook
+        self._ohlcv_by_symbol = ohlcv_by_symbol or {}
+        self._atr_by_symbol = precomputed_atr_by_symbol or {}
+\end{mdCodice}
+
+And when reading data (e.g. inside \cod{generate\_signals}):
+
+\begin{mdCodice}{python}{Python}
+def _ohlcv(self, ind, t_dec, sym):
+    """Reads OHLCV: first from the M5 data loaded by the hook, otherwise from PrecomputedIndicators."""
+    # Channel 1: the real M5 from the hook (preferred)
+    if sym in self._ohlcv_by_symbol:
+        sub = self._ohlcv_by_symbol[sym].loc[:t_dec]
+        return sub["open"], sub["high"], sub["low"], sub["close"], sub["volume"]
+    # Channel 2: fallback on PrecomputedIndicators (usually D1 - degraded mode)
+    return None  # or fallback logic if the strategy also runs on D1
+\end{mdCodice}
+
+\textbf{Common pitfalls this pattern avoids:}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.305\linewidth-2\tabcolsep\relax}L{\dimexpr 0.305\linewidth-2\tabcolsep\relax}L{\dimexpr 0.391\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Symptom} & \textbf{Cause} & \textbf{Fix} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Symptom} & \textbf{Cause} & \textbf{Fix} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\mdCodiceLungo{TypeError: \_\allowbreak{}\_\allowbreak{}init\_\allowbreak{}\_\allowbreak{}(\allowbreak{}) got unexpected keyword argument \textquotesingle{}atr\_\allowbreak{}period\textquotesingle{}} & You put \cod{atr\_period} (or another hook-only param) in \cod{default\_params} but \cod{\_\_init\_\_} does not accept it & Remove the param from \cod{default\_params}. The hook reads it from \mdCodiceLungo{cfg[\textquotedbl{}strategy\textquotedbl{}][\textquotedbl{}params\textquotedbl{}]} with a default \\
+\rigaTenue 0 trades over 0 folds, ``Backtest range \textasciitilde{}700 bars/2 years'' & You are receiving D1 (the default loader). \mdCodiceLungo{prepare\_\allowbreak{}extra\_\allowbreak{}data} is missing & Add the hook as above \\
+The log says \mdCodiceLungo{Hook returned kwargs: [.\allowbreak{}.\allowbreak{}.\allowbreak{}]} with M5 loaded, BUT ``Backtest range'' stays at \textasciitilde{}700 bars & The hook loads M5 but does NOT replace the backtest's \cod{data} dict. The engine keeps iterating over D1 & Add the key \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}: dict(\allowbreak{}ohlcv\_\allowbreak{}by\_\allowbreak{}symbol)} to the hook's return \\
+\rigaTenue Endless warm-up, the first signal never emitted & The warm-up threshold \mdCodiceLungo{bias\_\allowbreak{}ema\_\allowbreak{}slow * 4} was sized for M5 (\textasciitilde{}800 bars = 3 days of M5 = fine) but you are receiving D1 (800 bars = 3 years!) & Fix with \mdCodiceLungo{prepare\_\allowbreak{}extra\_\allowbreak{}data} + \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}} as above \\
+The ``London 07:00-09:00 UTC'' kill zone never fires & On D1 every timestamp is 00:00 UTC, so it never falls inside the window & Fix with \mdCodiceLungo{prepare\_\allowbreak{}extra\_\allowbreak{}data} as above \\
+\rigaTenue Crash with \cod{KeyError:\ \textquotesingle{}open\textquotesingle{}} or similar & The pre-loaded data does not have the required column & Check that \cod{load\_fx\_pair} returns a DataFrame with \mdCodiceLungo{[open,\allowbreak{} high,\allowbreak{} low,\allowbreak{} close,\allowbreak{} volume]} as the minimum columns \\
+\end{longtable}
+\endgroup
+
+For a complete reference implementation see \mdCodiceLungo{strategies/\allowbreak{}\_\allowbreak{}fx\_\allowbreak{}volumetric\_\allowbreak{}intraday/\allowbreak{}}.
+
+\section{Intraday equity strategies: the M5 pattern with \cod{load\_equity\_intraday}}\label{custom:intraday-equity-strategies-the-m5-pattern-with-loadequityintraday}
+
+The same \cod{prepare\_extra\_data} + \cod{\_\_replace\_data\_for\_symbols\_\_} pattern applies to intraday \textbf{equity} strategies. The symmetric loader is \cod{load\_equity\_intraday} (a clean alias over \cod{polygon\_loader.load\_minute}, with the same signature as \cod{load\_fx\_pair}):
+
+\begin{mdCodice}{python}{Python}
+from data.loader import load_equity_intraday
+df = load_equity_intraday("SPY", interval="M5", start="2020-01-01", end="2026-01-01")
+\end{mdCodice}
+
+Key differences from the FX case (important):
+
+\begin{enumerate}
+\item \textbf{A different loader}: \mdCodiceLungo{load\_\allowbreak{}equity\_\allowbreak{}intraday(\allowbreak{}symbol,\allowbreak{} interval,\allowbreak{} start,\allowbreak{} end)}. It supports \cod{interval} in \mdCodiceLungo{[\textquotedbl{}M1\textquotedbl{},\allowbreak{} \textquotedbl{}M5\textquotedbl{},\allowbreak{} \textquotedbl{}M15\textquotedbl{},\allowbreak{} \textquotedbl{}M30\textquotedbl{},\allowbreak{} \textquotedbl{}H1\textquotedbl{}]}; \cod{load\_fx\_pair} supports only \cod{[\textquotedbl{}D1\textquotedbl{},\ \textquotedbl{}M5\textquotedbl{}]}.
+\item \textbf{Cache directory}: \cod{cache\_polygon\_m\{N\}/} (N = minutes) instead of \cod{cache\_fx\_m5/}. To populate it: \mdCodiceLungo{python scripts/\allowbreak{}download\_\allowbreak{}polygon\_\allowbreak{}m5.\allowbreak{}py --pairs \textless{}SYMBOL\textgreater{} --minutes 5}.
+\item \textbf{Timezone}: \cod{load\_equity\_intraday} returns \textbf{tz-naive UTC} by default (\cod{normalize\_tz\_to\_utc=True}), for consistency with the rest of the framework. If you want tz-aware US/Eastern (handy for NYSE kill zones), pass \cod{normalize\_tz\_to\_utc=False}.
+\item \textbf{Regular hours}: filters 09:30-16:00 ET by default (\cod{regular\_hours\_only=True}). Pre-market/after-hours excluded. To include them: \cod{regular\_hours\_only=False}.
+\item \textbf{Typical range}: 78 M5 bars a day (equity regular hours) against 288 M5 bars a day (FX, 24 hours).
+\item \textbf{Costs}: the framework applies \cod{spread\_bps=2.0} + \cod{slippage\_bps=5.0} for equity, vs \cod{fx\_spread\_bps=0.5} / \cod{fx\_slippage\_bps=0.5} for FX. Over 1500 trades a year the difference is worth \textasciitilde{}3\% of the annual costs.
+\end{enumerate}
+
+Minimal example for intraday equity (structure identical to the FX case):
+
+\begin{mdCodice}{python}{Python}
+# strategies/<name>/strategy.py
+
+EQUITY_INTRADAY_SYMBOLS = ["SPY", "QQQ", "NVDA", "AAPL", "MSFT", ...]
+
+def prepare_extra_data(cfg: dict) -> dict:
+    """Loads M5 equity from cache_polygon_m5/ and pre-computes the M5 ATR."""
+    from data.loader import load_equity_intraday
+    import pandas as pd
+
+    start = cfg.get("data", {}).get("start_date")
+    end = cfg.get("data", {}).get("end_date")
+
+    ohlcv_by_symbol, atr_by_symbol = {}, {}
+    for sym in EQUITY_INTRADAY_SYMBOLS:
+        try:
+            df = load_equity_intraday(sym, interval="M5", start=start, end=end)
+        except FileNotFoundError:
+            continue
+        if df is None or df.empty:
+            continue
+        ohlcv_by_symbol[sym] = df
+        # ATR(14) on the real M5 bars
+        tr = pd.concat([
+            df["high"] - df["low"],
+            (df["high"] - df["close"].shift(1)).abs(),
+            (df["low"]  - df["close"].shift(1)).abs(),
+        ], axis=1).max(axis=1)
+        atr_by_symbol[sym] = tr.rolling(14, min_periods=1).mean()
+
+    if not ohlcv_by_symbol:
+        raise RuntimeError(
+            "No M5 equity symbol loaded. Run:\n"
+            "    python scripts/download_polygon_m5.py --yes  (needs a Polygon API key)"
+        )
+    return {
+        "ohlcv_by_symbol": ohlcv_by_symbol,
+        "precomputed_atr_by_symbol": atr_by_symbol,
+        # SPECIAL KEY (see the intraday FX section above)
+        "__replace_data_for_symbols__": dict(ohlcv_by_symbol),
+    }
+\end{mdCodice}
+
+The descriptor is \textbf{structurally identical} to the FX case, replacing:
+
+\begin{itemize}
+\item \mdCodiceLungo{extra\_\allowbreak{}universe\_\allowbreak{}symbols=\allowbreak{}EQUITY\_\allowbreak{}INTRADAY\_\allowbreak{}SYMBOLS} (equity tickers)
+\item \mdCodiceLungo{category=\allowbreak{}StrategyCategory.\allowbreak{}INTRADAY\_\allowbreak{}MEAN\_\allowbreak{}REV} (or similar)
+\item \mdCodiceLungo{timeframe=\allowbreak{}StrategyTimeframe.\allowbreak{}M5}
+\item \mdCodiceLungo{tags=\allowbreak{}[\textquotedbl{}equity\textquotedbl{},\allowbreak{} \textquotedbl{}intraday\textquotedbl{},\allowbreak{} \textquotedbl{}m5\textquotedbl{},\allowbreak{} .\allowbreak{}.\allowbreak{}.\allowbreak{}]}
+\end{itemize}
+
+\textbf{Pitfalls specific to intraday equity:}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.333\linewidth-2\tabcolsep\relax}L{\dimexpr 0.333\linewidth-2\tabcolsep\relax}L{\dimexpr 0.333\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Symptom} & \textbf{Cause} & \textbf{Fix} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Symptom} & \textbf{Cause} & \textbf{Fix} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\mdCodiceLungo{cache\_\allowbreak{}polygon\_\allowbreak{}m5/\allowbreak{}SPY.\allowbreak{}parquet} does not exist & You have not downloaded Polygon M5 & \mdCodiceLungo{python scripts/\allowbreak{}download\_\allowbreak{}polygon\_\allowbreak{}m5.\allowbreak{}py --yes} (needs a Polygon API key, NOT free like Dukascopy FX) \\
+\rigaTenue The 09:30-11:00 ET kill zone does not fire even with M5 loaded & The data is UTC-naive by default, but you are doing \cod{t.hour\ ==\ 9} expecting ET & Pass \mdCodiceLungo{normalize\_\allowbreak{}tz\_\allowbreak{}to\_\allowbreak{}utc=\allowbreak{}False} to the loader and think in ET, or shift the time windows into UTC (e.g. 14:30-16:00 UTC = 09:30-11:00 EDT in summer) \\
+Only \textasciitilde{}78 bars a day & The default \mdCodiceLungo{regular\_\allowbreak{}hours\_\allowbreak{}only=\allowbreak{}True} filters 09:30-16:00 ET & For pre-market/after-hours: \mdCodiceLungo{load\_\allowbreak{}equity\_\allowbreak{}intraday(\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{},\allowbreak{} regular\_\allowbreak{}hours\_\allowbreak{}only=\allowbreak{}False)} \\
+\rigaTenue SPY M5 + SPY D1 conflict in the same ensemble & \cod{data[\textquotedbl{}SPY\textquotedbl{}]} can hold only one TF & An architectural limit of the \cod{data} dict. If SPY is needed at both TFs: either use \mdCodiceLungo{resample\_\allowbreak{}to\_\allowbreak{}tf(\allowbreak{}data[\textquotedbl{}SPY\textquotedbl{}],\allowbreak{} \textquotedbl{}D1\textquotedbl{})} internally in the D1 strategy, or declare only one of the two TFs in \mdCodiceLungo{extra\_\allowbreak{}universe\_\allowbreak{}symbols} \\
+\end{longtable}
+\endgroup
+
+For an equity reference implementation, \textbf{there is not yet a strategy in the project} (as of this guide): the \cod{\_fx\_volumetric\_intraday} strategy is the template, replacing loader and symbols as above.
+
+\section{Multi-timeframe inside a strategy: \cod{resample\_to\_tf}}\label{custom:multi-timeframe-inside-a-strategy-resampletotf}
+
+A strategy receiving data at a given TF (e.g. M5 via \cod{prepare\_extra\_data}) can derive higher TFs internally (H1, H4, D1) with the OHLCV-aware utility:
+
+\begin{mdCodice}{python}{Python}
+from data.loader import resample_to_tf
+
+# Inside generate_signals or in __init__:
+m5_df = self._ohlcv_by_symbol[sym]      # base M5
+h1_df = resample_to_tf(m5_df, "H1")     # derived H1 for the higher-TF bias
+d1_df = resample_to_tf(m5_df, "D1")     # derived D1 for the daily levels
+\end{mdCodice}
+
+The aggregation applied is OHLCV-correct: open=first, high=max, low=min, close=last, volume=sum. \textbf{Constraint}: target TF \textgreater{}= base TF (M5 cannot be derived from D1, the intra-day information does not exist).
+
+For patterns such as ``HTF bias on H4 + entry on M5'' (Setup C of the volumetric forex manual) this is the standard way of working inside the strategy, without having to load two separate caches.
+
+\section{Mixing equity + FX in the same strategy}\label{custom:mixing-equity--fx-in-the-same-strategy}
+
+A strategy can declare \mdCodiceLungo{allowed\_\allowbreak{}asset\_\allowbreak{}classes =\allowbreak{} \{AssetClass.\allowbreak{}EQUITY\_\allowbreak{}STOCK,\allowbreak{} AssetClass.\allowbreak{}FX\_\allowbreak{}SPOT\}} if it trades both. In that case the framework keeps loading each symbol from the right cache and applying the correct costs to every trade.
+
+\section{Policy rates (FRED) for FX carry strategies}\label{custom:policy-rates-fred-for-fx-carry-strategies}
+
+For strategies needing central bank rates (e.g. \cod{fx\_carry}), the framework provides a dedicated loader reading from the \cod{data/cache\_rates/} cache. Downloading is handled by the \mdCodiceLungo{scripts/\allowbreak{}download\_\allowbreak{}fred\_\allowbreak{}rates.\allowbreak{}py} script (requires \cod{FRED\_API\_KEY} in \cod{.env}).
+
+\subsection{Loader API}\label{custom:loader-api}
+
+\begin{mdCodice}{python}{Python}
+from data.loader import (
+    load_policy_rates,
+    load_policy_rates_universe,
+    decompose_fx_pair,
+    compute_pair_carry,
+)
+
+# Single currency
+usd_rates = load_policy_rates("USD", start="2010-01-01")
+# DataFrame with a daily DatetimeIndex, column 'rate' (decimal, e.g. 0.0535)
+
+# Universe (recommended in a strategy that trades many pairs)
+rates_universe = load_policy_rates_universe(
+    ["USD", "EUR", "JPY", "GBP", "AUD", "CAD", "CHF", "NZD"],
+    start="2010-01-01",
+)
+# dict {ccy: DataFrame}
+
+# Automatic decomposition of the pair into (buy_ccy, sell_ccy)
+buy, sell = decompose_fx_pair("EURUSD")  # ("EUR", "USD")
+buy, sell = decompose_fx_pair("USDJPY")  # ("USD", "JPY")
+
+# Ready-to-use carry differential
+carry_df = compute_pair_carry("AUDUSD", rates_universe)
+# DataFrame with the columns 'rate_buy', 'rate_sell', 'carry'
+# carry = rate_buy - rate_sell (decimal)
+# For AUDUSD: long AUD, short USD; when the AUD rate > the USD rate, carry > 0
+\end{mdCodice}
+
+\subsection{Supported currencies}\label{custom:supported-currencies}
+
+USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD. Enough coverage for the 12 FX pairs currently in the universe.
+
+FRED series frequency: USD, EUR, GBP are daily; JPY, AUD, CAD, CHF, NZD are monthly (FRED aggregates them from the OECD). The loader applies forward-fill onto a daily index automatically during the download, so the strategy always receives daily data with no gaps. For a D1 carry trade this is perfectly adequate: policy rates change rarely (8-12 times a year at central bank meetings), so ffill is the correct representation of ``the effective rate on day X''.
+
+\subsection{Anti-leak for the rates}\label{custom:anti-leak-for-the-rates}
+
+Rates published by FRED have a typical latency of 1-2 days after the central bank's actual decision (the Fed's DFF is published the next day). That latency is already included in the FRED datapoint's timestamp: when the loader returns \cod{rate} at timestamp \cod{T}, that value is genuinely available to the market at \cod{T}.
+
+The strategy should still access the rates with the framework's standard convention (\cod{.loc[:t\_decision].iloc[-1]}) to make sure the value used is ``as of t\_decision'', not a future one.
+
+\subsection{Skeleton example: \cod{fx\_carry}}\label{custom:skeleton-example-fxcarry}
+
+\begin{mdCodice}{python}{Python}
+class FXCarryStrategy(BaseAtomicStrategy):
+    _ALLOWED = {AssetClass.FX_SPOT}
+
+    def __init__(self, all_fx_data, rates_universe, n_long=3, ...):
+        super().__init__()
+        self._fx_data = all_fx_data
+        self._rates = rates_universe
+        # Pre-compute the carry of every pair (negligible cost, small data)
+        self._carry_by_pair = {
+            pair: compute_pair_carry(pair, rates_universe)
+            for pair in all_fx_data
+        }
+
+    def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+        # Current carry of every pair (decimal)
+        current_carries = {
+            pair: df.loc[:t_decision]["carry"].iloc[-1]
+            for pair, df in self._carry_by_pair.items()
+        }
+        # Rank the top-N positive carries, etc.
+        ...
+\end{mdCodice}
+
+\chapter{Allocator and sizing}\label{custom:allocator-and-sizing}
+
+The \cod{allocator} turns the \cod{Signal}s emitted by the strategy into actual
+\textbf{capital weights}, applying vol-targeting and a series of \textbf{risk caps}.
+These caps live in \cod{AllocatorConfig} and by default they are GLOBAL (shared by
+all the strategies, taken from the \cod{[portfolio]} config):
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.320\linewidth-2\tabcolsep\relax}L{\dimexpr 0.199\linewidth-2\tabcolsep\relax}L{\dimexpr 0.480\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{What it does} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{What it does} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\mdCodiceLungo{portfolio\_\allowbreak{}target\_\allowbreak{}vol\_\allowbreak{}annual} & 0.12 & the stream's annual vol budget \\
+\rigaTenue \mdCodiceLungo{max\_\allowbreak{}position\_\allowbreak{}weight} & 0.05 & **cap on \\
+\mdCodiceLungo{max\_\allowbreak{}asset\_\allowbreak{}class\_\allowbreak{}gross} & 1.00 & gross cap per asset class \\
+\rigaTenue \mdCodiceLungo{max\_\allowbreak{}gross\_\allowbreak{}leverage} & 1.00 & cap on the total gross leverage \\
+\mdCodiceLungo{strategy\_\allowbreak{}mix\_\allowbreak{}mode} & \cod{correlation} & how the book is sized: see \hyperref[custom:correlations-between-the-strategys-assets]{Correlations between the strategy's assets} \\
+\end{longtable}
+\endgroup
+
+\section{The problem with CONCENTRATED strategies (read before writing)}\label{custom:the-problem-with-concentrated-strategies-read-before-writing}
+
+The default \mdCodiceLungo{max\_\allowbreak{}position\_\allowbreak{}weight =\allowbreak{} 0.\allowbreak{}05} is tuned for
+\textbf{cross-sectional} strategies: momentum holds \textasciitilde{}25 stocks at \textasciitilde{}4\% each (25 \texttimes{} 5\% =
+125\% gross, then capped at 100\%). For those strategies 5\% is correct.
+
+But if your strategy is \textbf{concentrated} --- few assets, e.g. a macro one
+rotating 2-4 ETFs --- the 5\% cap \textbf{strangles it silently}:
+
+\begin{mdNota}
+4 positions \texttimes{} a 5\% cap = \textbf{20\% of the capital invested at most}. With assets
+at \textasciitilde{}15\% vol, the realised portfolio vol collapses to \textbf{\textasciitilde{}2\%}: the strategy
+becomes irrelevant (it does not lose, but it weighs nothing). And the Sharpe
+does not tell you, because it is scale-invariant: a strangled strategy and a
+properly sized one have the \textbf{same Sharpe}, but completely different returns
+and contributions to the ensemble.
+\end{mdNota}
+
+Typical symptom: a \textbf{ridiculous ANNUAL VOL (\textasciitilde{}2\%)} in the report, a crushed
+equity curve, and no error in the logs. It is a silent failure: the backtest
+runs, the numbers look ``small but plausible'', and time is lost optimising the
+edge when the real problem is that the strategy was never invested.
+
+\section{The solution: \cod{allocator\_overrides} in the descriptor}\label{custom:the-solution-allocatoroverrides-in-the-descriptor}
+
+The \cod{[portfolio]} config is global: the cap cannot be changed for one strategy
+without touching the others. That is why the descriptor exposes the
+\cod{allocator\_overrides} field --- a dict that \textbf{overrides the \cod{AllocatorConfig}
+ONLY for that strategy}, leaving the global config and the other strategies
+unchanged.
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    # ... standard fields ...
+
+    # Concentrated strategy (2-4 ETFs): with the global 5% cap it would be strangled.
+    allocator_overrides={
+        "max_position_weight": 0.45,   # one asset can reach 45%
+        "max_gross_leverage": 1.0,     # no leverage, but investable capital
+        "max_asset_class_gross": 1.0,
+    },
+)
+\end{mdCodice}
+
+Allowed keys (the others are ignored with a WARNING):
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.400\linewidth-2\tabcolsep\relax}L{\dimexpr 0.600\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Key} & \textbf{When to raise it} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Key} & \textbf{When to raise it} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\mdCodiceLungo{max\_\allowbreak{}position\_\allowbreak{}weight} & a strategy with few assets that wants to concentrate (default 0.05 \textrightarrow{} e.g. 0.40-0.50) \\
+\rigaTenue \mdCodiceLungo{max\_\allowbreak{}gross\_\allowbreak{}leverage} & whether the strategy does or does not want leverage (default 1.0) \\
+\mdCodiceLungo{max\_\allowbreak{}asset\_\allowbreak{}class\_\allowbreak{}gross} & if it concentrates heavily on a single asset class \\
+\rigaTenue \mdCodiceLungo{portfolio\_\allowbreak{}target\_\allowbreak{}vol\_\allowbreak{}annual} & to give that strategy a vol budget other than the 0.12 default \\
+\mdCodiceLungo{strategy\_\allowbreak{}mix\_\allowbreak{}mode} & to size this strategy in another mode (\cod{equal\_weight}, \cod{covariance}, \cod{explicit}) \\
+\rigaTenue \mdCodiceLungo{explicit\_\allowbreak{}vol\_\allowbreak{}target} & only with \cod{explicit}: the vol the declared book is scaled to \\
+\end{longtable}
+\endgroup
+
+Default \cod{\{\}} = no override = the historical behaviour, unchanged. The existing
+strategies (momentum, value, etc.) declare NOTHING and keep the 5\% cap.
+
+\section{Check the sizing BEFORE a long backtest}\label{custom:check-the-sizing-before-a-long-backtest}
+
+After writing the strategy, check that the expected vol makes sense
+(typically 7-12\% for a single stream). If the report shows an ANNUAL VOL of
+\textasciitilde{}2-3\% and the strategy is concentrated, it is almost certainly the cap: add
+\cod{allocator\_overrides}.
+
+\section{Caveat 1: \cod{strength} is conviction, NOT weight}\label{custom:caveat-1-strength-is-conviction-not-weight}
+
+In \cod{Signal}s, the \cod{strength} field \ensuremath{\in} [0,1] is a \textbf{conviction multiplier}
+that the allocator applies ON TOP of the already-distributed vol budget --- it is
+not the capital weight. For full exposure use \cod{strength=1.0};
+if you want to express relative tilts between the legs, use relative values
+normalised to the maximum (e.g. SPY 1.0, IEF 0.7, GLD 0.45), NOT the portfolio
+fractions (0.45, 0.30...). Passing \cod{strength=0.45} thinking it means ``45\% of
+capital'' squashes the sizing by \textasciitilde{}2x on top of the cap.
+
+Not even in \cod{covariance} mode does \cod{strength} become a weight: it stays the
+multiplier that defines the SHAPE of the book, while the scale is decided by
+the measured volatility of the whole book. What changes is that the scale is
+exact instead of deduced --- see below.
+
+\section{Caveat 1-bis: the book's vol, assumed or measured}\label{custom:caveat-1-bis-the-books-vol-assumed-or-measured}
+
+The default mode, \cod{correlation}, measures the correlations between the assets
+and brings the book to the wanted risk on the real vol (section below). With
+the hierarchy (\mdCodiceLungo{strategy\_\allowbreak{}mix\_\allowbreak{}mode: equal\_\allowbreak{}weight}) the allocator instead deduces
+it from assumptions (\cod{/sqrt(N)} across strategies and across classes, \cod{/N}
+within a class), and on a LONG/SHORT book it is badly wrong: it treats legs that
+offset each other as if they added up, and the result is about a fifth of the
+wanted risk. If an old backtest of a market-neutral strategy shows an annual
+vol far below the target, this is almost always why: run it again with the
+default before raising the caps with \cod{allocator\_overrides}. See
+ARCHITETTURA.md \S{}6.
+
+\section{Correlations between the strategy's assets}\label{custom:correlations-between-the-strategys-assets}
+
+If the strategy proposes the same trade on two correlated assets, it takes on
+twice what is partly the same risk. The default mode, \cod{correlation}, accounts
+for it in the size of the book \textbf{and} in the way the risk is split between the
+positions. How to split it depends on something the strategy knows, not the
+assets: its signals on different assets are
+
+\begin{itemize}
+\item \textbf{the same idea} repeated --- the same rule on assets that move together: a
+trend, an RSI, a single model applied to every pair. Two signals that agree
+confirm the idea, they do not add a second one; two opposite signals are a
+disagreement, not a hedge. The positions stay in proportion to conviction
+and volatility;
+\item or \textbf{independent information} --- distinct models or data per asset, or an
+optimiser choosing between stocks. Two correlated positions shrink the more
+correlated they are; two opposite ones become a position on the difference,
+which risks little and gets more room (mean-variance).
+\end{itemize}
+
+The degree between the two readings is \cod{signal\_overlap}, from 0.1 to 1. If you
+know it, declare it:
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    # ... standard fields ...
+    signal_overlap=0.9,     # the same trend rule on every pair
+)
+\end{mdCodice}
+
+If you do not declare it (\cod{None}, the default) the \textbf{walk-forward estimates
+it}, fold by fold, on the out-of-sample history of the previous folds only: it
+looks at which mix of the two forms would have earned more, net of costs and at
+equal risk, starting from 1 and going down only when the statistics justify it.
+The final value holds for the live, which reads it again from
+\mdCodiceLungo{output/\allowbreak{}strategies/\allowbreak{}wf\_\allowbreak{}\textless{}name\textgreater{}\_\allowbreak{}sizing.\allowbreak{}json}. The stream page shows it
+(``Signal overlap 0.27 \textperiodcentered{} estimated'', with the why in the tooltip).
+
+Three guarantees, for any degree:
+
+\begin{itemize}
+\item \textbf{the sign of a signal is never inverted}, and \textbf{an emitted signal never
+ends at zero} (some strategies would read a vanished position as an exit);
+\item \textbf{the positions held count}: the book is the whole one, with the positions
+opened by earlier signals. Silence on a symbol means ``I hold'', as always;
+when the composition changes a held position is realigned only if the new
+weight differs from the current one by more than 25\% relative
+(\cod{held\_rebalance\_band} in the YAML);
+\item \textbf{the sizes you declare stay yours}: with \cod{target\_vol} the position does not
+exceed \cod{target\_vol\ /\ vol}, and if you ask for a fixed weight you get it
+exactly.
+\end{itemize}
+
+If instead you want exactly the old behaviour, choose it for your strategy
+only:
+
+\begin{mdCodice}{python}{Python}
+allocator_overrides={"strategy_mix_mode": "equal_weight"},   # or "covariance"
+\end{mdCodice}
+
+\section{The per-position cap is a safety limit}\label{custom:the-per-position-cap-is-a-safety-limit}
+
+With \cod{correlation} the size of each position is decided by the correlations
+and the wanted risk; \cod{max\_position\_weight} must only stop the position that a
+wrong estimate would inflate. If it stops most of the positions, they all get
+the same size and the sizing no longer matters. The walk-forward measures it
+and, beyond half of the positions, says so: in the backtest log
+(``WARNING the per-position cap (5\%) stopped 82\% of the positions'') and with a
+label on the stream page (``Cap 5\% sets 82\% of sizes''). The remedy is to raise
+the cap for your strategy with \cod{allocator\_overrides} (above) or for all of
+them from Settings.
+
+\section{Caveat 2: cash-like assets in vol-targeting}\label{custom:caveat-2-cash-like-assets-in-vol-targeting}
+
+A very low-vol asset (e.g. SHY, \textasciitilde{}1.5\% vol; a T-bill ETF) is \textbf{pathological}
+in a vol-targeting framework: to give it its assigned vol budget the allocator
+applies enormous leverage (\cod{budget\ /\ vol\_floor}), inflating a cash position
+that makes no sense. The \cod{min\_vol\_floor} (default 0.05) limits the damage but
+does not remove it. Practical consequence: \textbf{you do not ``go to cash'' to reduce
+risk} in this system (the allocator re-levers to the budget anyway). To reduce
+the directional exposure you ROTATE towards defensive assets with a normal vol
+(bonds/gold), you do not park in cash. If your logic calls for ``cash'', either
+exclude it from the basket or accept that it becomes just a short-duration
+tilt.
+
+\section{Real example}\label{custom:real-example}
+
+\cod{strategies/\_macro\_regime/} is a concentrated strategy (it rotates
+SPY/TLT/IEF/GLD): it declares
+\mdCodiceLungo{allocator\_\allowbreak{}overrides=\allowbreak{}\{\textquotedbl{}max\_\allowbreak{}position\_\allowbreak{}weight\textquotedbl{}: 0.\allowbreak{}45,\allowbreak{} .\allowbreak{}.\allowbreak{}.\allowbreak{}\}}. Without it, it ran
+at a 2\% vol (irrelevant); with it, it runs at \textasciitilde{}10\% (sensible). See that
+descriptor as a reference.
+
+\chapter{Bypassing the allocator: \cod{bypass=True}}\label{custom:bypassing-the-allocator-bypasstrue}
+
+A strategy normally says, bar by bar, which symbols to hold (\cod{Signal}), and the
+engine does the rest: sizing, the allocator, costs, exits, the walk-forward
+folds, the live runner. Some logics do not have that shape: an ML model trained
+on the whole universe with its own validation windows, a portfolio rule whose
+natural output is already a series of daily returns, a study you want in
+\guillemotleft{}Streams\guillemotright{} and in projects next to the other strategies. For these the
+DESCRIPTOR takes \cod{bypass=True} and a \cod{build} function instead of a \cod{factory}:
+the strategy computes its own daily returns and the allocator is bypassed.
+
+In \guillemotleft{}Run backtest\guillemotright{} these strategies carry the \textbf{Approach} category: before
+this version they were a separate artifact, the \guillemotleft{}approach\guillemotright{}
+(\mdCodiceLungo{approaches/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}approach.\allowbreak{}py}). The contract is the same; only the folder
+and the descriptor changed (see \hyperref[custom:the-old-form-approaches]{The old form}).
+
+\textbf{Prefer a normal strategy whenever the logic can be written as signals.} A
+strategy with bypass gets none of what the engine does for the others: no
+sizing, no allocator, no transaction costs (subtract your own), no exit policy,
+no walk-forward folds, and live it needs a provider written on purpose
+(\hyperref[custom:live-a-provider-written-on-purpose]{Live}).
+
+\section{Minimal structure}\label{custom:minimal-structure}
+
+\begin{mdCodiceSemplice}{testo}
+strategies/<name>/
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) __init__.py        # created by the system if missing
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) strategy.py        # DESCRIPTOR with bypass=True and build
+(*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) run_backtest.py    # created by the system: the same launcher as every strategy
+\end{mdCodiceSemplice}
+
+\begin{mdCodice}{python}{Python}
+# strategies/<name>/strategy.py
+import numpy as np
+import pandas as pd
+
+from strategies.descriptor import StrategyDescriptor
+from data.loader import load_universe
+from data.universe import AssetClass, symbols_by_class
+
+
+def build(params: dict) -> pd.Series:
+    """DAILY returns of the strategy, as fractions (0.001 = +0.1%)."""
+    symbols = symbols_by_class(AssetClass.EQUITY_ETF)
+    data = load_universe(symbols=symbols, start=params["start"], skip_failures=True)
+    closes = pd.DataFrame({s: df["close"] for s, df in data.items()}).sort_index()
+    returns = closes.pct_change()
+
+    momentum = closes.pct_change(params["lookback"])
+    held = momentum.rank(axis=1, pct=True).ge(0.8).astype(float)
+    weights = held.div(held.sum(axis=1).replace(0, np.nan), axis=0)
+
+    # the weights decided at the close of t-1 earn the returns of t
+    return (weights.shift(1) * returns).sum(axis=1, min_count=1).dropna()
+
+
+DESCRIPTOR = StrategyDescriptor(
+    name="<name>",
+    description="Top quintile of ETFs by six-month momentum, equal weight.",
+    bypass=True,
+    build=build,
+    default_params={"start": "2010-01-01", "lookback": 126},
+    stream_category="d1",
+)
+\end{mdCodice}
+
+\cod{category}, \cod{timeframe} and \cod{factory} are not needed: the engine does not run
+the strategy bar by bar. \cod{label} (optional) is the name shown on the card of
+\guillemotleft{}Run backtest\guillemotright{}. \cod{maintenance}, \cod{required\_external\_data} and the other optional
+fields keep their meaning (\hyperref[custom:maintenance-retraining-and-data-freshness]{Maintenance}).
+
+\section{The contract of \cod{build}}\label{custom:the-contract-of-build}
+
+\begin{itemize}
+\item \textbf{Signature}: \cod{build(params)}, or \mdCodiceLungo{build(\allowbreak{}params,\allowbreak{} checkpoint)} to save the
+steps of a long computation (\hyperref[custom:long-computations-the-checkpoint]{below}).
+\cod{params} is \cod{default\_params} updated with the YAML parameters of the
+strategy (\cod{strategies.\textless{}name\textgreater{}.params}).
+\item \textbf{Output}: a \cod{pandas.Series} of DAILY returns as fractions, indexed by date.
+NaN values are dropped, a time zone is removed, duplicated dates keep the
+last value. With \cod{stream\_type=\textquotedbl{}equity\_curve\textquotedbl{}} return the equity curve
+instead; \cod{\textquotedbl{}pnl\_daily\textquotedbl{}} is the default.
+\item \textbf{Causal}: the position decided with the data up to the close of \cod{t-1} earns
+the return of \cod{t}. Shift the weights (\mdCodiceLungo{weights.\allowbreak{}shift(\allowbreak{}1) * returns}), never the
+returns.
+\item \textbf{Data only from the loaders}: \cod{data.loader.load\_universe} (and the other
+loaders of the \hyperref[custom:code-for-the-marketplace]{marketplace SDK}) return
+\mdCodiceLungo{\{symbol: DataFrame\}} with lowercase \mdCodiceLungo{open,\allowbreak{} high,\allowbreak{} low,\allowbreak{} close,\allowbreak{} volume}. Through
+them the system cuts the data at the hidden boundary of an agent objective
+and records which symbols the strategy read (the coverage shown on the
+marketplace); a file read by hand escapes both.
+\item \textbf{pandas, the rule that blows everything up}: a DataFrame (dates \texttimes{} symbols)
+combined with a date-indexed Series needs \cod{axis=0} --- \cod{df.div(s,\ axis=0)},
+\cod{df.mul(s,\ axis=0)}, \cod{df.sub(s,\ axis=0)}, never \cod{df\ /\ s}. Without it pandas
+aligns the Series on the COLUMNS, builds a table of thousands of empty
+columns and the run ends in a \cod{MemoryError}.
+\end{itemize}
+
+\section{Long computations: the checkpoint}\label{custom:long-computations-the-checkpoint}
+
+If \cod{build} accepts a second argument it receives the run's checkpoint. Wrap
+each long step in \mdCodiceLungo{checkpoint.\allowbreak{}step(\allowbreak{}key,\allowbreak{} compute)} and report the progress with
+\mdCodiceLungo{checkpoint.\allowbreak{}progress(\allowbreak{}done,\allowbreak{} total,\allowbreak{} note)}:
+
+\begin{mdCodice}{python}{Python}
+def build(params, checkpoint=None):
+    years = list(range(2012, 2025))
+    pieces = []
+    for i, year in enumerate(years):
+        model = checkpoint.step(f"model_{year}", lambda: train_until(year))
+        pieces.append(predict(model, year))
+        checkpoint.progress(i + 1, len(years), f"year {year}")
+    return pd.concat(pieces).sort_index()
+\end{mdCodice}
+
+\begin{itemize}
+\item \cod{step} returns the value already computed by an interrupted run, or computes
+it and saves it. The key must identify the step (\cod{f\textquotedbl{}model\_\{year\}\textquotedbl{}}, not
+\cod{\textquotedbl{}model\textquotedbl{}}).
+\item \cod{progress} feeds the progress bar and the time estimate of \guillemotleft{}Run backtest\guillemotright{}.
+\item The series \cod{build} returns is saved before it is checked and written: if
+something fails afterwards, the next run does not compute it again.
+\item Saved state is reused only by a run with the \textbf{same signature}: the code of
+the strategy, the indicators it reads, the engine, the parameters, the
+environment and a fingerprint of the data folder. When one of them changes the
+saved state is discarded and the log says which one
+(\mdCodiceLungo{[Checkpoint] the saved state of an earlier run is not reused \dots{}: the parameters changed}).
+A completed run removes its checkpoint.
+\item Values are saved with pickle: a value that cannot be pickled is computed
+anyway, and the log says so.
+\end{itemize}
+
+\section{What the run produces}\label{custom:what-the-run-produces}
+
+\begin{itemize}
+\item \mdCodiceLungo{output/\allowbreak{}strategies/\allowbreak{}\textless{}name\textgreater{}\_\allowbreak{}pnl\_\allowbreak{}daily.\allowbreak{}parquet}: the stream, in the column of
+its \cod{stream\_type} (\cod{pnl\_daily}, \cod{pnl} for \cod{\textquotedbl{}pnl\_sparse\textquotedbl{}}, \cod{equity} for
+\cod{\textquotedbl{}equity\_curve\textquotedbl{}}); \cod{output\_path\_pattern} names another file;
+\item \mdCodiceLungo{output/\allowbreak{}strategies/\allowbreak{}wf\_\allowbreak{}\textless{}name\textgreater{}.\allowbreak{}json} and \cod{wf\_\textless{}name\textgreater{}\_robustness.json}, as for a
+walk-forward: aggregate metrics, alpha against the benchmark, the
+configuration, the symbols read with their bars, the robustness diagnostics.
+The agent, its objectives and the marketplace read them like the others.
+\end{itemize}
+
+\section{Live: a provider written on purpose}\label{custom:live-a-provider-written-on-purpose}
+
+In backtest \cod{build} produces a return series; live the runner must know which
+positions to hold, and that part is not in \cod{build}. A strategy with bypass runs
+live only with a provider registered in \cod{live/bypass.py} (\cod{\_PROVIDER}: an object
+with \cod{.name}, \mdCodiceLungo{.\allowbreak{}target\_\allowbreak{}weights(\allowbreak{}history,\allowbreak{} now)} and \mdCodiceLungo{.\allowbreak{}signals(\allowbreak{}history,\allowbreak{} now)}).
+Without one the runner refuses to start and says which strategy is missing it,
+rather than running with fewer components than were measured.
+
+\section{The old form: approaches}\label{custom:the-old-form-approaches}
+
+A folder \mdCodiceLungo{approaches/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}approach.\allowbreak{}py} with
+\mdCodiceLungo{APPROACH\_\allowbreak{}DESCRIPTOR =\allowbreak{} ApproachDescriptor(\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{})} is the same thing written before
+this version. At start-up it is converted into \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}strategy.\allowbreak{}py}
+with \cod{bypass=True} (\cod{core/migrazione\_bypass.py}): imports and paths are
+rewritten, projects, runners and marketplace records follow the new name, and
+the original files are kept in \cod{.lyra/migrazione\_bypass/}. If a strategy with
+the same name already exists the converted one becomes \cod{\textless{}name\textgreater{}\_bypass}, and the
+log says so. Studio's import and the marketplace's install convert an approach
+the same way.
+
+\chapter{Exit Policy (TP/SL)}\label{custom:exit-policy-tpsl}
+
+\textbf{Exit policies} define HOW positions are closed, besides the periodic rebalance. The framework offers 4 built-in types, declared in the descriptor with \cod{exit\_policy\_type}.
+
+\section{Background: why exit policies exist}\label{custom:background-why-exit-policies-exist}
+
+Without an exit policy, a position is only closed:
+
+\begin{enumerate}
+\item When the strategy explicitly emits \cod{FLAT}
+\item When the signal is not re-emitted at the next rebalance
+\item When the \cod{RiskManager} triggers a portfolio-level kill switch
+\end{enumerate}
+
+\textbf{The gap}: between rebalances, a position can lose dramatically with nobody closing it. E.g. catastrophic earnings, fraud, an overnight gap. With a monthly rebalance (21 days), you could see -50\% on a position with nobody reacting.
+
+Exit policies solve this by adding \textbf{intra-bar triggers} (checked on the high/low of each bar) to close positions when they touch given prices.
+
+\section{Catastrophic SL floor (universal, always on)}\label{custom:catastrophic-sl-floor-universal-always-on}
+
+\textbf{Every exit policy} has a \textbf{catastrophic floor} applied by default at \textbf{-20\% per position}. That means that, whatever policy type you choose, no position will lose more than 20\% intra-rebalance --- unless it is explicitly disabled. It is an \textbf{opt-out} default: it applies even if the strategy does not declare it (see \cod{DEFAULT\_CATASTROPHIC\_SL\_PCT} in \cod{core/exit\_policy.py}).
+
+Rationale (valid for CONCENTRATED / single-name / FX bets):
+
+\begin{itemize}
+\item Vol-targeting limits size ex ante, but does not protect against catastrophic overnight gaps
+\item Tight tactical SLs (-5\%, -10\%) make momentum worse OOS (quant literature)
+\item A wide catastrophic SL (-20\%) does not fire on normal whipsaws but protects against a single-name black swan (fraud, bankruptcy, profit warning)
+\end{itemize}
+
+\begin{mdNota}
+\mdAvviso{} \textbf{MANDATORY CARVE-OUT FOR DIVERSIFIED LONG-ONLY BASKETS.}
+On an equal-weight basket of many names (momentum, quality\_lv, value, ising\_inverse: \textasciitilde{}16-25 stocks), the per-position \textbf{-20\% floor is harmful and must be disabled} (\mdCodiceLungo{exit\_\allowbreak{}catastrophic\_\allowbreak{}sl\_\allowbreak{}pct=\allowbreak{}None}).
+
+Why: in a \textbf{market crash} (COVID 2020, the 2022 bear market) the basket's stocks fall \textgreater{}20\% from entry \emph{all together}. The floor closes them intra-bar \textbf{at the low} \textrightarrow{} puts them on the \textbf{blacklist} \textrightarrow{} at the next rebalance the strategy \textbf{buys them back on the bounce}. Result: systematic sell-low/buy-high churn. Measured on ising\_inverse (timed\_basket, 2010-2026): with the stop enabled, MaxDD \textbf{-41\%}, vol \textbf{19\%}, beta vs SPY \textbf{0.20}, CAGR \textbf{negative}; with the stop disabled the same strategy/universe/data turns \textbf{positive}, vol \textasciitilde{}3\%, MaxDD \textasciitilde{}-5\%. The floor does not ``never fire'' as the calm 2018-2023 data might suggest: \textbf{it fires all right in crashes}, and that is where it does the damage.
+
+For a diversified basket \textbf{diversification IS the risk control}: you ride through the drawdown, you do not stop out at the lows. System drawdown stays covered by the \textbf{account kill switch} (\cod{core/risk\_manager.py}, portfolio level) --- the right place for a floor on a diversified book, not the per-position one.
+\end{mdNota}
+
+Rule of thumb:
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.500\linewidth-2\tabcolsep\relax}L{\dimexpr 0.500\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Strategy type} & \textbf{\mdCodiceLungo{exit\_\allowbreak{}catastrophic\_\allowbreak{}sl\_\allowbreak{}pct}} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Strategy type} & \textbf{\mdCodiceLungo{exit\_\allowbreak{}catastrophic\_\allowbreak{}sl\_\allowbreak{}pct}} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+Diversified long-only basket (\ensuremath{\geq}10 equal-weight names) & \textbf{\cod{None}} (disable it) \\
+\rigaTenue Concentrated bet / single-name / a few ETFs & \cod{-0.20} default (or tighter) \\
+FX / market-neutral (pairs, coint) & judge case by case --- a per-leg stop can break the hedge \\
+\end{longtable}
+\endgroup
+
+Override via \cod{default\_params}:
+
+\begin{mdCodice}{python}{Python}
+default_params={
+    ...
+    "exit_catastrophic_sl_pct": None,    # diversified basket: MANDATORY
+    # or, for a concentrated one that wants a tighter floor:
+    "exit_catastrophic_sl_pct": -0.15,
+}
+\end{mdCodice}
+
+\begin{mdNota}
+\textbf{Authoring note.} If the strategy's \cod{factory} does \cod{Strategy(**params)}, it must \textbf{filter out the \cod{exit\_}} keys before passing them to the constructor, otherwise \cod{exit\_catastrophic\_sl\_pct} ends up in the constructor \textrightarrow{} \cod{TypeError}. \cod{build\_exit\_policy()} reads them from \cod{default\_params} anyway. Pattern:
+
+\begin{mdCodice}{python}{Python}
+factory=lambda params: MyStrategy(**{
+    k: v for k, v in params.items() if not k.startswith("exit_")
+}),
+\end{mdCodice}
+\end{mdNota}
+
+\section{When the stops are checked}\label{custom:when-the-stops-are-checked}
+
+For every bar \cod{t} the engine does, in this order:
+
+\begin{enumerate}
+\item the strategy decides on the close of \cod{t-1};
+\item the orders are executed at the open of \cod{t};
+\item TP and SL are checked on the high and low of \cod{t}, for the positions that
+were already open before this open;
+\item the portfolio is marked to market on the close of \cod{t}.
+\end{enumerate}
+
+The positions opened (or flipped) at the open of \cod{t} are watched from the
+next bar. This is the order the live has by force: it executes at the open,
+then the bar runs and the sentinel watches the stops. Before, step 3 came
+first: the strategy, deciding on the close of \cod{t-1}, already found in its
+portfolio the exits that happened \emph{during} bar \cod{t} (it saw the future), and a
+position that the decision closed at the open could instead exit at the stop
+price touched later in the same bar. The live stream replays the history
+with this same engine, so a live that rebuilds from the past and a live that
+moves bar by bar now give the same trades.
+
+\section{The 4 policy types}\label{custom:the-4-policy-types}
+
+\subsection{Type 1: \cod{signal\_only} (default)}\label{custom:type-1-signalonly-default}
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    exit_policy_type="signal_only",
+)
+\end{mdCodice}
+
+Behaviour: \textbf{no tactical TP/SL}, only the -20\% catastrophic floor. The position closes because of:
+
+\begin{itemize}
+\item an explicit \cod{FLAT} signal
+\item not being selected again at the next rebalance
+\item Catastrophic SL hit (-20\% intra-bar)
+\item Account kill switch
+\end{itemize}
+
+\textbf{When to use it}: cross-sectional momentum/quality/value strategies with a periodic rebalance, where the rebalance is the real exit mechanism. The recommended default for D1 factor-based strategies. \mdAvviso{} For these baskets \textbf{disable the catastrophic floor} (\mdCodiceLungo{exit\_\allowbreak{}catastrophic\_\allowbreak{}sl\_\allowbreak{}pct=\allowbreak{}None}) --- see ``Catastrophic SL floor'' above: the per-position -20\% churns them in crashes.
+
+\subsection{Type 2: \cod{atr} (ATR-based TP/SL)}\label{custom:type-2-atr-atr-based-tpsl}
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    exit_policy_type="atr",
+    required_indicators=["atr_14"],          # documents the ATR the policy uses
+    default_params={
+        ...
+        "exit_tp_atr_mult": 3.0,             # TP = entry + 3 * ATR (long)
+        "exit_sl_atr_mult": 2.0,             # SL = entry - 2 * ATR (long)
+        "exit_atr_period": 14,               # ATR(14)
+    },
+)
+\end{mdCodice}
+
+Behaviour:
+
+\begin{itemize}
+\item TP = \mdCodiceLungo{entry\_\allowbreak{}price + tp\_\allowbreak{}atr\_\allowbreak{}mult * ATR(\allowbreak{}period)} for LONG (mirrored for SHORT)
+\item SL = \mdCodiceLungo{entry\_\allowbreak{}price - sl\_\allowbreak{}atr\_\allowbreak{}mult * ATR(\allowbreak{}period)} for LONG (mirrored for SHORT)
+\item the ATR is the last value \textbf{before} the entry bar --- the last bar closed
+when the decision was taken --- and stays frozen for the life of the position
+(no trailing). Same value in backtest and live. Before, the backtest took
+the ATR of the entry bar itself, whose high and low are not known yet at the
+open (a small look-ahead); live that bar was still forming, so its ATR did
+not exist and the stops were not placed at all
+\item the ATR is the engine's own \cod{PrecomputedIndicators.atr} (Wilder, 14 bars):
+\cod{exit\_atr\_period} and the period in an \cod{atr\_\textless{}N\textgreater{}} name do not change it today,
+so multipliers tuned on another period place the stops at other distances
+than you computed
+\item The -20\% catastrophic floor applies on top: the tighter of ATR-SL and catastrophic wins
+\end{itemize}
+
+\textbf{When to use it}: strategies whose exit point can be reasoned about in units of volatility. Typically mean-reversion (tight SL) or trend-following (wide TP).
+
+\begin{mdNota}
+\mdAvviso{} \textbf{Mandatory parameters, or a SILENT fallback.} \cod{atr} (and \cod{combined})
+need \textbf{both} \cod{exit\_tp\_atr\_mult} \textbf{and} \cod{exit\_sl\_atr\_mult} in
+\cod{default\_params}. If you forget even one, \cod{build\_exit\_policy}
+raises \cod{ValueError} and the framework \textbf{does not crash}: it falls back to
+\cod{SignalOnlyPolicy}, logging a WARNING like:
+
+\begin{mdCodiceSemplice}{testo}
+WARNING: Strategy ...: build_exit_policy failed: ATRBasedPolicy requires
+'exit_tp_atr_mult' in params. Falling back to SignalOnlyPolicy.
+\end{mdCodiceSemplice}
+
+The backtest runs all the same, but \textbf{with no tactical TP/SL} (only the
+-20\% catastrophic floor). It is insidious because it does not block you: you
+notice the problem only by reading the WARNINGs, or by seeing that the
+strategy never closes at the ATR levels you expected. \textbf{Always check the
+build\_exit\_policy WARNINGs in the first lines of the log after
+``Loaded descriptor''.}
+The \cod{exit\_policy\_type} field (at the top of the descriptor) and the \cod{exit\_*}
+parameters (inside \cod{default\_params}, further down) are in two separate places
+of the descriptor and must agree: it is easy to update one and forget the
+other.
+
+Table of required parameters per policy type:
+
+\par\medskip
+{\small\noindent
+\begin{tabular}{@{}L{\dimexpr 0.334\linewidth-2\tabcolsep\relax}L{\dimexpr 0.345\linewidth-2\tabcolsep\relax}L{\dimexpr 0.322\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{\cod{exit\_policy\_type}} & \textbf{REQUIRED parameters in \cod{default\_params}} & \textbf{Optional} \\
+\midrule
+\cod{signal\_only} & none & \mdCodiceLungo{exit\_\allowbreak{}catastrophic\_\allowbreak{}sl\_\allowbreak{}pct} \\
+\rigaTenue \cod{atr} & \cod{exit\_tp\_atr\_mult}, \cod{exit\_sl\_atr\_mult} & \cod{exit\_atr\_period} (def. 14, see below) \\
+\cod{combined} & \cod{exit\_tp\_atr\_mult}, \cod{exit\_sl\_atr\_mult} & \cod{exit\_atr\_period}; override from metadata \\
+\rigaTenue \cod{custom} & none (TP/SL come from the \cod{Signal.metadata}) & --- \\
+\bottomrule
+\end{tabular}\par}
+\medskip
+
+The ATR of \cod{atr} and \cod{combined} is the engine's \cod{ind.atr} (14 bars) whatever
+\cod{exit\_atr\_period} says; \mdCodiceLungo{required\_\allowbreak{}indicators=\allowbreak{}[\textquotedbl{}atr\_\allowbreak{}14\textquotedbl{}]} documents it.
+\end{mdNota}
+
+\subsection{Type 3: \cod{custom} (per-trade in Signal.metadata)}\label{custom:type-3-custom-per-trade-in-signalmetadata}
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    exit_policy_type="custom",
+)
+\end{mdCodice}
+
+And in your strategy, emit signals with metadata:
+
+\begin{mdCodice}{python}{Python}
+# Relative format (percentages)
+signals.append(Signal(
+    symbol="AAPL",
+    side=Side.LONG,
+    timestamp=t_execution,
+    target_vol=0.005,
+    style=self.style,
+    metadata={"tp_pct": 0.15, "sl_pct": -0.08},   # +15% TP, -8% SL
+))
+
+# Absolute format (prices)
+signals.append(Signal(
+    symbol="AAPL",
+    side=Side.LONG,
+    timestamp=t_execution,
+    target_vol=0.005,
+    style=self.style,
+    metadata={"tp_price": 230.0, "sl_price": 180.0},
+))
+\end{mdCodice}
+
+\textbf{When to use it}: sophisticated strategies where the TP/SL depends on the trade's context (e.g. SL at the recent swing low, TP at the next resistance level). The signal emits TP/SL specific to each trade.
+
+\textbf{Note}:
+
+\begin{itemize}
+\item If Signal.metadata does not contain \mdCodiceLungo{tp\_\allowbreak{}pct/\allowbreak{}sl\_\allowbreak{}pct/\allowbreak{}tp\_\allowbreak{}price/\allowbreak{}sl\_\allowbreak{}price}, the policy falls back to ``no tactical TP/SL'' (but the catastrophic floor stays active).
+\item The absolute format wins over the relative one if both are present.
+\item You can give only a TP, only an SL, or both.
+\end{itemize}
+
+\subsection{Type 4: \cod{combined} (ATR fallback + custom override)}\label{custom:type-4-combined-atr-fallback--custom-override}
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    exit_policy_type="combined",
+    required_indicators=["atr_14"],
+    default_params={
+        ...
+        "exit_tp_atr_mult": 3.0,
+        "exit_sl_atr_mult": 2.0,
+    },
+)
+\end{mdCodice}
+
+Behaviour: it uses ATR as the \textbf{default}, but if the Signal.metadata specifies \mdCodiceLungo{tp\_\allowbreak{}pct/\allowbreak{}sl\_\allowbreak{}pct/\allowbreak{}tp\_\allowbreak{}price/\allowbreak{}sl\_\allowbreak{}price}, those values \textbf{win} over the ATR computation.
+
+\textbf{When to use it}: strategies that have a ``general'' ATR-based logic but want overrides for special cases (e.g. earnings coming up \textrightarrow{} a tighter SL).
+
+\section{Intra-bar behaviour}\label{custom:intra-bar-behaviour}
+
+The engine checks TP/SL on the \textbf{high/low of each bar}, not just the close. So:
+
+\begin{itemize}
+\item For LONG: if \cod{low\ \textless{}=\ sl\_price} \textrightarrow{} SL hit, filled at \cod{sl\_price}
+\item For LONG: if \cod{high\ \textgreater{}=\ tp\_price} \textrightarrow{} TP hit, filled at \cod{tp\_price}
+\item For SHORT: symmetric (high for SL, low for TP)
+\item If both are touched in the same bar (rare): \textbf{the SL wins} (a conservative convention)
+\end{itemize}
+
+Granularity: the strategy's native bar (D1, H1, M5). D1 strategies check the daily high/low; M5 strategies check the 5-minute high/low.
+
+\section{Blacklist post-trigger}\label{custom:blacklist-post-trigger}
+
+After an SL/TP trigger fires, the symbol is \textbf{blacklisted until the next rebalance}. That is, even if the signal includes it among the targets, it is not reopened until the strategy reconfirms it on the next rebalance day.
+
+Rationale: a trigger hit means ``the thesis is broken or exhausted''. We wait for the next rebalance to reconfirm it structurally.
+
+\section{Override via YAML}\label{custom:override-via-yaml}
+
+All exit policy parameters can be overridden in the YAML like any other params:
+
+\begin{mdCodice}{yaml}{YAML}
+strategies:
+  my_strategy:
+    params:
+      exit_tp_atr_mult: 4.0           # A/B test with a wider TP
+      exit_catastrophic_sl_pct: -0.15  # more conservative
+\end{mdCodice}
+
+Without changing the strategy's code.
+
+\section{Attaching the descriptor in the walk-forward script}\label{custom:attaching-the-descriptor-in-the-walk-forward-script}
+
+\textbf{IMPORTANT}: for the engine to ``discover'' your strategy's exit policy, a legacy walk-forward script must attach the \cod{DESCRIPTOR} to the instance (the generic runner of the self-contained pattern does it by itself):
+
+\begin{mdCodice}{python}{Python}
+# In tests/walk_forward_my_strategy.py
+from strategies.my_strategy import DESCRIPTOR as MY_DESCRIPTOR
+from strategies.my_strategy import MyImpl
+
+def make_my_strategy():
+    s = MyImpl(...)
+    s.descriptor = MY_DESCRIPTOR   # <-- needed for the discovery
+    return s
+\end{mdCodice}
+
+Without this attach, the engine falls back to \cod{SignalOnlyPolicy(\{\})} with the -20\% catastrophic default --- correct for signal\_only strategies, but not for ATR/custom ones.
+
+\section{Trigger reasons (for debugging)}\label{custom:trigger-reasons-for-debugging}
+
+When a trigger fires, the engine's INFO log reports the reason. The possible reasons:
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.279\linewidth-2\tabcolsep\relax}L{\dimexpr 0.721\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{\cod{TriggerReason}} & \textbf{Meaning} \\
+\midrule\endfirsthead
+\toprule
+\textbf{\cod{TriggerReason}} & \textbf{Meaning} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{ATR\_TP} & Take Profit ATR-based hit \\
+\rigaTenue \cod{ATR\_SL} & Stop Loss ATR-based hit \\
+\cod{CUSTOM\_TP} & Custom Take Profit (from Signal.metadata) hit \\
+\rigaTenue \cod{CUSTOM\_SL} & Stop Loss custom hit \\
+\cod{CATASTROPHIC\_SL} & Floor -20\% (or override) hit \\
+\rigaTenue \cod{SIGNAL\_FLAT} & The strategy emitted an explicit FLAT (handled at rebalance, not intra-bar) \\
+\cod{KILL\_SWITCH} & Account kill switch -20\% (RiskManager, portfolio level) \\
+\end{longtable}
+\endgroup
+
+Filter the logs for ``TRIGGER HIT'' for a historical audit.
+
+\section{Complete example: mean-reversion with ATR}\label{custom:complete-example-mean-reversion-with-atr}
+
+\begin{mdCodice}{python}{Python}
+# strategies/short_term_meanrev/strategy.py
+from strategies.descriptor import (
+    StrategyDescriptor, StrategyCategory, StrategyTimeframe,
+)
+from .impl import ShortTermMeanReversion
+
+DESCRIPTOR = StrategyDescriptor(
+    name="short_term_meanrev",
+    description="Long when RSI(2) < 10, held until an ATR-based TP/SL",
+    category=StrategyCategory.D1_LONG_ONLY,
+    timeframe=StrategyTimeframe.D1,
+    factory=lambda params: ShortTermMeanReversion(**{
+        k: v for k, v in params.items() if not k.startswith("exit_")
+    }),
+    required_indicators=["rsi_2", "atr_14"],
+    default_params={
+        "rsi_oversold": 10.0,
+        "max_positions": 20,
+        "target_vol_per_stock": 0.005,
+        # Exit policy params:
+        "exit_tp_atr_mult": 2.5,    # TP at 2.5 ATR (mean-rev, moderate target)
+        "exit_sl_atr_mult": 1.5,    # tight SL (1.5 ATR: a "wrong" mean-rev shows at once)
+        "exit_atr_period": 14,
+        # A tighter catastrophic SL (-15%): an intraday mean-reversion
+        # should never lose 15% if the thesis is valid
+        "exit_catastrophic_sl_pct": -0.15,
+    },
+    exit_policy_type="atr",
+    min_lookback_days=50,
+    tags=["mean-reversion", "rsi", "atr-exit"],
+)
+\end{mdCodice}
+
+And in the associated walk-forward script (legacy pattern only: the generic
+runner of the self-contained pattern attaches the descriptor by itself):
+
+\begin{mdCodice}{python}{Python}
+from strategies.short_term_meanrev import DESCRIPTOR as STMR_DESC
+from strategies.short_term_meanrev import ShortTermMeanReversion
+
+def make_strategy():
+    s = ShortTermMeanReversion(
+        rsi_oversold=PARAMS.get("rsi_oversold", 10.0),
+        max_positions=PARAMS.get("max_positions", 20),
+        target_vol_per_stock=PARAMS.get("target_vol_per_stock", 0.005),
+    )
+    s.descriptor = STMR_DESC
+    return s
+\end{mdCodice}
+
+\chapter{Testing the strategy}\label{custom:testing-the-strategy}
+
+\section{Quick test (no walk-forward)}\label{custom:quick-test-no-walk-forward}
+
+The engine calls \cod{generate\_signals} \textbf{by keyword}, with the indicators of
+each symbol and a portfolio. A quick test calls it the same way, on bars you
+build yourself:
+
+\begin{mdCodice}{python}{Python}
+# tests/test_my_strategy.py
+import sys; sys.path.insert(0, '.')
+import numpy as np, pandas as pd
+from core.indicators import build_indicators
+from core.portfolio import Portfolio, PortfolioConfig
+from strategies.my_strategy.strategy import DESCRIPTOR
+
+# Instantiate with the default params
+strategy = DESCRIPTOR.instantiate()
+
+# Or override:
+strategy = DESCRIPTOR.instantiate({"lookback": 50})
+
+# Synthetic OHLCV bars, in the format of the real files
+idx = pd.bdate_range("2021-01-04", periods=400)
+close = 100 * np.cumprod(1 + np.random.default_rng(1).normal(0.0004, 0.012, len(idx)))
+bars = pd.DataFrame({"open": close, "high": close * 1.005, "low": close * 0.995,
+                     "close": close, "volume": 1e6}, index=idx)
+indicators = {"AAPL": build_indicators(bars, "AAPL")}
+
+strategy.reset()
+signals = strategy.generate_signals(
+    t_decision=idx[-2],          # the close of the observed bar
+    t_execution=idx[-1],         # the open of the bar the order executes on
+    indicators_by_symbol=indicators,
+    portfolio=Portfolio(PortfolioConfig()),
+)
+print(signals)                   # a list of core.types.Signal
+\end{mdCodice}
+
+It is the same check the agent runs on every strategy it writes, before
+saving it.
+
+\section{Walk-forward backtest}\label{custom:walk-forward-backtest}
+
+The real test is the walk-forward. With \cod{backtest\_script} and
+\cod{output\_path\_pattern} in the DESCRIPTOR (see \hyperref[custom:quick-start]{Quick start}):
+
+\begin{enumerate}
+\item \textbf{Run backtest} in the dashboard (or the agent's \cod{run\_backtest}) starts
+\mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py}, which delegates to the generic runner
+(\cod{execution/run\_walkforward.py});
+\item the runner loads the universe's data, builds the strategy from the
+descriptor, runs the train/test folds and applies allocator, costs and exit
+policy;
+\item the out-of-sample equity is saved as
+\mdCodiceLungo{output/\allowbreak{}strategies/\allowbreak{}wf\_\allowbreak{}\textless{}name\textgreater{}\_\allowbreak{}oos\_\allowbreak{}equity\_\allowbreak{}\textless{}timestamp\textgreater{}.\allowbreak{}parquet}, and the
+dashboard shows it as a stream.
+\end{enumerate}
+
+The legacy strategies keep their own scripts in \cod{tests/walk\_forward\_\textless{}name\textgreater{}.py}
+(see \hyperref[custom:self-contained-pattern-for-dashboard-integration]{Self-contained pattern}).
+
+\chapter{Drawing on the chart: \cod{core.chart}}\label{custom:drawing-on-the-chart-corechart}
+
+The View shows the trades of a strategy on each asset. To see \textbf{why} it
+traded, the strategy can draw what it computes --- the lines it compares, the
+levels it watches, the zones it waits for --- TradingView style. In the
+backtest every call is recorded bar by bar; the walk-forward saves the
+out-of-sample part next to the trades
+(\mdCodiceLungo{output/\allowbreak{}strategies/\allowbreak{}wf\_\allowbreak{}\textless{}name\textgreater{}\_\allowbreak{}oos\_\allowbreak{}charts.\allowbreak{}zip}, one file per asset) and the
+View draws it with the trades, in the price pane or in panes of their own.
+
+\begin{mdCodice}{python}{Python}
+from core.chart import chart
+
+def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+    out = []
+    for sym, ind in indicators_by_symbol.items():
+        close = ind.close.loc[:t_decision]
+        fast, slow = close.rolling(20).mean(), close.rolling(50).mean()
+        d = close.diff()
+        up = d.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+        dn = (-d).clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+        rsi = 100 - 100 / (1 + up / dn)
+
+        ch = chart(sym)                                     # the surface of this asset
+        ch.plot(fast.iloc[-1], "SMA 20", color="#4c8dff")   # one point per bar
+        ch.plot(slow.iloc[-1], "SMA 50", color="#f0a24d")
+        ch.plot(rsi.iloc[-1], "RSI 14", pane="RSI")         # a pane below the price
+        ch.hline(70, "Overbought", pane="RSI", color="#ef5350")
+        ch.hline(30, "Oversold", pane="RSI", color="#26a69a")
+
+        if fast.iloc[-1] > slow.iloc[-1] and fast.iloc[-2] <= slow.iloc[-2]:
+            out.append(Signal(symbol=sym, side=Side.LONG, timestamp=t_execution,
+                              strength=1.0, style=self.style))
+            ch.label(None, None, "cross", shape="arrow_up", position="below")
+    return out
+\end{mdCodice}
+
+\section{The calls}\label{custom:the-calls}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.500\linewidth-2\tabcolsep\relax}L{\dimexpr 0.500\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Call} & \textbf{What it draws} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Call} & \textbf{What it draws} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\mdCodiceLungo{plot(\allowbreak{}value,\allowbreak{} title,\allowbreak{} color,\allowbreak{} width,\allowbreak{} pane,\allowbreak{} style,\allowbreak{} dash=\allowbreak{},\allowbreak{} time=\allowbreak{})} & A series that grows by one point per bar. \cod{value} is a number (the current bar, or \cod{time}), \cod{None}/NaN for a gap, or a pandas Series indexed by date (only the points up to the current bar are added, each once). \cod{title} names it in the legend and identifies it. \cod{style}: \cod{line}, \cod{step}, \cod{area}, \cod{histogram}, \cod{dots}. A \cod{color} that changes from bar to bar colours that point (histograms by sign, for instance). \\
+\rigaTenue \mdCodiceLungo{hline(\allowbreak{}price,\allowbreak{} title,\allowbreak{} color,\allowbreak{} pane,\allowbreak{} width=\allowbreak{},\allowbreak{} dash=\allowbreak{})} & A fixed level across the pane (70/30 of an RSI, a zero). Calling it every bar does not duplicate it; levels count in the pane's scale. \\
+\mdCodiceLungo{fill(\allowbreak{}a,\allowbreak{} b,\allowbreak{} color)} & Colours the space between two plots of the same pane, by title (\mdCodiceLungo{fill(\allowbreak{}\textquotedbl{}BB upper\textquotedbl{},\allowbreak{} \textquotedbl{}BB lower\textquotedbl{},\allowbreak{} \textquotedbl{}rgba(\allowbreak{}76,\allowbreak{}141,\allowbreak{}255,\allowbreak{}0.\allowbreak{}1)\textquotedbl{})}). \\
+\rigaTenue \mdCodiceLungo{bgcolor(\allowbreak{}color,\allowbreak{} time=\allowbreak{},\allowbreak{} pane=\allowbreak{})} & The background of the current bar (\cod{None} leaves it empty). A pandas Series of colours adds the new bars. \\
+\mdCodiceLungo{line(\allowbreak{}x1,\allowbreak{} y1,\allowbreak{} x2,\allowbreak{} y2,\allowbreak{} color,\allowbreak{} width,\allowbreak{} dash=\allowbreak{},\allowbreak{} extend=\allowbreak{},\allowbreak{} arrow=\allowbreak{},\allowbreak{} pane=\allowbreak{},\allowbreak{} text=\allowbreak{})} & A segment; \cod{extend=\textquotedbl{}right\textquotedbl{}}/\cod{\textquotedbl{}left\textquotedbl{}}/\cod{\textquotedbl{}both\textquotedbl{}} makes it a ray or a line, \cod{arrow=\textquotedbl{}end\textquotedbl{}}/\cod{\textquotedbl{}start\textquotedbl{}}/\cod{\textquotedbl{}both\textquotedbl{}} a vector. \\
+\rigaTenue \mdCodiceLungo{box(\allowbreak{}left,\allowbreak{} top,\allowbreak{} right,\allowbreak{} bottom,\allowbreak{} color,\allowbreak{} fill,\allowbreak{} width=\allowbreak{},\allowbreak{} dash=\allowbreak{},\allowbreak{} text=\allowbreak{},\allowbreak{} text\_\allowbreak{}color=\allowbreak{},\allowbreak{} pane=\allowbreak{},\allowbreak{} extend=\allowbreak{})} & A rectangle between two times and two prices: a range, a zone, a gap. \cod{right=None} is the current bar. Without \cod{color} and with a \cod{fill} it is just a shaded zone. \\
+\mdCodiceLungo{label(\allowbreak{}x,\allowbreak{} y,\allowbreak{} text,\allowbreak{} color,\allowbreak{} text\_\allowbreak{}color=\allowbreak{},\allowbreak{} position=\allowbreak{},\allowbreak{} shape=\allowbreak{},\allowbreak{} size=\allowbreak{},\allowbreak{} pane=\allowbreak{})} & A label at a price, or on the candle with \cod{y=None} (above the high with \cod{position=\textquotedbl{}above\textquotedbl{}}, below the low with \cod{\textquotedbl{}below\textquotedbl{}}; price pane only). \cod{shape}: \cod{label}, \cod{arrow\_up}, \cod{arrow\_down}, \cod{circle}, \cod{square}, \cod{diamond}, \cod{cross}, \cod{none}. \\
+\rigaTenue \mdCodiceLungo{vline(\allowbreak{}x,\allowbreak{} color,\allowbreak{} width=\allowbreak{},\allowbreak{} dash=\allowbreak{},\allowbreak{} text=\allowbreak{},\allowbreak{} pane=\allowbreak{})} & A vertical line at a time (an event, a regime change). \\
+\end{longtable}
+\endgroup
+
+\cod{line}, \cod{box}, \cod{label} and \cod{vline} return the drawing: \cod{.set(...)} changes it
+at a later bar (\cod{box.set(right=None)} stretches a range bar after bar),
+\cod{.delete()} removes it. Removed drawings stay in the replay of the View for the
+bars in which they existed.
+
+\textbf{Times} (\cod{x}, \cod{x1}, \cod{left}, \cod{time}...): \cod{None} is the current decision bar;
+a date (\cod{Timestamp}, \cod{datetime}, ISO string) is that bar; a negative integer is
+\emph{bars ago} (\cod{-20}). \textbf{Panes}: \cod{pane=None} or \cod{\textquotedbl{}price\textquotedbl{}} is the price pane; any
+other name opens a pane below it (at most 8), shared by every call with the
+same name. \textbf{Colours}: \cod{\textquotedbl{}\#4c8dff\textquotedbl{}}, \cod{\textquotedbl{}rgba(76,141,255,0.3)\textquotedbl{}}, \cod{\textquotedbl{}hsl(...)\textquotedbl{}} or a
+CSS name. \textbf{Dash}: \cod{\textquotedbl{}solid\textquotedbl{}}, \cod{\textquotedbl{}dashed\textquotedbl{}}, \cod{\textquotedbl{}dotted\textquotedbl{}}.
+
+\section{Three rules}\label{custom:three-rules}
+
+\begin{itemize}
+\item \textbf{Drawing never changes the results.} Outside a backtest that records
+(quick tests, validation) \cod{chart()} returns a surface that does
+nothing: the same code runs everywhere. Recording is on in the walk-forward,
+for its out-of-sample bars, and in the live only with \textbf{Save debug data}
+on (Settings \textrightarrow{} Data \textrightarrow{} Live data): then each live bar is recorded with the
+trades of the stream (\mdCodiceLungo{output/\allowbreak{}live\_\allowbreak{}debug/\allowbreak{}\textless{}strategy\textgreater{}/\allowbreak{}\textless{}session\textgreater{}/\allowbreak{}}) and the
+View shows them as \guillemotleft{}\textless{}strategy\textgreater{} \textperiodcentered{} live\guillemotright{}. With the setting off the drawing
+calls cost a variable read and nothing else --- unlike the values read with
+\cod{core.custom\_indicators}, which are part of the decision and are always
+computed.
+\item \textbf{It never raises.} A wrong argument, an invalid colour, a limit exceeded
+become a \emph{note}, shown in the View next to the strategy's legend (``2 notes'');
+an exception inside \cod{generate\_signals} would drop that bar's signals.
+\item \textbf{What the strategy knew.} A point belongs to the bar in which it was
+plotted; a Series adds only the points up to the current bar. Plotting the
+future (\cod{time=} after the current bar) is possible and shows in the chart,
+but the replay hides everything past its cursor.
+\end{itemize}
+
+Limits, per strategy and asset: 64 series, 8 panes, 2,000 lines / boxes /
+labels / vertical lines alive at once (the oldest are removed, as in
+TradingView), 200 levels; for the whole run 12 million points and 300,000
+drawings. Plotting a scalar per bar is the cheap way; recomputing a long
+Series and plotting it every bar costs the slicing, not the storage.
+
+\section{In the View}\label{custom:in-the-view}
+
+The strategy timeframe opens by default; on other timeframes series and
+backgrounds move to the candle that contains the end of the strategy's bar
+(the value is known at its close), drawings to the candle that contains
+their time. Each pane has its legend with the values under the cursor; a click
+on a value hides that plot, the eye hides everything the strategy drew.
+\emph{Indicators \textrightarrow{} Strategy} and the settings panel turn plots and drawings off.
+In the replay only what existed at the cursor bar is drawn.
+
+Walk-forward folds start from scratch: a ray or an open box that a fold could
+not remove stops where the fold ends.
+
+\chapter{Reading your indicators: \cod{core.custom\_indicators}}\label{custom:reading-your-indicators-corecustomindicators}
+
+An indicator written in the View (\cod{indicators/\textless{}name\textgreater{}.py}, see
+\mdCodiceLungo{indicators/\allowbreak{}INDICATOR\_\allowbreak{}TEMPLATE.\allowbreak{}md}) \textbf{exports} values: \cod{export(series)} is
+the main one (the older \cod{PRIMITIVE\ =\ series} is the same), \mdCodiceLungo{export(\allowbreak{}series,\allowbreak{} \textquotedbl{}name\textquotedbl{})} adds others, numbers or True/False. The genetics uses them as
+primitives; a strategy reads them without rewriting the computation:
+
+\begin{mdCodice}{python}{Python}
+from core.custom_indicators import indicator, indicator_series
+
+def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+    out = []
+    for sym in indicators_by_symbol:
+        rsi = indicator("rsi_bands", sym)                        # the main export, at the decision bar
+        if indicator("rsi_bands", sym, "oversold"):             # a named True/False export
+            ...
+        before = indicator("rsi_bands", sym, offset=1)          # the bar before
+        slow = indicator("rsi_bands", sym, params={"length": 28})   # its param(...) values
+        daily = indicator("rsi_bands", sym, timeframe="D1")     # an extra timeframe: the last CLOSED bar
+        last50 = indicator_series("rsi_bands", sym, bars=50)    # the last values, read-only
+\end{mdCodice}
+
+\begin{itemize}
+\item \textbf{What the strategy sees} is the value the indicator computes with the bars
+up to the decision bar. For an extra timeframe (it must be in
+\cod{extra\_timeframes}), the last bar of that timeframe that has \emph{closed} by the
+close of the decision bar: a D1 value read by an H4 strategy at the 20:00 bar
+is yesterday's, as the live sees it.
+\item \textbf{Fast and exact.} In a backtest the indicator is computed once per asset
+and parameters, on the whole history, and read bar by bar --- if it is
+\emph{causal} (a bar uses only the bars up to it). The first computation checks
+it, recomputing up to 5\%, 25\%, 50\% and 75\% of the history. An indicator that
+looks ahead (\cod{shift(-1)}, \cod{s.mean()} of the whole history, \cod{bfill()}) is
+computed bar by bar with only the bars known at each decision, as the live
+does: slower, never wrong; the log says so (\mdCodiceLungo{[IND] .\allowbreak{}.\allowbreak{}.\allowbreak{} NOT causal}). In the
+live the indicator is recomputed on the stream's bars at every bar.
+\item \textbf{Always computed.} These reads are part of the decision: unlike
+\cod{chart()}, they run in the backtest and in the live, with or without the
+debug data.
+\item \textbf{Order flow.} An indicator may read the footprint (\cod{fp.delta}, \cod{fp.cvd},
+\cod{fp.stacked\_imbalances(3)}, \cod{fp.iceberg()}...): the strategy reads it like
+any other. In the live the bars just closed are downloaded from Dukascopy
+for the assets whose footprint comes from its ticks; a footprint loaded from
+a file has no new bars there, and the stream warns.
+\item \textbf{Errors stop the backtest at once}, with the reason: an indicator that is
+not in the library, an export or a param it does not have, an error in its
+code (\cod{IndicatorError}). Outside \cod{generate\_signals} the calls raise.
+\item \textbf{Types.} A number (NaN before the indicator has a value) or, for a
+True/False export, a \cod{bool} (False before the first bar).
+\cod{indicator\_series} returns the series in memory for every bar: \cod{.copy()} it
+to change it.
+\end{itemize}
+
+The values of an indicator are those of its file \textbf{now}: a backtest uses the
+code it finds, and the log line \mdCodiceLungo{[IND] custom indicator \textquotesingle{}rsi\_\allowbreak{}bands\textquotesingle{} (\allowbreak{}4b957ff4b3b5)} records its fingerprint. The strategies the genetics generates
+carry a copy of their indicators instead (\cod{gp\_primitives.py}).
+
+\chapter{Conventions and best practices}\label{custom:conventions-and-best-practices}
+
+\section{Naming}\label{custom:naming}
+
+\begin{itemize}
+\item Folder + DESCRIPTOR name: snake\_case, no spaces, no capitals
+\item Implementation files: descriptive (\cod{mean\_reversion.py}, \cod{momentum\_filter.py})
+\end{itemize}
+
+\section{Parameters}\label{custom:parameters}
+
+\begin{itemize}
+\item ALL the tunable parameters in \cod{default\_params}, NO magic numbers in the code
+\item Document the rationale of the defaults (a comment in the code)
+\item Avoid parameters optimised on test data: this is a well-known anti-pattern
+\end{itemize}
+
+\section{Edge cases}\label{custom:edge-cases}
+
+\begin{itemize}
+\item Handle NaN in the features explicitly
+\item Check that there is enough history (\cod{min\_lookback\_days})
+\item What to do if \cod{applicable\_symbols} is empty?
+\item What to do in extreme regimes (vol \textgreater{} 100\% annual)?
+\end{itemize}
+
+\section{Anti-overfitting}\label{custom:anti-overfitting}
+
+\begin{itemize}
+\item Lookback windows: use multiples of 21 (1 trading month) or 252 (1 year)
+\item Thresholds: choose ``natural'' numbers (0.05, 0.10, not 0.073)
+\item If you must tune, \textbf{run a walk-forward cross-validation inside the train fold}
+\item Always document the STRUCTURAL rationale of the parameters
+\end{itemize}
+
+\section{Computational performance}\label{custom:computational-performance}
+
+\begin{itemize}
+\item Vectorise as much as possible (\cod{np.where}, \cod{df.rolling}, no \cod{for\ symbol\ in\ ...})
+\item Use the IndicatorPool instead of recomputing
+\item Profile with \cod{cProfile} if a backtest takes \textgreater{} 10 minutes
+\end{itemize}
+
+\chapter{Real examples}\label{custom:real-examples}
+
+The library strategies ship disabled, with a leading underscore in the folder
+name (the registry skips those folders): read them as references, and copy what you need into a
+folder of your own.
+
+\section*{1. \cod{strategies/\_momentum/} --- Jegadeesh-Titman 12-1}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}1. \cod{strategies/\_momentum/} --- Jegadeesh-Titman 12-1}\label{custom:1-strategiesmomentum--jegadeesh-titman-12-1}
+
+Classic cross-sectional momentum. Top decile, monthly rebalance.
+
+\begin{itemize}
+\item File: \cod{cross\_sectional.py} (240 lines)
+\item Indicators: \cod{momentum\_252\_21}
+\item Sharpe OOS: 0.81 (9 folds, 2015-2023)
+\end{itemize}
+
+\section*{2. \cod{strategies/\_quality\_lv/} --- Quality + Low-Vol stacking}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}2. \cod{strategies/\_quality\_lv/} --- Quality + Low-Vol stacking}\label{custom:2-strategiesqualitylv--quality--low-vol-stacking}
+
+Factor stacking with a quality proxy (return stability) + low realized volatility.
+
+\begin{itemize}
+\item File: \cod{quality\_lowvol.py}
+\item Indicators: \cod{realized\_vol\_252}
+\item Sharpe OOS: 0.60
+\end{itemize}
+
+\section*{3. \cod{strategies/\_value/} --- 52W Value Proxy}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}3. \cod{strategies/\_value/} --- 52W Value Proxy}\label{custom:3-strategiesvalue--52w-value-proxy}
+
+Buys names near their 52W low with SMA200 still positive (no falling knife).
+
+\begin{itemize}
+\item File: \cod{value\_52w.py}
+\item Indicators: \cod{sma\_200}
+\item Sharpe OOS: 0.49
+\end{itemize}
+
+\section*{4. \cod{strategies/\_custom\_example/} --- RSI Mean Reversion (for teaching)}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}4. \cod{strategies/\_custom\_example/} --- RSI Mean Reversion (for teaching)}\label{custom:4-strategiescustomexample--rsi-mean-reversion-for-teaching}
+
+\textbf{Example for documentation}, disabled by default. It shows:
+
+\begin{itemize}
+\item the minimal structure
+\item the use of IndicatorPool (RSI + ATR)
+\item state management (\cod{current\_positions})
+\item exit logic + entry logic
+\item \textbf{Exit policy \cod{atr}} with TP at 3\texttimes{}ATR and SL at 2\texttimes{}ATR (a teaching example
+to show the difference from the \cod{signal\_only} of the 3 core strategies)
+\end{itemize}
+
+See the 3 files inside the folder as a reference when you write your first
+strategy.
+
+\chapter{Troubleshooting}\label{custom:troubleshooting}
+
+\section{``My strategy does not appear in the dashboard''}\label{custom:my-strategy-does-not-appear-in-the-dashboard}
+
+Checklist:
+
+\begin{enumerate}
+\item \mdSi{} Is the folder in \cod{strategies/}?
+\item \mdSi{} Does it contain \cod{strategy.py}?
+\item \mdSi{} Does \cod{strategy.py} expose the global variable \cod{DESCRIPTOR}?
+\item \mdSi{} Is \cod{DESCRIPTOR} an instance of \cod{StrategyDescriptor} (not a dict)?
+\item \mdSi{} Does the folder NOT start with \cod{\_} or \cod{.}?
+\item \mdSi{} Was the dashboard \textbf{restarted} after adding the strategy?
+\end{enumerate}
+
+Check in the dashboard's startup log:
+
+\begin{mdCodiceSemplice}{testo}
+INFO: Discovering strategies in .../strategies ...
+INFO:   Found 5 candidate strategy folders: [...]
+INFO:   [OK] 'my_strategy': My description
+\end{mdCodiceSemplice}
+
+If you see a WARNING instead of [OK], the strategy has an import error or a
+malformed DESCRIPTOR.
+
+\section{``Error: `StrategyDescriptor' object has no attribute X''}\label{custom:error-strategydescriptor-object-has-no-attribute-x}
+
+You are probably passing a dict instead of a StrategyDescriptor:
+
+\begin{mdCodice}{python}{Python}
+# (*@\mdNo{}@*) WRONG
+DESCRIPTOR = {"name": "my_strategy", ...}
+
+# (*@\mdSi{}@*) RIGHT
+DESCRIPTOR = StrategyDescriptor(name="my_strategy", ...)
+\end{mdCodice}
+
+\section{``TypeError: factory takes 0 positional arguments but 1 was given''}\label{custom:typeerror-factory-takes-0-positional-arguments-but-1-was-given}
+
+The factory must accept a dict:
+
+\begin{mdCodice}{python}{Python}
+# (*@\mdNo{}@*) WRONG
+factory=lambda: MyStrategyImpl()
+
+# (*@\mdSi{}@*) RIGHT
+factory=lambda params: MyStrategyImpl(**params)
+\end{mdCodice}
+
+\section{``ImportError in my strategy''}\label{custom:importerror-in-my-strategy}
+
+Import errors in your strategy do not crash the whole dashboard, but your
+strategy is skipped with a WARNING.
+
+For local debugging:
+
+\begin{mdCodice}{console}{Shell}
+python -c "from strategies.my_strategy.strategy import DESCRIPTOR; print(DESCRIPTOR.to_dict())"
+\end{mdCodice}
+
+\section{``My indicators are not pre-computed''}\label{custom:my-indicators-are-not-pre-computed}
+
+Check:
+
+\begin{enumerate}
+\item \mdSi{} Is the strategy \cod{enabled=True} in the DESCRIPTOR?
+\item \mdSi{} Does \cod{required\_indicators} contain the exact name (e.g. \cod{\textquotedbl{}sma\_200\textquotedbl{}})?
+\item \mdSi{} Does the name follow the \cod{\textless{}base\textgreater{}\_\textless{}param\textgreater{}} convention?
+\item \mdSi{} Is the \cod{base} registered in \cod{INDICATOR\_REGISTRY}?
+\end{enumerate}
+
+Test:
+
+\begin{mdCodice}{python}{Python}
+from core.indicator_pool import IndicatorPool, INDICATOR_REGISTRY
+print(list(INDICATOR_REGISTRY.keys()))   # the available bases
+\end{mdCodice}
+
+\section{``My strategy has a ridiculous ANNUAL VOL (\textasciitilde{}2\%): it does not lose, but it does not earn''}\label{custom:my-strategy-has-a-ridiculous-annual-vol-2-it-does-not-lose-but-it-does-not-earn}
+
+\textbf{Almost certain cause}: the strategy is CONCENTRATED (few assets) and hits
+the global cap \mdCodiceLungo{max\_\allowbreak{}position\_\allowbreak{}weight =\allowbreak{} 0.\allowbreak{}05}. With 2-4 positions at 5\% each,
+only \textasciitilde{}10-20\% of the capital is invested \textrightarrow{} portfolio vol \textasciitilde{}2\%. The strategy is
+strangled: it runs, it does not lose, but it weighs nothing.
+
+\textbf{Why it is insidious}: no error in the logs, the Sharpe looks ``normal'' (it
+is scale-invariant, it does not change with sizing), and you end up optimising
+the edge when the real problem is that the strategy was never invested.
+
+\textbf{Fix}: declare \cod{allocator\_overrides} in the descriptor to raise the cap ONLY
+for this strategy:
+
+\begin{mdCodice}{python}{Python}
+allocator_overrides={"max_position_weight": 0.45, "max_gross_leverage": 1.0},
+\end{mdCodice}
+
+See the \hyperref[custom:allocator-and-sizing]{Allocator and sizing} section for the details,
+the allowed keys, and the caveats on \cod{strength} (it is conviction, not weight)
+and on cash-like assets in vol-targeting.
+
+\textbf{Quick check} that the overrides are read (after ``Loaded descriptor'' the log
+must show \mdCodiceLungo{[ALLOCATOR\_\allowbreak{}OVERRIDE] \textless{}name\textgreater{}: \{.\allowbreak{}.\allowbreak{}.\allowbreak{}\}}); if it does not appear, either
+the descriptor does not have them or \cod{run\_walkforward.py} is out of date.
+
+\section{``WARNING: build\_exit\_policy failed: ... requires `exit\_tp\_atr\_mult'. Falling back to SignalOnlyPolicy''}\label{custom:warning-buildexitpolicy-failed--requires-exittpatrmult-falling-back-to-signalonlypolicy}
+
+\textbf{Cause}: you declared \cod{exit\_policy\_type=\textquotedbl{}atr\textquotedbl{}} (or \cod{\textquotedbl{}combined\textquotedbl{}}) but the
+mandatory \cod{exit\_*} parameters are missing from \cod{default\_params}. The ATR policy
+needs \textbf{both} \cod{exit\_tp\_atr\_mult} and \cod{exit\_sl\_atr\_mult}; if one is missing,
+building it fails and the framework falls back to \cod{SignalOnlyPolicy}.
+
+\textbf{Why it is insidious}: it is NOT a crash. The backtest runs to the end, but
+with no tactical TP/SL (only the -20\% catastrophic floor). The numbers you get
+are NOT those of the strategy you think you are testing.
+
+\textbf{Fix}: add the missing parameters to \cod{default\_params}:
+
+\begin{mdCodice}{python}{Python}
+default_params={
+    ...
+    "exit_tp_atr_mult": 2.5,
+    "exit_sl_atr_mult": 1.5,
+    "exit_atr_period": 14,   # optional, default 14
+},
+\end{mdCodice}
+
+See the ``required parameters per policy type'' table in Exit Policy.
+Remember: the \cod{exit\_*} parameters go in \cod{default\_params} (the factory filters
+them out of the constructor with \mdCodiceLungo{if not k.\allowbreak{}startswith(\allowbreak{}\textquotedbl{}exit\_\allowbreak{}\textquotedbl{})}), NEVER as
+arguments of the strategy's constructor.
+
+\textbf{Quick check} that the policy is the right one before a long backtest:
+
+\begin{mdCodice}{python}{Python}
+from strategies.registry import discover_strategies
+d = discover_strategies()["my_strategy"]
+print(type(d.build_exit_policy()).__name__)   # must print ATRBasedPolicy,
+                                               # NOT SignalOnlyPolicy
+\end{mdCodice}
+
+\section{``My atr exit\_policy never fires during the backtest''}\label{custom:my-atr-exitpolicy-never-fires-during-the-backtest}
+
+Possible causes:
+
+\begin{enumerate}
+\item \textbf{Descriptor not attached to the instance in the walk-forward script}.
+Check that \mdCodiceLungo{s.\allowbreak{}descriptor =\allowbreak{} MY\_\allowbreak{}DESCRIPTOR} is present in the factory.
+Without it, the engine uses \cod{SignalOnlyPolicy(\{\})} as a fallback with only
+the -20\% catastrophic floor.
+\item \textbf{Multipliers sized on another ATR period}. The policy reads the engine's
+\cod{ind.atr} (Wilder, 14 bars) whatever \cod{exit\_atr\_period} says: a stop sized
+on an ATR(5) lands much further away on the ATR(14) the engine uses.
+\item \textbf{TP/SL multipliers too wide}. E.g. \mdCodiceLungo{exit\_\allowbreak{}sl\_\allowbreak{}atr\_\allowbreak{}mult: 5.\allowbreak{}0} on a stock
+with 25\% annual vol means an SL at \textasciitilde{}-8\% per position (5 \texttimes{} 1.57\%
+daily stdev). On long-holding strategies it rarely fires. Consider tighter
+multipliers for mean-reversion.
+\item \textbf{Logging at WARNING or above}. The triggers are logged at INFO.
+Check that the run's logger is set to DEBUG or INFO:
+
+\begin{mdCodice}{python}{Python}
+logging.basicConfig(level=logging.INFO)
+\end{mdCodice}
+
+and look for ``TRIGGER HIT'' in the log.
+\end{enumerate}
+
+\section{``The backtest is identical to before despite the exit\_policy''}\label{custom:the-backtest-is-identical-to-before-despite-the-exitpolicy}
+
+Expected behaviour for \cod{signal\_only} when the catastrophic floor does not fire.
+Historically the system's MaxDD is -11\%, so the -20\% floor \textbf{never} fires in
+the historical data. Practical effect = zero on the backtest numbers.
+
+To check that the catastrophic floor would trigger in extreme scenarios:
+
+\begin{mdCodice}{python}{Python}
+# Synthetic test with an artificial bar that gaps to -25%
+from core.exit_policy import build_exit_policy, Side, check_bar_triggers
+p = build_exit_policy("signal_only", {})
+t = p.compute_triggers("AAPL", 100.0, Side.LONG, None)
+# t.sl_price should be 80.0 (catastrophic -20%)
+reason, fill = check_bar_triggers(t, bar_high=85, bar_low=75, side=Side.LONG)
+print(reason, fill)   # CATASTROPHIC_SL, 80.0
+\end{mdCodice}
+
+\section{``I want to test it by hand''}\label{custom:i-want-to-test-it-by-hand}
+
+\begin{mdCodice}{python}{Python}
+# Test discovery
+from strategies.registry import discover_strategies
+reg = discover_strategies()
+print(reg.keys())
+
+# Inspect descriptor
+desc = reg["my_strategy"]
+print(desc.to_dict())
+
+# Instantiate
+print(type(strat))
+\end{mdCodice}
+
+\chapter{Recommended workflow}\label{custom:recommended-workflow}
+
+\begin{enumerate}
+\item \textbf{Sketch}: write pseudo-code of the logic on paper or in markdown
+\item \textbf{Implementation}: code the \cod{MyImpl} class in \cod{\textless{}name\textgreater{}/\textless{}impl\textgreater{}.py}
+\item \textbf{Descriptor}: write \cod{strategy.py} with a minimal DESCRIPTOR
+\item \textbf{Unit test}: test the strategy on made-up data
+\item \textbf{Walk-forward}: run its backtest (Run backtest, or \cod{run\_backtest.py})
+\item \textbf{Iterate}: if the numbers do not hold out of sample, \textbf{do NOT tune on the
+test data}. Change the structural approach, or discard it.
+\item \textbf{Document}: add a README in the strategy's folder explaining
+the rationale, the edge thesis and the OOS results
+\end{enumerate}
+
+\chapter{Self-contained pattern for dashboard integration}\label{custom:self-contained-pattern-for-dashboard-integration}
+
+A new strategy can be visible in the dashboard as a runnable stream \textbf{without touching any file outside its own folder}. It is the recommended pattern for every new strategy (the classic strategies \cod{momentum}, \cod{quality\_lv}, etc. use a legacy pattern kept for compatibility).
+
+\section{TradingView-style philosophy}\label{custom:tradingview-style-philosophy}
+
+The strategist writes only the \textbf{logic} (class + \cod{DESCRIPTOR} in \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}strategy.\allowbreak{}py}). The framework's infrastructure takes care of everything else: data loading, walk-forward, allocator, costs, saving the output, reporting.
+
+No duplicated boilerplate. No 280-line \cod{run\_backtest.py} in every folder.
+
+\section{What it takes}\label{custom:what-it-takes}
+
+\begin{enumerate}
+\item \textbf{Minimal backtest script} --- a 23-line \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py} that delegates to the generic runner
+\item \textbf{Descriptor with 4 extra fields} --- \cod{backtest\_script}, \cod{output\_path\_pattern}, \cod{stream\_type}, \cod{stream\_category}
+\end{enumerate}
+
+\section{The backtest script reduces to a delegation}\label{custom:the-backtest-script-reduces-to-a-delegation}
+
+The framework offers a \textbf{generic TradingView-style runner} in \cod{execution/run\_walkforward.py} that does all the walk-forward work reading directly from the \cod{DESCRIPTOR}:
+
+\begin{mdCodice}{python}{Python}
+# strategies/<name>/run_backtest.py
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from execution.run_walkforward import run_walkforward
+
+if __name__ == "__main__":
+    sys.exit(run_walkforward("<name>"))
+\end{mdCodice}
+
+\textbf{23 lines in total}, and only 1 of them has specific content (the strategy's name). Everything else is inferred from the descriptor.
+
+\section{Example of a self-contained descriptor}\label{custom:example-of-a-self-contained-descriptor}
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    # ... standard fields (name, factory, default_params, etc.) ...
+
+    # Self-contained dashboard integration
+    backtest_script="strategies/<name>/run_backtest.py",
+    output_path_pattern="output/strategies/wf_<name>_oos_equity_*.parquet",
+    stream_type="equity_curve",   # or "pnl_daily" / "pnl_sparse"
+    stream_category="d1",          # or "intraday" / "ml_overlay"
+
+    # Optional: extra symbols besides those derived from the
+    # allowed_asset_classes (e.g. SPY for regime detection in an FX-only strategy)
+    extra_universe_symbols=[],
+\end{mdCodice}
+
+\section{Optional hooks for strategies with special needs}\label{custom:optional-hooks-for-strategies-with-special-needs}
+
+If the strategy needs to load extra data (e.g. policy rates from FRED for \cod{fx\_carry}, ML predictions for \cod{fx\_risk\_overlay}), it defines a hook function in the \cod{strategy.py} module that the runner calls automatically:
+
+\begin{mdCodice}{python}{Python}
+# strategies/_fx_carry/strategy.py
+
+def prepare_extra_data(cfg: dict) -> dict:
+    """Hook run by the generic runner before the strategy is built.
+    Returns a dict passed as kwargs to the strategy's constructor."""
+    from data.loader import load_policy_rates_universe
+    rates = load_policy_rates_universe(
+        ["USD", "EUR", "JPY", "GBP", "AUD", "CAD", "CHF", "NZD"],
+        start=cfg["data"]["start_date"],
+    )
+    return {"rates_universe": rates}
+
+# The class accepts the matching kwarg:
+class FXCarryStrategy(BaseAtomicStrategy):
+    def __init__(self, rates_universe, n_long=3, ...):
+        self._rates = rates_universe
+        # ...
+\end{mdCodice}
+
+\textbf{Live, the same hook runs too.} The live runner calls \cod{prepare\_extra\_data}
+with the configuration of the backtest (\cod{config/quantsys.yaml}), the end of
+the period moved to the bar being decided, \cod{cfg[\textquotedbl{}base\_path\textquotedbl{}]} (the working
+folder) and \cod{cfg[\textquotedbl{}live\textquotedbl{}]\ =\ True}, and passes the result to the constructor
+exactly as the backtest does. It is computed again on a new decision day (on a
+new bar for intraday strategies) and whenever one of the categories in
+\cod{required\_external\_data} receives new rows; if it fails, the strategy keeps
+the data of the previous cycle and the journal says so. The
+\cod{\_\_replace\_data\_for\_symbols\_\_} key is ignored live: the bars come from the feed.
+
+Two consequences for whoever writes a strategy:
+
+\begin{itemize}
+\item read the data \textbf{from the files of the categories you declare}, not from a
+path of your own: those are the files the system keeps up to date;
+\item live, the instance is \textbf{rebuilt by replaying the bars} (at start-up, after
+a missed bar, when the extra data or the parameters change --- see \guillemotleft{}Live:
+context, state and exits\guillemotright{} below): state kept in \cod{self} survives from one bar
+to the next only if it is a function of the bars and of the extra data. A
+value that depends on the wall clock, or on something the replay cannot see,
+is lost at the next rebuild. Deriving the state from the data at each call
+(as \mdCodiceLungo{strategies/\allowbreak{}\_\allowbreak{}pead\_\allowbreak{}classic/\allowbreak{}strategy.\allowbreak{}py} derives its holding windows from
+the event table) is still the safest choice.
+\end{itemize}
+
+Similarly there is \mdCodiceLungo{post\_\allowbreak{}run\_\allowbreak{}hook(\allowbreak{}result,\allowbreak{} out\_\allowbreak{}dir,\allowbreak{} timestamp)} for custom output after the run (specific plots, extra statistics).
+
+\section{What the framework does automatically}\label{custom:what-the-framework-does-automatically}
+
+At this point, \textbf{with no change outside the folder}:
+
+\begin{itemize}
+\item \cod{execution/run\_walkforward.py} runs the generic walk-forward reading from the descriptor
+\item \cod{execution/backtest\_runner.py} routes the dashboard's ``Run Backtest'' button to your \cod{run\_backtest.py} (which in turn delegates to the generic one)
+\item \mdCodiceLungo{dashboard/\allowbreak{}config.\allowbreak{}py::\_\allowbreak{}build\_\allowbreak{}streams\_\allowbreak{}config(\allowbreak{})} discovers the stream through \cod{discover\_strategies()} and adds it to \cod{STREAMS\_CONFIG}
+\item On restart the dashboard shows the strategy both among the Run options and among the viewable streams
+\end{itemize}
+
+No \cod{STRATEGY\_SCRIPTS} to edit, no entry in \cod{\_STREAM\_TYPE\_MAP}, no duplicated 280-line boilerplate.
+
+\section{Difference from the legacy pattern}\label{custom:difference-from-the-legacy-pattern}
+
+The classic strategies (\cod{momentum}, \cod{quality\_lv}, \cod{value}, \cod{bear\_overlay}, \cod{avellaneda}) use a legacy pattern:
+
+\begin{itemize}
+\item a script in \cod{tests/walk\_forward\_\textless{}name\textgreater{}.py} (\textasciitilde{}280 lines of boilerplate each)
+\item an entry in \mdCodiceLungo{execution/\allowbreak{}backtest\_\allowbreak{}runner.\allowbreak{}py::STRATEGY\_\allowbreak{}SCRIPTS} (hardcoded)
+\item an entry in \mdCodiceLungo{dashboard/\allowbreak{}config.\allowbreak{}py::\_\allowbreak{}STREAM\_\allowbreak{}TYPE\_\allowbreak{}MAP} (hardcoded)
+\end{itemize}
+
+The self-contained pattern replaces all of it with:
+
+\begin{itemize}
+\item 23 lines in \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py}
+\item 4 extra fields in the descriptor
+\item zero changes to the framework
+\end{itemize}
+
+The classic strategies keep working (automatic fallback in \cod{backtest\_runner}), but \textbf{new} strategies should follow the self-contained pattern.
+
+\section{Summary: what leaves the strategy's folder}\label{custom:summary-what-leaves-the-strategys-folder}
+
+\begin{mdCodiceSemplice}{testo}
+strategies/<name>/
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) __init__.py            # exposes DESCRIPTOR + the class
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) strategy.py            # logic + DESCRIPTOR + optional hooks (prepare_extra_data, post_run_hook)
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) run_backtest.py        # 23 lines delegating to the generic runner
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) <logic_module>.py      # support code if needed (cross_sectional, thermodynamics, etc.)
+(*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) README.md              # rationale + OOS results (post-merge)
+\end{mdCodiceSemplice}
+
+Outputs produced by the generic runner (in \cod{execution/run\_walkforward.py}):
+
+\begin{mdCodiceSemplice}{testo}
+output/strategies/
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) wf_<name>_<timestamp>.json                   # aggregate + per-fold metrics
+(*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) wf_<name>_oos_equity_<timestamp>.parquet     # OOS equity (read by the dashboard)
+\end{mdCodiceSemplice}
+
+No file in \cod{tests/}, no circular imports, no dependency outside the strategy's folder (except the framework primitives: \cod{core/}, \cod{data/}, \cod{validation/}, \cod{execution/}).
+
+\chapter{\emph{Document version: 2.3 (catastrophic floor carve-out for diversified long-only baskets: \mdCodiceLungo{exit\_\allowbreak{}catastrophic\_\allowbreak{}sl\_\allowbreak{}pct=\allowbreak{}None} mandatory; applied to momentum, quality\_lv, value, ising\_inverse)}}\label{custom:document-version-23-catastrophic-floor-carve-out-for-diversified-long-only-baskets-exitcatastrophicslpctnone-mandatory-applied-to-momentum-qualitylv-value-isinginverse}
+
+\chapter{Live: context, state and exits}\label{custom:live-context-state-and-exits}
+
+What the live runner does with a strategy, so that what runs live is what its
+walk-forward measured (details in \cod{ARCHITETTURA.md}, section 7.2).
+
+\textbf{The bars it gets.} The runner asks the broker for the bars of the
+strategy's universe at its \cod{timeframe} (and at each of its
+\cod{extra\_timeframes}): as many as \cod{min\_lookback\_days} at that timeframe, plus the
+stretch it replays to rebuild the state, plus a margin. Whatever the broker
+lacks --- a symbol it does not quote, history it does not go back to --- comes
+from the backtest repository and from the providers (Yahoo Finance,
+Dukascopy, Polygon), checked against the broker's bars where they overlap.
+Only closed bars reach the strategy. So:
+
+\begin{itemize}
+\item declare in \cod{min\_lookback\_days} the history your indicators really need: it
+is what the runner asks for, at your timeframe;
+\item a strategy that needs another market's series (a driver, an index) should
+have it in its universe or read it through \cod{prepare\_extra\_data}: the runner
+only fetches what is declared.
+\end{itemize}
+
+\textbf{The state.} Live, the strategy runs as a stream: its configuration
+(parameters from \cod{config/quantsys.yaml}, universe, allocator, minimum number of
+symbols) is built by the same function as the walk-forward
+(\mdCodiceLungo{execution/\allowbreak{}config\_\allowbreak{}strategia.\allowbreak{}py}), with its own \cod{RiskManager}, portfolio and
+exits. At start-up the state is rebuilt by replaying \textbf{the backtest engine
+itself} from an anchor saved on disk (about a year of daily bars before the
+first start), then the stream advances one bar at a time: exits on the bar's
+high and low, mark-to-market, decision at the close, execution at the broker's
+price. Your \cod{generate\_signals} is therefore called exactly as in the backtest,
+on the same instance from one bar to the next, until the next rebuild.
+
+\textbf{Exits.} The exit policy of the DESCRIPTOR (\cod{exit\_*} parameters, catastrophic
+stop) applies live as in the backtest; between two cycles the runner checks
+stops and take-profits on the broker's prices every minute, and a position
+closed that way is out of the strategy's book at once.
+
+\textbf{When it cannot run.} If \cod{prepare\_extra\_data} fails (the category files are
+missing) or the replay raises, the stream says it once in the runner's journal
+and waits; it is retried when the data change. Raise a clear error from
+\cod{prepare\_extra\_data} (what is missing, how to get it): it is the message the
+user reads.
+
+\chapter{Multi-timeframe: additional SERIES (\cod{extra\_timeframes})}\label{custom:multi-timeframe-additional-series-extratimeframes}
+
+A strategy declares the timeframes it needs in its own \cod{DESCRIPTOR}:
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    ...
+    timeframe=StrategyTimeframe.M5,          # the one it trades on
+    extra_timeframes=["H1", "H4", "D1"],     # the ones it reads for context
+)
+\end{mdCodice}
+
+The runner resolves each timeframe with a single rule: \textbf{if the file exists it
+is used, otherwise it is built from the nearest finer one available}. With M5
+and H1 on disk, \cod{H4} is built from H1 (not from M5, which is further away) and
+\cod{M15} from M5.
+
+The reason for the nearest one is precision: aggregating H1 into H4 means four
+bars, aggregating M5 means forty-eight, and every rounding of the open, the
+high and the low accumulates.
+
+\textbf{The common period wins.} If M5 starts in 2021 and D1 in 2010, every series
+starts in 2021. Comparing a signal that has existed for three years with one
+that has existed for fifteen would produce a backtest whose first twelve years
+are half blind, without saying so.
+
+If even a single symbol in the universe cannot obtain one of the requested
+timeframes, \textbf{the backtest does not start} and says which one is missing:
+carrying on would skip it in silence, and a cross-sectional strategy would give
+different results without flagging it.
+
+Strategies that do not declare \cod{extra\_timeframes} find \cod{self.timeframes}
+containing only their own: nothing changes for them.
+
+\section{Backtest and live: what changes for the port}\label{custom:backtest-and-live-what-changes-for-the-port}
+
+The port is \textbf{the same} in both worlds and fills \textbf{the same folder}. Only who
+calls it, and with which bounds, changes:
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.128\linewidth-2\tabcolsep\relax}L{\dimexpr 0.234\linewidth-2\tabcolsep\relax}L{\dimexpr 0.310\linewidth-2\tabcolsep\relax}L{\dimexpr 0.144\linewidth-2\tabcolsep\relax}L{\dimexpr 0.185\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+ & \textbf{who calls} & \textbf{when} & \textbf{\cod{start} / \cod{end}} & \textbf{\cod{context}} \\
+\midrule\endfirsthead
+\toprule
+ & \textbf{who calls} & \textbf{when} & \textbf{\cod{start} / \cod{end}} & \textbf{\cod{context}} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\textbf{backtest} & the engine, when the run starts & once & the \textbf{backtest period} & \cod{\textquotedbl{}backtest\textquotedbl{}} \\
+\rigaTenue \textbf{live} & the runner & on the cadence declared in \cod{maintenance} & absent & \cod{\textquotedbl{}live\textquotedbl{}} \\
+\end{longtable}
+\endgroup
+
+In a backtest the period is closed and known, so the port receives the exact
+bounds: a backtest on 2015 asks for 2015 data, not ``the last thirty days''. Live
+the period is open --- tomorrow's data does not exist yet --- and the port decides
+by itself how far back to look (its fallback window, usually the last year).
+
+\cod{context} is optional: you only receive it if you declare it among the
+parameters. Almost no port needs it --- filling a folder is the same work in both
+worlds --- but it is there for those who must distinguish (for example using a
+historical source in backtest and a real-time feed live).
+
+\begin{mdCodice}{python}{Python}
+def fetch(base_path, *, symbols=None, start=None, end=None,
+          context="live", log=print):
+    begin = start or (_dt.date.today() - _dt.timedelta(days=365)).isoformat()
+    finish = end or _dt.date.today().isoformat()
+    ...
+\end{mdCodice}
+
+\textbf{The artifact knows nothing about any of this.} It reads its folder and that
+is all, identical in both worlds. It is the only way for what you measure to be
+what you run.
+
+\chapter{Code for the marketplace}\label{custom:code-for-the-marketplace}
+
+A strategy (with or without bypass), an overlay, a weight mode or a regime rule
+that goes on the marketplace runs on the buyer's computer, next to their broker
+credentials. For this reason its code must \textbf{compute on the data Lyra passes
+to it}, and nothing else. \cod{core/analisi\_codice.py} checks it twice: when you
+publish it (the \emph{Sell} page shows \guillemotleft{}Code check\guillemotright{} with the lines to fix) and on
+the buyer's computer, before installing. Your own strategies, the ones you do
+not publish, have none of these constraints.
+
+\textbf{Allowed imports}
+
+\begin{itemize}
+\item the computational standard library: \cod{math}, \cod{statistics}, \cod{random},
+\cod{datetime}, \cod{zoneinfo}, \cod{collections}, \cod{itertools}, \cod{functools},
+\cod{dataclasses}, \cod{enum}, \cod{typing}, \cod{json}, \cod{re}, \cod{logging} (without
+\cod{handlers}/\cod{config}), \dots{};
+\item \cod{numpy}, \cod{pandas}, \cod{scipy}, \cod{sklearn}, \cod{statsmodels}, \cod{lightgbm}, without
+the submodules that read or write files or go on the network (\cod{pandas.io},
+\cod{numpy.lib.npyio}, \cod{sklearn.datasets}, \cod{scipy.io}, \dots{});
+\item from Lyra only the SDK: \cod{core.types}, \cod{core.indicators}, \cod{core.portfolio},
+\cod{core.volume\_profile}, \cod{core.exit\_policy}, \cod{core.chart} (\cod{chart}: the
+drawings for the View), \cod{core.custom\_indicators} (\cod{indicator},
+\cod{indicator\_series}, \cod{exports\_of}, \cod{serie\_da\_codice}, \cod{valori\_pit},
+\cod{IndicatorError}: the values of the indicators), \cod{strategies.base},
+\cod{strategies.descriptor}, \cod{data.universe},
+\cod{data.loader} (\cod{load\_universe}, \cod{load\_fx\_pair}, \cod{decompose\_fx\_pair},
+\cod{load\_policy\_rates\_universe}, without \cod{cache\_dir=}), \cod{core.node\_data}
+(\cod{data\_series}, \cod{custom\_series}: the auxiliary data by category),
+\cod{features.feature\_engine},
+\cod{features.panel\_features}, \cod{reporting.metrics}, \cod{regime.logics.\_base}
+(\cod{\_hysteresis}, \cod{\_realized\_vol}, \cod{\_expanding\_median}), \cod{volume\_profile}
+(\cod{get\_zones\_at});
+\item the files of \textbf{its own} folder with a relative import
+(\mdCodiceLungo{from .\allowbreak{}rules import sign}): never its own folder by name
+(\cod{strategies.mine.rules}), because the buyer can install it under another
+name, and never another artifact.
+\end{itemize}
+
+\textbf{What is not allowed}
+
+\begin{itemize}
+\item files: \cod{open}, \cod{pathlib}, \cod{os}, \cod{pd.read\_*}, \cod{df.to\_csv}, \cod{np.load},
+\cod{np.save}, arguments such as \cod{cache\_dir=}, \cod{path=}, \cod{filename=};
+\item network, programs, system threads: \cod{socket}, \cod{requests}, \cod{urllib},
+\cod{subprocess}, \cod{multiprocessing};
+\item code built at run time: \cod{eval}, \cod{exec}, \cod{compile}, \cod{\_\_import\_\_},
+\cod{df.eval}, \cod{df.query}, \cod{typing.get\_type\_hints};
+\item introspection: \cod{globals}, \cod{locals}, \cod{vars}, the \cod{\_\_dunder\_\_} attributes
+(except the protocols: \cod{\_\_init\_\_}, \cod{\_\_call\_\_}, \cod{\_\_getitem\_\_}, \cod{\_\_name\_\_},
+\cod{\_\_class\_\_}, \dots{}), frames and tracebacks (\cod{tb\_frame}, \cod{f\_globals}), \cod{gc},
+\cod{inspect}, \cod{sys};
+\item \cod{getattr} with a computed name: write the attribute (\cod{ind.rsi\_14}) or use
+\mdCodiceLungo{core.\allowbreak{}types.\allowbreak{}by\_\allowbreak{}name(\allowbreak{}ind,\allowbreak{} f\textquotedbl{}rsi\_\allowbreak{}\{n\}\textquotedbl{})}, which runs the same checks at the
+moment of the call;
+\item changing Lyra's or the libraries' objects: \cod{UNIVERSE.clear()},
+\cod{np.mean\ =\ \dots{}}, \cod{pd.set\_option(\dots{})}.
+\end{itemize}
+
+\textbf{What Lyra does at installation}
+
+\begin{itemize}
+\item it writes \textbf{its own} \cod{run\_backtest.py} (the one in the package is not used)
+and pins script and results to the artifact's folder, whatever the
+descriptor says;
+\item it records the fingerprint of every file: if the buyer changes a file, it is
+checked again with the same rules when it is loaded;
+\item when the code runs, a guard (\cod{core/guardia.py}) blocks files, network,
+processes and introspection requested by it anyway --- even through a Python
+or Lyra function --- and the engine passes it the portfolio read-only and the
+indicators as a copy. A block is a \cod{PermissionError} with the artifact's
+name.
+\end{itemize}
+
+Data it needs that the engine does not pass (earnings, news, fundamentals,
+macro series, categories created on the Data page) are declared in the
+descriptor (\cod{required\_external\_data=[...]}) and read with
+\cod{core.node\_data.data\_series} / \cod{custom\_series}, by category and never by path:
+the system downloads them, and the product page lists them for the buyer.

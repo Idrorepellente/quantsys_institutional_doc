@@ -1,0 +1,315 @@
+% ===========================================================================
+%  artefatti/strategies-blueprint.tex --- GENERATO: non modificarlo a mano
+% ===========================================================================
+%  Fonte: strategies/GUIDE_STRATEGIE_BLUEPRINT.md dell'app (sha256 fb15ac2cbf01).
+%  Si rigenera con   make guide-md APP=/percorso/dell/app
+%  e si controlla con make citazioni APP=/percorso/dell/app
+% ===========================================================================
+
+\part{Strategies as blueprints}
+
+\chapter*{Guide: writing a Strategy as a BLUEPRINT (node graph)}\phantomsection
+\addcontentsline{toc}{chapter}{Guide: writing a Strategy as a BLUEPRINT (node graph)}
+\markboth{Guide: writing a Strategy as a BLUEPRINT (node graph)}{}\label{blueprint:guide-writing-a-strategy-as-a-blueprint-node-graph}
+
+This guide applies \textbf{only} when the strategy is to be built from blocks
+instead of writing its Python code. If you need to write code, the right guide
+is \cod{GUIDE\_STRATEGIE\_CUSTOM.md}: the two are alternatives, not complements.
+
+\chapter{What a blueprint is}\label{blueprint:what-a-blueprint-is}
+
+A blueprint is a \textbf{computation graph}: blocks that produce values, connected
+up to two terminal blocks that say when to buy and when to sell.
+
+It is not a sketch to be translated into code by hand afterwards. It \emph{is} the
+strategy: the system compiles it into valid Python on its own, installs it and
+keeps the graph, so it stays editable as blocks.
+
+The advantage over code is not power --- a blueprint does fewer things than a
+\cod{.py} file --- but the fact that \textbf{it cannot break silently}: there are no
+imports to get wrong, no class contracts to respect, no method signatures to
+guess. If the graph is valid, the strategy runs.
+
+One of the things a blueprint does not do is \textbf{sizing}. The terminal blocks
+emit buy/sell pulses, not weights: the compiled strategy always issues
+\cod{strength=1.0} (or \cod{0.0} to close) and leaves the capital allocation to the
+allocator. There is no \cod{target\_weight} here and there is no reason to look
+for one --- a graph of boolean conditions has no weight vector. If you need to
+decide the weights yourself (a cross-sectional optimiser), that is written in
+code: see \mdCodiceLungo{strategies/\allowbreak{}GUIDE\_\allowbreak{}STRATEGIE\_\allowbreak{}CUSTOM.\allowbreak{}md}.
+
+\chapter{The format}\label{blueprint:the-format}
+
+A single JSON object, with two lists.
+
+\begin{mdCodice}{json}{JSON}
+{
+  "nodes": [
+    {"id": "price",   "type": "price",        "params": {"field": "close"}},
+    {"id": "fast",    "type": "sma",          "params": {"period": 20}},
+    {"id": "slow",    "type": "sma",          "params": {"period": 50}},
+    {"id": "cross_up","type": "cross_above",  "params": {}},
+    {"id": "cross_dn","type": "cross_below",  "params": {}},
+    {"id": "enter",   "type": "buy",          "params": {}},
+    {"id": "exit",    "type": "sell",         "params": {}}
+  ],
+  "edges": [
+    {"from": "price",    "to": "fast",     "port": "input"},
+    {"from": "price",    "to": "slow",     "port": "input"},
+    {"from": "fast",     "to": "cross_up", "port": "a"},
+    {"from": "slow",     "to": "cross_up", "port": "b"},
+    {"from": "fast",     "to": "cross_dn", "port": "a"},
+    {"from": "slow",     "to": "cross_dn", "port": "b"},
+    {"from": "cross_up", "to": "enter",    "port": "signal"},
+    {"from": "cross_dn", "to": "exit",     "port": "signal"}
+  ]
+}
+\end{mdCodice}
+
+(the \cod{cross\_dn} node, of type \cod{cross\_below}, is what handles the exit)
+
+This is a complete strategy: it buys when the 20-period average crosses above
+the 50-period one, and exits when it crosses back below.
+
+\section{\cod{nodes}}\label{blueprint:nodes}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.127\linewidth-2\tabcolsep\relax}L{\dimexpr 0.153\linewidth-2\tabcolsep\relax}L{\dimexpr 0.720\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{field} & \textbf{required} & \textbf{meaning} \\
+\midrule\endfirsthead
+\toprule
+\textbf{field} & \textbf{required} & \textbf{meaning} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{id} & yes & unique name in the graph. Use meaningful names (\cod{sma\_fast}), not \cod{n1}: you need them to wire things up, and whoever rereads the graph needs them to understand it. \\
+\rigaTenue \cod{type} & yes & one of the catalogue types. Inventing one makes compilation fail. \\
+\cod{params} & no & parameters of the block. Those not listed take the default value. \\
+\end{longtable}
+\endgroup
+
+\section{\cod{edges}}\label{blueprint:edges}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.156\linewidth-2\tabcolsep\relax}L{\dimexpr 0.153\linewidth-2\tabcolsep\relax}L{\dimexpr 0.691\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{field} & \textbf{required} & \textbf{meaning} \\
+\midrule\endfirsthead
+\toprule
+\textbf{field} & \textbf{required} & \textbf{meaning} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{from} & yes & \cod{id} of the node producing the value \\
+\rigaTenue \cod{to} & yes & \cod{id} of the node receiving it \\
+\cod{port} & yes & \textbf{which input} of the destination node. It is not optional: an \cod{add} node has two inputs, \cod{a} and \cod{b}, and swapping them changes the result. \\
+\rigaTenue \cod{fromPort} & no & \cod{\textquotedbl{}out\textquotedbl{}} (default) or \cod{\textquotedbl{}not\textquotedbl{}} \\
+\end{longtable}
+\endgroup
+
+\chapter{Where the prices come from}\label{blueprint:where-the-prices-come-from}
+
+The \cod{price} node reads a field of the bar. \textbf{All} of them are available:
+
+\begingroup\small
+\begin{longtable}{@{}ll@{}}
+\toprule
+\textbf{\cod{field}} & \textbf{what it is} \\
+\midrule\endfirsthead
+\toprule
+\textbf{\cod{field}} & \textbf{what it is} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{close} & the close (the default, and what is needed almost always) \\
+\rigaTenue \cod{open} & the open --- useful for gaps: \mdCodiceLungo{open /\allowbreak{} close[t-1] - 1} \\
+\cod{high} & high of the bar \\
+\rigaTenue \cod{low} & low of the bar \\
+\cod{volume} & traded volume \\
+\end{longtable}
+\endgroup
+
+During a backtest the engine gives the strategy the whole bar, not just the
+close. A graph that compares the \cod{close} with the highest of the last 20 bars
+is legitimate, and reads real highs.
+
+A note for those writing code instead of blocks: the same data lives on
+\cod{ind.open}, \cod{ind.high}, \cod{ind.low}, \cod{ind.volume}, or all together with
+\cod{ind.ohlcv()}.
+
+\chapter{Alternative format: one line per element}\label{blueprint:alternative-format-one-line-per-element}
+
+Nested JSON is precise but brittle: one quote mark inside a description, one
+unclosed bracket forty lines down, and the whole call fails.
+
+For this reason \cod{graph} also accepts a \textbf{line-based text}, where there is
+nothing to nest and nothing to balance:
+
+\begin{mdCodiceSemplice}{testo}
+node price    = price(field=close)
+node fast     = sma(period=20)
+node slow     = sma(period=50)
+node cross_up = cross_above
+node cross_dn = cross_below
+node enter    = buy
+node exit     = sell
+edge price -> fast.input
+edge price -> slow.input
+edge fast -> cross_up.a
+edge slow -> cross_up.b
+edge fast -> cross_dn.a
+edge slow -> cross_dn.b
+edge cross_up -> enter.signal
+edge cross_dn -> exit.signal
+\end{mdCodiceSemplice}
+
+Only two rules:
+
+\begin{itemize}
+\item \mdCodiceLungo{node \textless{}id\textgreater{} =\allowbreak{} \textless{}type\textgreater{}(\allowbreak{}par=\allowbreak{}value,\allowbreak{} .\allowbreak{}.\allowbreak{}.\allowbreak{})} --- the brackets are omitted when there
+are no parameters;
+\item \mdCodiceLungo{edge \textless{}from\textgreater{} -\textgreater{} \textless{}to\textgreater{}.\allowbreak{}\textless{}port\textgreater{}} --- with \cod{\ not} at the end to take the negative
+branch of a comparison.
+\end{itemize}
+
+Empty lines and lines starting with \cod{\#} are ignored. If a line is wrong,
+\textbf{only that line} is discarded, and you are told which one: you do not lose
+the whole graph over a typo.
+
+The two forms are equivalent. If JSON gives you trouble, switch to this one
+instead of giving up on the blueprint.
+
+\chapter{The \cod{not} port: why no ``if'' nodes are needed}\label{blueprint:the-not-port-why-no-if-nodes-are-needed}
+
+Comparison and logic nodes have \textbf{two outputs}:
+
+\begin{itemize}
+\item \cod{out} --- the condition is true;
+\item \cod{not} --- the condition is false.
+\end{itemize}
+
+A single \cod{A\ \textgreater{}\ B} node therefore feeds both the \cod{buy} (from the \cod{out} port) and
+the \cod{sell} (from the \cod{not} port). There is no ``if/else'' block and none is
+needed: duplicating the comparison with the operands swapped is wrong, because
+\cod{A\ \textgreater{}\ B} being false is \textbf{not} the same as \cod{B\ \textgreater{}\ A} (the equality case would be
+missing).
+
+\section{Careful: events and states do not behave the same way}\label{blueprint:careful-events-and-states-do-not-behave-the-same-way}
+
+This shortcut holds for \textbf{state} comparisons --- \cod{greater\_than}, \cod{less\_than},
+\cod{and}, \cod{or} --- which are true for as long as the condition holds.
+
+\textbf{It does not hold for crossovers.} \cod{cross\_above} and \cod{cross\_below} are
+\textbf{events}: they are true \emph{only on the single bar} where the crossing happens.
+Their \cod{not} branch is therefore true \textbf{almost always}, and wiring it to \cod{sell}
+closes the position the day after opening it --- the strategy enters and exits
+constantly, or never holds anything.
+
+A crossover strategy needs \textbf{two distinct nodes}:
+
+\begin{mdCodiceSemplice}{testo}
+node cross_up = cross_above
+node cross_dn = cross_below
+edge fast -> cross_up.a
+edge slow -> cross_up.b
+edge fast -> cross_dn.a
+edge slow -> cross_dn.b
+edge cross_up -> enter.signal
+edge cross_dn -> exit.signal
+\end{mdCodiceSemplice}
+
+Alternatively use the \textbf{state}: \cod{greater\_than} into \cod{buy} from the \cod{out} port
+and into \cod{sell} from the \cod{not} port. The two formulations are not identical ---
+the first enters only on the crossing, the second holds the position for as
+long as the relation holds --- but both make sense. The \cod{not} branch of a
+crossover does not.
+
+The validator warns you if you do it.
+
+\chapter{Rules the validator enforces}\label{blueprint:rules-the-validator-enforces}
+
+\begin{enumerate}
+\item \textbf{Every declared input must be connected.} A \cod{greater\_than} node without
+\cod{b} connected does not compile. There are no optional inputs.
+\item \textbf{An input accepts a single connection.} To combine two conditions use an
+\cod{and} / \cod{or} node.
+\item \textbf{At least one \cod{buy} is required.} A graph with no actions compiles but
+never trades: it is rejected.
+\item \textbf{No cycles.} Connections go from the sources to the actions. A node cannot
+depend, directly or indirectly, on itself.
+\item \textbf{Protective exits come in two alternative families.} Either the ATR ones
+(\cod{stop\_loss}, \cod{take\_profit}, which are configuration nodes with no
+connections), or the value ones (\cod{stop\_loss\_value}, \cod{take\_profit\_value},
+which receive a price level from the graph). Mixing them is an error.
+\item \textbf{Terminal nodes have no outputs.} \cod{buy}, \cod{sell} and the protections cannot
+appear as the \cod{from} of a connection.
+\end{enumerate}
+
+\chapter{How to proceed}\label{blueprint:how-to-proceed}
+
+\begin{enumerate}
+\item \textbf{Describe the rule in words} before drawing it: ``I buy when X rises above
+Y and the RSI is below 70''. If you cannot say it in one sentence, the graph
+will be confused.
+\item \textbf{Start from the sources.} Almost always a \cod{price} node, feeding the
+indicators.
+\item \textbf{Build the condition}, one comparison at a time, combining them with
+\cod{and} / \cod{or}.
+\item \textbf{Wire the actions}: the condition into \cod{buy}, the same condition into
+\cod{sell} from the \cod{not} port --- unless the exit has a rule of its own, in which
+case build it separately.
+\item \textbf{Check with \cod{check\_blueprint}} before installing. It returns \emph{all} the
+errors at once and the code that would come out: fixing yourself there costs
+one round, fixing yourself after installing costs three.
+\item \textbf{Install with \cod{write\_blueprint}}.
+\item \textbf{If the user asked for it to be run}, launch \cod{run\_backtest}. If it fails
+or the metrics do not reach the target, \textbf{change the graph} and repeat: do
+not rewrite in code a strategy that was born from blocks.
+\end{enumerate}
+
+\chapter{Typical mistakes}\label{blueprint:typical-mistakes}
+
+\textbf{Inventing node types.} \cod{macd}, \cod{bollinger}, \cod{if\_then}, \cod{stop} do not exist.
+The catalogue is the one you are given: if the block you need is missing,
+compose it from the ones that exist (a MACD is the difference between two EMAs)
+or tell the user that this rule has to be written in code.
+
+\textbf{Forgetting \cod{port}.} Without it the system does not know which input to
+attach the connection to, and rejects it.
+
+\textbf{Connecting a terminal.} \cod{buy} produces nothing: it cannot be the \cod{from} of a
+connection.
+
+\textbf{Using \cod{not} on a non-boolean node.} The complementary port exists only on
+comparisons and logic, not on \cod{sma} or \cod{add}.
+
+\textbf{Rebuilding from scratch instead of fixing.} If the graph has three errors,
+the validator tells you all of them: fix those and resubmit the same graph.
+Redoing it from zero introduces new ones.
+
+\chapter{When NOT to use a blueprint}\label{blueprint:when-not-to-use-a-blueprint}
+
+The graph covers conditions on price series, indicators, auxiliary data and
+arithmetic. It does \textbf{not} cover: explicit loops, state surviving between
+bars, dynamic universe selection, machine learning, parameter optimisation.
+
+If the request needs one of these, say so clearly and propose code. A blueprint
+forced to do what it cannot do produces a strategy that looks right and is not
+--- which is worse than a refusal.
+
+\chapter{Maintenance}\label{blueprint:maintenance}
+
+A node graph \textbf{has no models to retrain}: it computes indicators and
+comparisons on a series, and today's result depends only on today's data. It
+does not even use auxiliary data --- the \cod{data\_*} nodes read series that the
+system aligns by itself.
+
+For this reason the generated code declares \cod{maintenance=\{\}}, that is ``no
+maintenance''. It is not an oversight: it is information, and the system uses it
+not to schedule retraining that is not needed.
+
+If the strategy you have in mind \textbf{does} need a model that retrains, the
+blueprint is not the right tool: it must be written in code, where you can
+declare its cadence (see \cod{GUIDE\_STRATEGIE\_CUSTOM.md}).
+
+For the same reason a blueprint has no \textbf{data port} (\cod{data\_port.py}): the
+nodes read series that the system aligns by itself, not external sources to
+download. If your idea needs a feed of its own, it must be written in code.

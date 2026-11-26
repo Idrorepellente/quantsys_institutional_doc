@@ -1,0 +1,78 @@
+% ===========================================================================
+%  rilascio/10-appendici/02-variabili.tex
+% ===========================================================================
+\chapter{Le variabili d'ambiente}\label{cap:variabili}
+
+Gli script leggono da qui tutto quello che non deve stare nel progetto. Le
+segrete si impostano nella finestra di PowerShell da cui si lavora
+(\cod{\$env:NOME = "valore"}) e spariscono quando la si chiude; le altre
+possono stare fra le variabili del tuo utente
+(\cod{[Environment]::SetEnvironmentVariable(...)}, \vediSez{sito-cartella}).
+
+{\small
+\begin{longtable}{@{}L{52mm}L{70mm}C{18mm}@{}}
+\toprule
+\textbf{Variabile} & \textbf{A che cosa serve} & \textbf{Segreta} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Variabile} & \textbf{A che cosa serve} & \textbf{Segreta} \\
+\midrule\endhead
+
+\multicolumn{3}{@{}l}{\textit{\small Pubblicare}}\\[2pt]
+\rigaTenue
+\cod{GH\_TOKEN} (o \cod{GITHUB\_TOKEN}) & Il token per creare la bozza,
+  caricare e pubblicare (\vediSez{token}). & sì \\
+\cod{GH\_REPO} & Scrive il repository delle release nel
+  \file{package.json} al posto dei segnaposto; serve una volta sola. & no \\
+\rigaTenue
+\cod{LYRA\_SITE\_DIR} & La cartella del progetto del sito
+  (\vediSez{sito-cartella}). & no \\[4pt]
+
+\multicolumn{3}{@{}l}{\textit{\small Firmare su Windows} (\vediSez{firma})}\\[2pt]
+\rigaTenue
+\cod{WIN\_CSC\_LINK} (o \cod{CSC\_LINK}) & Il file \mbox{\file{.pfx}}: percorso, o
+  contenuto in base64. & il file sì \\
+\cod{WIN\_CSC\_KEY\_PASSWORD} (o \cod{CSC\_KEY\_PASSWORD}) & La password del
+  \mbox{\file{.pfx}}. & sì \\
+\rigaTenue
+\cod{LYRA\_WIN\_CERT\_SHA1} & L'impronta di un certificato nell'archivio di
+  Windows (anche su chiavetta). & no \\
+\cod{LYRA\_WIN\_CERT\_SUBJECT} & In alternativa all'impronta: il nome del
+  certificato nell'archivio. & no \\
+\rigaTenue
+\cod{LYRA\_WIN\_SIGN\_COMMAND} & Il comando che firma un file, con
+  \cod{\{file\}} al posto del percorso (Artifact Signing, servizi di firma
+  nel cloud). & dipende \\
+\cod{LYRA\_WIN\_PUBLISHER} & Il CN del certificato: le copie lo confrontano
+  con quello delle versioni nuove. Necessario con il comando. & no \\
+\rigaTenue
+\cod{LYRA\_WIN\_TIMESTAMP\_URL} & Il server della marca temporale; senza, quello
+  di DigiCert. & no \\
+\cod{LYRA\_REQUIRE\_SIGNING} & Con \cod{1}, \file{build\_app.py} si comporta
+  come con \cod{--require-signing}. & no \\[4pt]
+
+\multicolumn{3}{@{}l}{\textit{\small Firmare e notarizzare su macOS}}\\[2pt]
+\rigaTenue
+\cod{CSC\_LINK}, \cod{CSC\_KEY\_PASSWORD} & Il certificato \mbox{\file{.p12}}, se non
+  è nel portachiavi. & sì \\
+\cod{CSC\_NAME} & Quale identità del portachiavi usare, se ce n'è più di
+  una. & no \\
+\rigaTenue
+\cod{APPLE\_API\_KEY}, \cod{APPLE\_API\_KEY\_ID}, \cod{APPLE\_API\_ISSUER} & La
+  chiave API di App Store Connect per la notarizzazione (consigliata). &
+  il file sì \\
+\cod{APPLE\_ID}, \cod{APPLE\_APP\_SPECIFIC\_PASSWORD}, \cod{APPLE\_TEAM\_ID} &
+  In alternativa: l'Apple ID con una password specifica per l'app. & sì \\
+\rigaTenue
+\cod{APPLE\_KEYCHAIN\_PROFILE} (e \cod{APPLE\_KEYCHAIN}) & In alternativa: un
+  profilo salvato nel portachiavi. & no \\[4pt]
+
+\multicolumn{3}{@{}l}{\textit{\small Da lasciare vuote}}\\[2pt]
+\rigaTenue
+\cod{NODE\_ENV} & Con \cod{production}, npm salta electron-builder
+  (\vediSez{dipendenze}). & --- \\
+\cod{LYRA\_GITHUB\_WEB}, \cod{LYRA\_GITHUB\_API}, \cod{LYRA\_ELECTRON\_DIR} &
+  Servono solo alle prove automatiche, per parlare con un GitHub finto. & --- \\
+\bottomrule
+\end{longtable}
+}

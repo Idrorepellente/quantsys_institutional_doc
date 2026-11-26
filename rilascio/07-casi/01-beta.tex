@@ -1,0 +1,41 @@
+% ===========================================================================
+%  rilascio/07-casi/01-beta.tex
+% ===========================================================================
+\section{Le beta}\label{sez:beta}
+
+Una versione da far provare a pochi prima che arrivi a tutti.
+
+\begin{codiceInterno}{console}{Una beta della 1.1.0}{build/release.py}
+python build/release.py 1.1.0-beta.1 --publish --notes note-versioni\1.1.0-beta.1.md
+[...]
+[6/6] pubblicazione
+  github.com/tuo-utente/lyra-releases: v1.1.0-beta.1 pubblicata (pre-release: solo per le copie beta)
+  github.com/tuo-utente/lyra-releases: le copie vedono v1.1.0-beta.1 e ne scaricano latest.yml
+\end{codiceInterno}
+
+\noindent
+Una beta si pubblica come \emph{pre-release}: le copie su una versione
+normale non la vedono, e la pagina \file{releases/latest} continua a
+mostrare l'ultima versione normale. Le copie su una beta, invece, ricevono
+le beta successive \emph{e} le versioni normali.
+
+\begin{pratica}{Il giro di una beta}
+\begin{enumerate}
+  \item Pubblichi \cod{1.1.0-beta.1}.
+  \item Chi prova la installa a mano, una volta, sopra la versione che ha:
+        l'installer è nella pagina di quella release,
+        \cod{.../releases/tag/v1.1.0-beta.1}.
+  \item Le correzioni escono come \cod{1.1.0-beta.2}, \cod{1.1.0-beta.3}:
+        chi è in beta le riceve da solo.
+  \item Quando è pronta, pubblichi \cod{1.1.0}. Vale più di tutte le sue
+        beta: la ricevono tutti, chi era in beta compreso, che da lì torna
+        sulle versioni normali.
+\end{enumerate}
+\end{pratica}
+
+\begin{attenzione}{Solo \cod{-beta.N} o \cod{-alpha.N}}
+Con altri nomi (\cod{-rc.1}, \cod{-test}) una copia installata su quella
+versione non passerebbe mai alla versione normale: il meccanismo degli
+aggiornamenti lo fa solo da \cod{beta} e \cod{alpha}. \file{release.py} li
+rifiuta.
+\end{attenzione}

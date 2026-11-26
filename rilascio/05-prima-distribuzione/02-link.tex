@@ -1,0 +1,32 @@
+% ===========================================================================
+%  rilascio/05-prima-distribuzione/02-link.tex
+% ===========================================================================
+\section{Che cosa dare agli utenti}\label{sez:link}
+
+Un indirizzo, sempre lo stesso: la pagina dell'ultima versione pubblicata.
+
+\begin{codiceInterno}{testo}{Il link da mettere sul sito e da mandare}{}
+https://github.com/tuo-utente/lyra-releases/releases/latest
+\end{codiceInterno}
+
+\noindent
+Porta sempre alla versione più recente, con l'installer fra i file in fondo
+(\voce{Assets}): \file{Lyra-Setup-X.Y.Z.exe} per Windows, il \mbox{\file{.dmg}} per
+macOS. Un link diretto al file, invece, smette di funzionare alla versione
+dopo, perché il nome del file contiene il numero.
+
+Chi installa deve sapere tre cose, e solo la prima volta:
+
+\begin{enumerate}[itemsep = 2pt]
+  \item se compare «Windows ha protetto il PC», \voce{Ulteriori
+        informazioni} \freccia \voce{Esegui comunque} (con un installer
+        firmato e già scaricato da molti non compare più);
+  \item all'installazione, lasciare \voce{Solo per me};
+  \item su macOS, trascinare \Lyra{} nella cartella \voce{Applicazioni}:
+        avviata dall'immagine disco non si aggiorna.
+\end{enumerate}
+
+\noindent
+Da lì in poi la copia si aggiorna da sola: non c'è un altro file da
+mandare, mai. A chi ha già \Lyra, un aggiornamento non si annuncia con un
+installer: arriva.

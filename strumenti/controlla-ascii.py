@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Segnala i caratteri non ASCII dentro i blocchi `codiceInterno`.
+"""Segnala i caratteri non ASCII dentro i blocchi di codice delle guide.
 
 PERCHE' ESISTE
 listings non sopporta UTF-8 nel corpo di un blocco di codice: la compilazione
@@ -36,8 +36,14 @@ import sys
 # Solo il CORPO: la riga \begin{...}{lingua}{didascalia}{file} e' testo LaTeX
 # normale, e la didascalia e' in italiano — gli accenti li' dentro vanno
 # benissimo. Segnalarli sarebbe rumore, e il rumore fa ignorare il controllo.
+#
+# mdCodice e mdCodiceSemplice sono i blocchi delle guide degli artefatti
+# (comune/stile-md.tex): li scrive il generatore, che porta i caratteri non
+# ASCII fuori dal listato con (*@ ... @*). Il controllo vale anche per loro:
+# se il generatore cambia, se ne accorge qui.
 BLOCCO = re.compile(
-    r"\\begin\{codiceInterno\}[^\n]*\n(?P<corpo>.*?)\\end\{codiceInterno\}",
+    r"\\begin\{(?P<amb>codiceInterno|mdCodice|mdCodiceSemplice)\}[^\n]*\n"
+    r"(?P<corpo>.*?)\\end\{(?P=amb)\}",
     re.S,
 )
 

@@ -34,14 +34,22 @@ chiunque potrebbe pubblicare scavalcandola.
   \ldots), \pkg{numpy}, \pkg{pandas}, \pkg{scipy}, \pkg{sklearn},
   \pkg{statsmodels}, \pkg{lightgbm} meno i sottomoduli che fanno I/O o
   eseguono codice (\cod{SOTTOMODULI\_VIETATI}), e delle parti di Lyra solo
-  l'\term{SDK}: \cod{core.types}, \cod{core.indicators}, \cod{core.portfolio},
+  l'\term{SDK} (\cod{SDK} in \file{core/analisi\_codice.py}):
+  \cod{core.types}, \cod{core.indicators}, \cod{core.portfolio},
   \cod{core.volume\_profile}, \cod{core.exit\_policy}, \cod{strategies.base},
-  \cod{strategies.descriptor}, \cod{approaches.descriptor},
-  \cod{data.universe}, quattro funzioni di \cod{data.loader} (senza
-  \cod{cache\_dir=}), \cod{data\_series} e \cod{custom\_series} di
-  \cod{core.node\_data}, \cod{features.feature\_engine},
-  \cod{features.panel\_features}, \cod{reporting.metrics}, tre funzioni di
-  \cod{regime.logics.\_base}. Gli import relativi solo dentro la cartella
+  \cod{strategies.descriptor}, \cod{data.universe}, quattro funzioni di
+  \cod{data.loader} (senza \cod{cache\_dir=}), \cod{data\_series},
+  \cod{custom\_series} e \cod{FIELDS} di \cod{core.node\_data},
+  \cod{chart} di \cod{core.chart}, gli indicatori dell'utente di
+  \cod{core.custom\_indicators} (anche \cod{valori\_pit}, che la genetica
+  usa, e \cod{native\_indicator}, il decoratore delle copie che Optimize
+  scrive), \cod{heatmap} di \cod{data.heatmap\_serie} e \cod{footprint} di
+  \cod{data.footprint\_serie} (in sola lettura, dal deposito o dal vivo del
+  runner), \cod{features.feature\_engine}, \cod{features.panel\_features},
+  \cod{reporting.metrics}, tre funzioni di \cod{regime.logics.\_base} e
+  \cod{get\_zones\_at} di \cod{volume\_profile}. \cod{approaches.descriptor}
+  non c'è più: il codice di un approccio pubblicato prima si converte
+  all'installazione (\vediSez{strategia-bypass}). Gli import relativi solo dentro la cartella
   dell'artefatto; mai un altro artefatto, mai sé stesso per nome.
 \item[Le catene risolte]
   \cod{pd.core.config\_init.os.system} passa per nomi innocui e arriva a
@@ -151,8 +159,10 @@ Ogni blocco alza \cod{PermissionError} con il nome dell'artefatto e finisce in
 L'hook si accende solo se nello spazio di lavoro c'è codice del marketplace
 (gli hook non si tolgono, e senza nulla da sorvegliare non serve), e si
 installa prima di qualunque artefatto: dall'avvio dell'app, dai pacchetti
-degli artefatti, dal lanciatore, da \cod{run\_walkforward} e
-\cod{run\_approach}. Su un carico pandas pesante il costo è nel rumore della
+degli artefatti (\pkgStrategie, \pkgOverlay, \pkgPesi, \pkg{metrics/},
+\pkg{regime/}), dai runtime degli indicatori e delle metriche, dal
+lanciatore, dall'installazione dal marketplace e da \cod{run\_walkforward},
+che esegue anche le strategie con bypass. Su un carico pandas pesante il costo è nel rumore della
 misura.
 
 \begin{nota}{Il resto del confine}

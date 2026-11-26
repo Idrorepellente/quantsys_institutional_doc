@@ -14,24 +14,90 @@ losses over time. The \voce{Streams} page shows them all, one card each.
 \section{Running a backtest}\label{sez:run}
 
 The \voce{Run backtest} tab, next to \voce{Streams}, lists everything that
-can be run: the installed strategies and approaches, each with its own
-description and a button. What you no longer use can be put aside or deleted
-from the card itself (\vediSez{run-hide}).
+can be run: the installed strategies, each with its own description and a
+button. What you no longer use can be put aside or deleted from the card
+itself (\vediSez{run-hide}).
 
 \figuraSchermata{1.0}{figure/schermate/run.png}
   {What can be run. \pulsante{Run All} queues them all, one after the
-   other.}
+   other; the label at the top of each card is its category.}
   {run}
+
+\noindent
+The label at the top left of each card says what kind of strategy it is ---
+hover on it for the explanation:
+
+\begin{center}
+\begin{tabular}{@{}L{28mm}L{110mm}@{}}
+\toprule
+\textbf{Category} & \textbf{What it means} \\
+\midrule
+\rigaTenue
+\voce{Default} & It decides on bars and on the usual data, and the engine does
+  the rest: sizing, costs, exits, the walk-forward. Nothing to set up for the
+  live. \\
+\voce{Approach} & It computes its own daily returns and skips the engine
+  (\vediSez{studio-bypass}): its backtest has no walk-forward folds. \\
+\rigaTenue
+\voce{Genetic} & Born in Genetics: in the live it evolves again on its own
+  schedule (\vediSez{studio-genetics-retrainings}). \\
+\voce{Order flow} & It reads the footprint or the real order book. In the live
+  these data come from a data feed, set up on the Live page
+  (\vediSez{orderflow-feed}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+A strategy can be more than one thing: a genetic strategy that reads the order
+flow is \voce{Genetic}, with \voce{Order flow} in the bottom corner of its
+card --- in the live it needs the data feed all the same.
 
 \begin{pratica}{Running it, and then}
 \begin{enumerate}
   \item Press the button of the strategy you want.
-  \item The page shows the log live: you see what it is doing, line by line.
+  \item The page shows the log live, line by line, with a bar above it
+        (below).
   \item You can close the page. The job carries on, and the bell at the top
         right tells you when it is done.
   \item The result appears in \voce{Streams}.
 \end{enumerate}
 \end{pratica}
+
+\subsection{How far it has got}\label{sez:run-progress}
+
+Above the log, a bar says what the backtest is doing --- \voce{Loading data},
+\voce{Computing indicators}, \voce{Walk-forward} fold by fold,
+\voce{Building the returns} for a strategy that computes its own,
+\voce{Saving results} --- how much of it is done and how long is left. With
+\pulsante{Run All} it also says which strategy of the queue it is on
+(\enquote{Strategy 3 of 12}). The table of the jobs, lower on the page, has
+the same bar in small.
+
+\figuraSchermata{1.0}{figure/schermate/run-progress.png}
+  {A backtest in its second fold out of five: the bar, the share done and the
+   time left, then the log.}
+  {run-progress}
+
+\noindent
+The time left is an estimate: it comes from how fast this run is going and
+from how long the same strategy took the last times. Until there is enough to
+estimate it the bar slides from side to side and the line says
+\enquote{estimating the time left}; it never goes back. At the end the bar
+turns green and says how long it took.
+
+\begin{nota}{A backtest that stops is not lost}
+A backtest saves each fold as soon as it is done --- a strategy that computes
+its own returns, the steps it chooses to save. If it stops halfway, because
+you pressed \pulsantesec{Cancel} or closed the application, running it again
+resumes from there. It does so only if nothing that decides the result has
+changed: the code of the strategy and of the indicators it reads, its
+parameters, the settings of the backtest, the data, the version of Lyra. If
+something has, it starts again from the beginning, and the log says what
+changed --- for instance \enquote{the saved state of an earlier run is not
+reused (3 item(s)): the strategy code changed}. When the backtest ends, its saved folds go
+away.
+\end{nota}
 
 \begin{attenzione}{One job at a time}
 Backtests run in a queue, not in parallel, even if you press several
@@ -80,7 +146,7 @@ them where they are.
 
 \subsection{Hiding a strategy, or deleting it}\label{sez:run-hide}
 
-A strategy or an approach you no longer use does not have to stay in this
+A strategy you no longer use does not have to stay in this
 list. Click its card, anywhere but on its button, or the \voce{$\cdots$} in
 its corner: a small menu offers two ways out.
 
@@ -116,8 +182,8 @@ again.
 
 \subsection{Obsolete strategies}\label{sez:run-obsolete}
 
-The section at the bottom of the page lists only the strategies and
-approaches you have hidden. It stays closed until you open it, the number next
+The section at the bottom of the page lists only the strategies you have
+hidden. It stays closed until you open it, the number next
 to its title tells you how many there are, and the page remembers whether you
 left it open.
 
@@ -382,6 +448,8 @@ the metrics.
     hide it like the others if you do not want it.
   \item Your metrics are computed only when they are shown, on the results
     of the stream and with its benchmark.
+  \item A chart of yours in 3D (\vediSez{studio-metric-run}) turns when you
+    drag it and zooms with the wheel, here as in Studio.
 \end{itemize}
 
 \noindent
@@ -558,7 +626,8 @@ them can be reduced when you want to see what is underneath:
 \begin{itemize}
   \item \textbf{The bar at the top} --- the instrument, the timeframe, the
     type of chart, \voce{Indicators}, \voce{Replay} and the strategy whose
-    trades you are looking at.
+    trades you are looking at. The timeframes are those of the instrument
+    (below).
   \item \textbf{The drawing tools}, down the left side: lines, the ruler,
     Fibonacci, the Volume Profile over a range and, at the bottom, the gear
     that opens the settings.
@@ -571,6 +640,16 @@ The arrow at the start of a bar reduces it to a small tab in the same
 place: a click on the tab brings it back, without moving the mouse. The
 legend moves into the free corner, so that nothing covers it.
 
+\paragraph{The timeframes of each instrument.} The bar at the top offers, for
+the instrument on the chart, every timeframe from the finest you have
+downloaded up to the largest that still makes at least ten candles, up to a
+year: ten years of daily data reach the yearly candles, two years the
+monthly ones, a week of minutes the hour or the four hours. Week, month and
+year are built from the data you have; nothing needs downloading. A
+timeframe the instrument should have but does not --- the minute of an
+instrument with a footprint but no one-minute candles yet --- is greyed out,
+and hovering on it says why and what to do.
+
 \figuraSchermata{1.0}{figure/schermate/visual-editor.png}
   {The indicator editor at the bottom of the page, with a preview on the
    chart: the bands on the price and the ATR in a pane of its own, just above
@@ -580,8 +659,8 @@ legend moves into the free corner, so that nothing covers it.
 \noindent
 The editor opens from \pulsantesec{Indicator editor} at the bottom left and
 takes the lower part of the page, the whole width, as on TradingView. The
-chart gets shorter above it instead of disappearing underneath: the dates,
-the panes of the preview and the TradingView logo stay in sight. Drag the
+chart gets shorter above it instead of disappearing underneath: the dates and
+the panes of the preview stay in sight. Drag the
 top edge to make it taller or shorter (or use the arrow keys when the edge
 has the focus); the button with the two arrows makes it fill the page up to
 the bar at the top, and brings it back; the arrow next to it closes it into
@@ -591,10 +670,18 @@ arrows. \pulsantesec{Preview}
 \pulsante{Save} (\texttt{Ctrl+S}) keeps it under the name you gave it, and
 from then on it is in \voce{Indicators} and in \voce{In the system}, where
 you open it again or delete it. \pulsantesec{Template} brings back the
-example, with the series and the functions you can use.
+example, with the series and the functions you can use. Under the code the
+preview writes what the indicator exports, how a strategy reads it, its
+parameters and whether it is causal (\vediSez{view-indicator-values}).
 
 \noindent
 The browser remembers how you left the panels, and how tall the editor was.
+
+\begin{nota}{The charts are TradingView's}
+The View draws with TradingView Lightweight Charts\texttrademark, whose
+licence asks for credit and a link to TradingView. They are at the bottom of
+the panel that opens from the gear, rather than as a logo on the chart.
+\end{nota}
 
 \subsection{What the strategy drew}\label{sez:view-plots}
 
@@ -621,9 +708,10 @@ the results: the drawings are only something to look at.
   \item \textbf{On and off.} \voce{Indicators}\freccia\voce{Strategy} and the
     \voce{Strategy plots} group of the panel (the gear) turn off the
     drawings, or only the lines, rectangles and labels.
-  \item \textbf{The replay.} During the replay you see only what existed at
-    the bar of the cursor: a stop the strategy removed at the exit is there
-    while the position is open, and goes with it.
+  \item \textbf{The replay.} During the replay (\vediSez{view-replay}) you
+    see only what existed at the bar of the cursor: a stop the strategy
+    removed at the exit is there while the position is open, and goes with
+    it.
   \item \textbf{Other timeframes.} The chart opens on the strategy's
     timeframe. On another one the drawings follow: a daily value sits on the
     last candle of its day, a daily background colours all the candles of
@@ -635,6 +723,30 @@ the results: the drawings are only something to look at.
    does not exist, and got a plain line.}
   {visual-note}
 
+\subsection{What it drew in the live}\label{sez:view-live}
+
+With \voce{Save debug data} on (\vediSez{data-live}) a strategy running live
+records what it draws and the trades it makes. The list of strategies at the
+top then has a second entry for it, \voce{<strategy> \textperiodcentered{}
+live}, with the period and the number of trades: it shows the live trades as
+arrows and the live drawings with their legends and panes, on the candles of
+the system. The \pulsante{Open in the View} button of the Data page opens the
+same thing.
+
+\figuraSchermata{1.0}{figure/schermate/view-live.png}
+  {\voce{sma\_live \textperiodcentered{} live}: the moving average and the
+   RSI the strategy drew while it ran live, its labels and its trades. The
+   line at the bottom says the live ran five days past the candles of the
+   system: those bars appear once the live data are merged.}
+  {view-live}
+
+\noindent
+The live bars are not in the system's candles until the live data are merged
+(\vediSez{data-live}): the drawings and trades of those days are not shown,
+and the line at the bottom says until when the live ran. Everything else ---
+the legends, the notes, the replay, the panel of the strategy plots --- works
+as for a backtest.
+
 \subsection{The trades on the chart}\label{sez:view-trades}
 
 Each trade is an arrow: up and green to buy, down and red to sell, with the
@@ -642,6 +754,122 @@ side and the quantity (\texttt{B 364}). Price and reason are in the legend at
 the top when the cursor is on the candle. \voce{Trade details on the chart}
 in the \voce{Positions} group of the panel writes them next to every arrow
 instead.
+
+\subsection{Trading by hand in the replay}\label{sez:view-replay}
+
+\voce{Replay} plays the chart back one bar at a time, as if what follows had
+not happened yet. Click \voce{Replay}, then the bar to start from: the chart
+stops there. The bar at the bottom of the page moves it one bar forward or
+back (the arrow keys do the same), or forward on its own at the speed you
+choose (the space bar starts and stops it).
+
+\pulsantesec{LONG}, \pulsantesec{SHORT} and \pulsantesec{CLOSE} trade at the
+close of the bar under the cursor: the price you see is the price you get.
+\pulsantesec{SHORT} while you are long turns the position around. The button
+with the list opens the panel of the trades: the result, the win rate, the
+drawdown, and every trade with its dates and prices.
+
+\begin{itemize}
+  \item \textbf{Trades move forward in time.} You can step back to look again
+    at what happened, but not trade before your last move: the line at the
+    bottom of the chart says how far forward to go.
+  \item \textbf{\pulsantesec{Clear trades}} starts over from the bar you are
+    on: what you saw before it no longer counts.
+  \item \textbf{\voce{Test trades}} keeps your last trades hidden from the
+    agent (next section). With six trades or more the panel proposes to keep
+    about a quarter of them, at least two; \voce{None} shows them all, and
+    \voce{All} hides them all --- then the agent works from your description
+    alone.
+\end{itemize}
+
+\figuraSchermata{1.0}{figure/schermate/visual-replay.png}
+  {A replay on QQQ with the panel of the trades. The last two are kept for the
+   test, above the others; \pulsantesec{Code it with the agent} sends the
+   rest.}
+  {visual-replay}
+
+\subsection{From your trades to a strategy}\label{sez:view-agent}
+
+\pulsantesec{Code it with the agent} saves your trades and opens the
+\voce{Agent} page with a message ready to send: the bars you saw, your trades
+with their dates and prices, how many you kept hidden, and a line for the
+rules you followed. That line is already selected: type over it. The more
+precise the rules, the better the strategy --- \enquote{long when the 10-day
+average is above the 30-day one} is a rule, \enquote{when it looks strong} is
+not.
+
+\noindent
+Before you send it, you can go back to the View and replay another asset or
+another period: the new trades join the same message, and the strategy will be
+measured on all of them. Once sent, the next replay starts a new one.
+
+\noindent
+The agent writes the strategy, then measures it on the bars you saw: it runs it
+with the same engine as a backtest, from the first bar of your replay, out of
+the market as you were, and compares its entries and exits with yours. Each
+entry and each exit you made is a point the strategy has to pass through. The
+result arrives as a card in the chat.
+
+\figuraSchermata{0.72}{figure/schermate/agent-fidelity.png}
+  {A strategy measured against a replay on QQQ. It makes every entry and exit
+   you made, on the same bar, and the three kept hidden too; but it also trades
+   in the choppy stretches you sat out (the orange circles), so its precision
+   is 62\%.}
+  {agent-fidelity}
+
+\begin{itemize}
+  \item \textbf{\voce{Reproduced}} --- your points the strategy hits, on the
+    same bar or one bar away: \texttt{8 / 8} means all of them.
+  \item \textbf{\voce{At least (95\%)}} --- how much those points prove. Three
+    trades reproduced perfectly prove little: at least 44\%. Thirty prove a
+    lot: at least 89\%. It grows with the number of trades you give, and it is
+    the number to quote.
+  \item \textbf{\voce{Same bar}} --- the points hit on exactly the bar where
+    you acted.
+  \item \textbf{\voce{Precision}} --- the share of the strategy's entries and
+    exits that are yours. A strategy that trades where you stayed out loses
+    here, not in \voce{Reproduced}.
+  \item \textbf{\voce{Same position}} --- the share of the bars you saw in
+    which you and the strategy were on the same side: long, short or out.
+  \item \textbf{\voce{Hidden test}} --- the same count on the trades you kept
+    hidden. The agent never saw them: if the strategy hits them, it follows
+    your logic, not only the trades it was shown.
+\end{itemize}
+
+\noindent
+On the chart your trades sit above the price --- triangles for the entries,
+diamonds for the exits, empty when the strategy missed them --- and the
+strategy's below it, as circles, empty and orange when they are not yours. The
+shaded part is the hidden test. Under the chart, two strips show your position
+and the strategy's, bar by bar. The table goes through your trades: for each
+entry and exit, whether the strategy made it and how many bars away, and the
+result of both.
+
+\noindent
+The agent reads the same numbers, except for the hidden trades, of which it
+learns only how many it reproduced. It uses them to correct the rule and
+measure again.
+
+\begin{nota}{Same decision, slightly different price}
+A strategy decides at the close of a bar and trades at the next open; in the
+replay you trade at the close. The comparison is made on the bar of the
+decision, so a strategy that follows your rule matches you on the same bar.
+Only the price differs a little, which is why its results in the table differ
+from yours by a few hundredths.
+\end{nota}
+
+\begin{pratica}{How many trades to give}
+Ten trades or more, with two or three kept for the test, give a measure worth
+reading. With fewer, read \voce{At least} before \voce{Reproduced}, and add
+trades from another period or another asset to the same message.
+\end{pratica}
+
+\begin{attenzione}{A strategy that copies your dates is not faithful}
+If its code contains dates of your replay or the prices of your trades, the
+card says \voce{Not a valid measure}: such a strategy repeats your trades
+without knowing why, and would fail on any other period. The agent is told to
+write the rule instead.
+\end{attenzione}
 
 \subsection{The colours of the candles}\label{sez:view-candles}
 
@@ -681,3 +909,177 @@ the palette, \texttt{Esc} closes it. The bar charts take the colours of
 The colours are saved in the application, not in the browser: they stay the
 same after a restart and in every window. \pulsantesec{Reset} next to
 \voce{Candles} brings back the default ones.
+
+\subsection{The footprint}\label{sez:view-footprint}
+
+On an instrument with order-flow data (\vediSez{data-footprint}) the chart
+can show what happened inside each bar: at each price, the volume sold at the
+bid and the volume bought at the ask. Choose \voce{Footprint} as the type of
+chart and zoom in: when a bar is wide enough to be read --- \num{64} pixels,
+unless you change it --- it turns into its footprint; zooming out past the
+same width it goes back to being a candle, as on the order-flow platforms.
+A small dot next to \voce{Footprint} on the button is empty while you see
+candles and full when the bars show the footprint.
+
+\figuraSchermata{1.0}{figure/schermate/view-footprint.png}
+  {EURUSD at five minutes, zoomed in. Each bar: a thin candle on the left,
+   then a row per half pip with the ticks at the bid and at the ask; the
+   price with the most volume outlined; below the bar, delta and volume.}
+  {view-footprint}
+
+\noindent
+How to read a bar:
+
+\begin{itemize}
+  \item \textbf{The rows.} On the left of each row the volume sold at the
+    bid (the colour of \voce{Sell}), on the right the volume bought at the ask
+    (the colour of \voce{Buy}); the stronger the colour, the bigger the
+    volume compared with the fullest cell of the bar.
+  \item \textbf{Imbalances} are read diagonally, as on the platforms: the
+    buyers at a price against the sellers one row below, the sellers against
+    the buyers one row above. When one side is at least three times the other
+    the number is in bold, with a mark on the edge of the cell.
+  \item \textbf{The POC}, the price with the most volume, has an outline.
+  \item \textbf{Below the bar}, the delta (bought minus sold) and the
+    volume.
+\end{itemize}
+
+\noindent
+The legend adds the delta, the POC and, when the cursor is on a row, its
+price with the two volumes. When the rows get too short for the numbers ---
+a long bar, or the price scale stretched --- two, four, five or ten rows are
+added together. Bars without order-flow data stay candles.
+
+\noindent
+The gear at the bottom of the left toolbar has a \voce{Footprint} group: what
+each row shows (\voce{Bid $\times$ Ask}, \voce{Delta}, or \voce{Volume} as
+a bar), the width from which the footprint appears, the ratio that makes an
+imbalance (from 150\,\% to 500\,\%, or not marked), the outline of the
+POC, and where the data of this instrument come from. With \voce{Candles}
+as the type of chart the bars stay candles at any zoom; the choice between
+\voce{Footprint} and \voce{Candles} holds for the other instruments and for
+the next time.
+
+\begin{nota}{On currencies the volume is ticks}
+A footprint built from Dukascopy ticks counts ticks, not traded amounts, and
+infers the side from the price moves (\vediSez{data-footprint}). It shows
+where the activity was and which way the price was pushed; it is not the
+traded volume of an exchange.
+\end{nota}
+
+\subsection{The liquidity heatmap}\label{sez:view-heatmap}
+
+\voce{Liquidity levels (heatmap)}, in the \voce{Liquidity} group of the panel
+that opens from the gear, colours the chart behind the candles: at each time
+and price, how much was waiting there. Where you have loaded an order book
+for the instrument (\vediSez{data-orderbook}) it is the \textbf{real order
+book}; elsewhere it is the liquidity \textbf{simulated} from the candles by the
+MMS proxy, which needs no data of its own. \voce{Heatmap source} chooses: the
+real book where it is loaded (the default), always the proxy, or only the
+real book.
+
+\figuraSchermata{1.0}{figure/schermate/view-orderbook.png}
+  {The real order book of the E-mini S\&P 500 at fifteen minutes: the
+   brighter a cell, the more size was waiting at that price. The line at the
+   bottom says where the book comes from.}
+  {view-orderbook}
+
+\noindent
+With the real book, \voce{Heatmap channel} shows all the orders, only the bids
+(waiting to buy) or only the asks (waiting to sell); with the proxy, its three
+channels --- limit orders, stops and take-profits. The line at the bottom of
+the chart says which one you are looking at, and from which file. The same
+book is what indicators, strategies and Genetics read when they read the
+heatmap: the real one where there is one, the proxy otherwise.
+
+\subsection{Indicators that strategies read}\label{sez:view-indicator-values}
+
+An indicator does not only draw. \cod{export(series)} names its main value,
+\cod{export(series, "name")} adds more --- numbers or True/False ---, and
+\cod{param("name", default)} gives it settings a strategy can change:
+
+\begin{codiceInterno}{python}{An indicator with values for the strategies}{}
+n = param("length", 14)
+r = rsi(close, n)
+plot(r, "RSI", pane="separate")
+export(r)                           # indicator("rsi_bands", symbol)
+export(r < 30, "oversold")          # indicator("rsi_bands", symbol, "oversold")
+\end{codiceInterno}
+
+\noindent
+A strategy reads them by name (\vediSez{studio-indicators}), and the
+genetics offers each value as a brick (\voce{rsi\_bands} and
+\voce{rsi\_bands: oversold}). The older \cod{PRIMITIVE = r} is the same as
+\cod{export(r)}.
+
+\figuraSchermata{1.0}{figure/schermate/view-indicator-exports.png}
+  {The preview of an order-flow indicator on EURUSD: the delta and its
+   average in a pane, and under the code what it exports, how a strategy
+   reads it, its parameter and the causality check.}
+  {view-indicator-exports}
+
+\noindent
+\pulsantesec{Preview} writes under the code:
+
+\begin{itemize}
+  \item \textbf{Exports} --- each value with its type and the last one
+    computed;
+  \item \textbf{In a strategy} --- the lines that read it, with the name
+    written in the editor;
+  \item \textbf{Params} --- the settings and their values;
+  \item \textbf{Causal} --- each bar uses only the bars up to it. If it
+    says \textbf{Looks ahead}, in red, a value changes when later bars are
+    added (\cod{shift(-1)}, the maximum of the whole series, a backward
+    fill): a strategy reading it in a backtest would know the future. The
+    backtest then computes it bar by bar, as the live does --- correct but
+    slower; it is better to fix it with rolling windows.
+\end{itemize}
+
+\subsection{Order flow in an indicator}\label{sez:view-indicator-orderflow}
+
+On an instrument with footprint data, \cod{fp} gives the indicator the order
+flow of each bar of the chart, built from the same rows the footprint draws:
+
+\begin{center}
+\begin{tabular}{@{}L{50mm}L{88mm}@{}}
+\toprule
+\textbf{In the code} & \textbf{What it is} \\
+\midrule
+\rigaTenue
+\cod{fp.buy}, \cod{fp.sell}, \cod{fp.delta} & Bought at the ask, sold at the
+  bid, their difference. \\
+\cod{fp.cvd} & The cumulative delta, from zero every day (every week on
+  daily bars). \\
+\rigaTenue
+\cod{fp.delta\_max}, \cod{fp.delta\_min} & The highest and lowest delta
+  inside the bar. \\
+\cod{fp.poc}, \cod{fp.vah}, \cod{fp.val} & The price with the most volume
+  and the value area. \\
+\rigaTenue
+\cod{fp.buy\_imbalances}, \cod{fp.stacked\_buy}\ldots & How many diagonal
+  imbalances, the tallest stack. \\
+\cod{fp.stacked\_imbalances(3)} & Stacks of at least three, with their zone.
+  \\
+\rigaTenue
+\cod{fp.absorption()} & Sellers absorbed at the low (+1), buyers at the high
+  (-1). \\
+\cod{fp.iceberg()} & A level that absorbs much more than usual and holds for
+  bars in a row: a hidden buyer or seller. \\
+\rigaTenue
+\cod{fp.at(price)}, \cod{fp.rows} & The volumes at a price; one row per bar
+  and price, for your own computations (\cod{fp.by\_bar} brings them back to
+  the bars). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+The rules are those of the footprint on the chart: the same imbalances, the
+same POC. \cod{footprint(ticks\_per\_row=2, imbalance=3)} gives other
+settings. Bars without order flow have no value, and on an instrument without
+footprint data the preview says why in orange. The template in the code
+(\texttt{indicators/INDICATOR\_TEMPLATE.md}) lists everything with two
+examples. In the live, a strategy that reads an order-flow indicator gets the
+bars just closed from Dukascopy for the currencies whose footprint comes from
+its ticks; a footprint loaded from a file, and the real order book, come from
+the data feed set up on the Live page (\vediSez{orderflow-feed}).

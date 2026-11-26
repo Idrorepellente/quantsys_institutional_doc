@@ -1,0 +1,39 @@
+% ===========================================================================
+%  guide-strategies.tex --- GENERATO da strumenti/genera-guide.py
+% ===========================================================================
+%  Il PDF di strategies/GUIDE_STRATEGIE_CUSTOM.md, strategies/GUIDE_STRATEGIE_BLUEPRINT.md.
+%  Il testo e' quello del Markdown dell'app: si rigenera con
+%      make guide-md APP=/percorso/dell/app
+%  Si compila con   make guide   (o: latexmk -pdf guide-strategies)
+% ===========================================================================
+\documentclass[11pt, a4paper, twoside, openany]{book}
+
+\newcommand{\lyraLingua}{english}
+\input{comune/preambolo}
+\input{comune/stile-md}
+
+\hypersetup{
+  pdftitle  = {Lyra \textemdash\ Writing strategies},
+  pdfauthor = {Lyra Capital},
+  pdfsubject = {How to write a strategy for Lyra},
+  pdfkeywords = {Lyra, strategy, descriptor, signals, allocator, blueprint},
+  pdflang = {en-GB},
+}
+\mdTestate{Writing strategies}
+
+\begin{document}
+
+\frontmatter
+\mdCopertina{Writing}{strategies}{In Python or as a graph of nodes: the contract,\\the descriptor, sizing, exits and the live run.}{%
+\textbf{What this is.} The PDF edition of \file{strategies/GUIDE\_STRATEGIE\_CUSTOM.md} and \file{strategies/GUIDE\_STRATEGIE\_BLUEPRINT.md}: the guides the agent reads before it writes a strategy. The text is theirs: this document is generated from them.\par
+\vspace{4pt}
+\textbf{If the two ever differ}, the Markdown file that ships with Lyra is the reference: it is the one the agent reads. The original of each file is on the documentation page of the site.\par}
+
+\tableofcontents
+
+\mainmatter
+
+\input{artefatti/strategies-custom}
+\input{artefatti/strategies-blueprint}
+
+\end{document}

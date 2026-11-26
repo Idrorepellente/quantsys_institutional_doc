@@ -3,37 +3,57 @@
 % ===========================================================================
 \section{Anatomia di \pkgDashboard}\label{sez:anatomia-dashboard}
 
-Trentasei file Python, \num{35} template Jinja, un centinaio di file
-JavaScript e CSS. È l'oggetto più grande del progetto, e il modo più rapido
-per orientarsi è guardare le dimensioni: dicono dove sta il peso.
+Centosette file Python --- cinquantotto nella cartella, gli altri in tre
+pacchetti: \file{routes/}, \file{metric\_runtime/} e \file{obiettivo/} ---,
+\num{35} template Jinja, \num{145} file JavaScript e CSS. È l'oggetto più
+grande del progetto, e il modo più rapido per orientarsi è guardare le
+dimensioni: dicono dove sta il peso.
 
 \begin{center}
-\begin{tabular}{@{}L{42mm}R{16mm}L{80mm}@{}}
+\begin{tabular}{@{}L{46mm}R{14mm}L{78mm}@{}}
 \toprule
 \textbf{File} & \textbf{KB} & \textbf{Di che cosa si occupa} \\
 \midrule
 \rigaTenue
-\file{app.py}            & \num{258} & Il montaggio e \num{148} rotte. \\
-\file{agent.py}          & \num{130} & L'assistente che scrive artefatti. \\
+\file{app.py}            & \num{8}   & Il solo montaggio, in sei fasi
+                                       (\vediSez{montaggio}). \\
+\file{routes/} (\num{22} file) & \num{296} & Le rotte delle pagine, un
+                                       modulo per area (\vediSez{aree-rotte}). \\
 \rigaTenue
-\file{community.py}      & \num{132} & Marketplace, contestazioni, account,
+\file{community.py}      & \num{149} & Marketplace, contestazioni, account,
                                        messaggi, abbonamento. \\
-\file{live\_runners.py}  & \num{90}  & I runner live: avvio, conto legato,
-                                       kill-switch del conto, registro. \\
+\file{metric\_runtime/} (\num{15} file) & \num{120} & L'esecuzione delle
+                                       metriche e di \pulsante{Run} in Studio
+                                       (\vediSez{nuova-metrica}). \\
 \rigaTenue
-\file{web\_db.py}        & \num{90}  & L'accesso al Postgres del sito. \\
-\file{agent\_tools\_sistema.py} & \num{80} & Gli strumenti con cui l'agente
+\file{obiettivo/} (\num{12} file) & \num{112} & L'agente con un obiettivo:
+                                       tentativi e verdetto
+                                       (\vediSez{agente-obiettivo}). \\
+\file{agent\_tools\_sistema.py} & \num{110} & Gli strumenti con cui l'agente
                                        agisce sul sistema vivo. \\
 \rigaTenue
-\file{auth.py}           & \num{71}  & Accesso, registrazione, guardia
+\file{live\_runners.py}  & \num{109} & I runner live: avvio, conto legato,
+                                       kill-switch del conto, registro. \\
+\file{agent.py}          & \num{108} & L'assistente che scrive artefatti
+                                       (\vediSez{agente}). \\
+\rigaTenue
+\file{web\_db.py}        & \num{98}  & L'accesso al Postgres del sito. \\
+\file{auth.py}           & \num{75}  & Accesso, registrazione, guardia
                                        globale, pagine HTML in linea. \\
-\file{autopubblica.py}   & \num{49}  & Pubblicazione automatica degli
+\rigaTenue
+\file{esporta\_risultati.py} & \num{75} & L'esportazione dei risultati
+                                       (\vediSez{esportazione}). \\
+\file{genetic.py}        & \num{67}  & Strategie per programmazione genetica
+                                       (\vediSez{genetica-ritraining}). \\
+\rigaTenue
+\file{ottimizza.py}      & \num{66}  & \pulsante{Optimize} nell'editor di
+                                       Studio (\vediSez{studio-editor-codice}). \\
+\file{visual\_debug.py}  & \num{64}  & I dati dei grafici della View, i
+                                       timeframe di ogni asset. \\
+\rigaTenue
+\file{autopubblica.py}   & \num{53}  & Pubblicazione automatica degli
                                        artefatti, in un thread. \\
-\rigaTenue
-\file{genetic.py}        & \num{55}  & Strategie per programmazione genetica. \\
-\file{visual\_debug.py}  & \num{45}  & Il debug visivo sui grafici. \\
-\rigaTenue
-\file{studio.py}         & \num{42}  & Editor, grafo a nodi, generazione. \\
+\file{studio.py}         & \num{41}  & Editor, grafo a nodi, generazione. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -49,11 +69,12 @@ quale stile seguire per estenderla.
 \textbf{Generazione} & \textbf{Dove} & \textbf{Come si riconosce} \\
 \midrule
 \rigaTenue
-1 --- tutto in \file{app.py}
-  & \cod{@app.route} dentro \simbolo{create\_app} & \num{148} rotte in un
-    file di \num{243}~KB. \\
+1 --- le rotte di prima, per area
+  & \file{routes/*.py} & \simbolo{register(app, contesto)}; erano
+    \num{161} rotte in un \file{app.py} di \num{6083} righe. \\
 2 --- blueprint
-  & \file{studio}, \file{community}, \file{agent}, \file{genetic}
+  & \file{studio}, \file{community}, \file{agent}, \file{genetic},
+    \file{fedelta\_manuale}
   & \cod{Blueprint(...)}, nessun \cod{url\_prefix}. \\
 \rigaTenue
 3 --- estensioni v2
@@ -67,18 +88,20 @@ quale stile seguire per estenderla.
 \end{center}
 
 \begin{pratica}{Quale stile usare oggi}
-Per una rotta nuova che serve a una pagina: un modulo \file{ui\_ext\_*.py}.
+Per una rotta nuova che serve a una pagina: il modulo della sua area in
+\file{routes/}, se l'area c'è già; altrimenti un modulo \file{ui\_ext\_*.py}.
 Per una capacità nuova del sistema: un caso d'uso nel guscio, esposto
 dall'API, chiamato dalla dashboard. In nessun caso si aggiunge una rotta a
-\file{app.py}: è il file che tutte e tre le generazioni successive sono
-servite a non far crescere.
+\file{app.py}: è il montaggio, e la divisione in aree è servita a
+riportarlo a questo.
 \end{pratica}
 
 \subsection{I template}
 
-Trentadue pagine, tutte figlie di \file{base.html}, più tre frammenti
-inclusi e \file{serve\_account.html}, che non è servito da nessuna rotta ma
-dalla guardia di autenticazione.
+Trenta pagine, tutte figlie di \file{base.html}, più quattro frammenti
+inclusi; fra le pagine c'è \file{serve\_account.html}, che non è servito da
+nessuna rotta ma dalla guardia di autenticazione, e \file{server\_runners.html},
+che non serve più nessuno (\vediSez{rotte}).
 
 Le pagine di accesso sono l'eccezione: \file{auth.py} non usa i template, ma
 HTML in linea renderizzato con \simbolo{render\_template\_string}

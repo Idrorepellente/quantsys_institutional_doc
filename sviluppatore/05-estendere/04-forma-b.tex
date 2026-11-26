@@ -31,7 +31,7 @@ Entrambe le famiglie accettano sia un modulo singolo
 (\file{weights/<chiave>/weight\_mode.py}, da preferire per i nuovi). La
 scoperta ha un ripiego che vale la pena conoscere:
 
-\begin{codiceInterno}{python}{Il ripiego sulle cartelle senza \_\_init\_\_.py}{weights/\_\_init\_\_.py:26}
+\begin{codiceInterno}{python}{Il ripiego sulle cartelle senza \_\_init\_\_.py}{weights/\_\_init\_\_.py:38}
 def _nomi_disponibili():
     """I nomi da provare: moduli, package e CARTELLE SENZA __init__.py.
 
@@ -50,11 +50,15 @@ si adatta a come il marketplace impacchetta.
 
 \subsection{Il registro si costruisce all'import}
 
-\begin{codiceInterno}{python}{La costruzione del registro}{weights/\_\_init\_\_.py:73}
+\begin{codiceInterno}{python}{La costruzione del registro}{weights/\_\_init\_\_.py:124}
 for _nome in _nomi_disponibili():
+    if not _ammesso(_nome):
+        continue
     try:
         _m = importlib.import_module(f"{__name__}.{_nome}")
     except Exception as exc:  # un plugin rotto non deve impedire l'avvio
+        # una cartella senza __init__.py non e' un package importabile: si va
+        # dritti al file interno, che _risolvi trova da solo
         logger.debug("%s: import diretto fallito (%s)", _nome, exc)
         _m = None
     _m = _risolvi(_m, _nome)
@@ -63,7 +67,7 @@ for _nome in _nomi_disponibili():
 
 _mods.sort(key=lambda m: (m.META.get("order", 999), m.META["key"]))
 
-REGISTRY  = tuple(m.META for m in _mods)
+REGISTRY = tuple(m.META for m in _mods)
 COMPUTERS = {m.META["key"]: m.compute for m in _mods}
 \end{codiceInterno}
 
@@ -72,10 +76,19 @@ La riga che conta è l'ultima condizione: senza \cod{META} \emph{e}
 \cod{compute} il modulo viene scartato in silenzio. Non c'è nemmeno un
 \cod{logger.warning}: l'oggetto semplicemente non entra nel registro.
 
+\noindent
+Prima ancora dell'import, \simbolo{\_ammesso} passa i sorgenti della modalità
+dal validatore (\file{adapters/weight\_mode\_validator.py}), ogni volta che il
+registro la carica: un file scritto o cambiato a mano nello spazio di lavoro
+non passa da Studio. Una modalità che legge file --- gli stream completi
+stanno su disco, sarebbe il futuro --- o va in rete non si carica, e questa
+volta il registro lo dice (\cod{weight mode '<nome>' not loaded}, il motivo in
+\cod{SCARTATI}).
+
 \subsection{Il campo \cod{META}}
 
 \begin{center}
-\begin{tabular}{@{}L{34mm}L{16mm}L{86mm}@{}}
+\begin{tabular}{@{}L{46mm}L{12mm}L{78mm}@{}}
 \toprule
 \textbf{Campo} & \textbf{Obbl.} & \textbf{A che serve} \\
 \midrule
@@ -107,7 +120,7 @@ META = {
     "key": 'equal',
     "label": 'Equal',
     "kind": 'static',
-    "group": 'Naive',     # nel sorgente: Naive con la dieresi
+    "group": 'Naive',     # <-- nel sorgente: Naive con la dieresi
     "order": 10,
     "hint": "Classic 1/N",
 }
@@ -124,7 +137,7 @@ def compute(eng, stream_pnls: dict[str, pd.Series]) -> dict[str, float]:
 E uno che dichiara dati esterni e una scadenza (la categoria la tiene
 aggiornata la sua fonte, \vediSez{nuova-fonte}):
 
-\begin{codiceInterno}{python}{Quando l'artefatto ha bisogno di dati freschi}{overlays/news\_pressure/overlay.py:30}
+\begin{codiceInterno}{python}{Quando l'artefatto ha bisogno di dati freschi}{overlays/news\_pressure/overlay.py:38}
     # QUALI dati servono e OGNI QUANTO vanno rinfrescati. Il sistema legge di
     # qui quale categoria tenere aggiornata, e ogni quanto: senza, la
     # scadenza non esisterebbe e in live i dati resterebbero fermi al giorno
@@ -153,7 +166,8 @@ Ammessi ovunque & \pkg{numpy}, \pkg{pandas}, \pkg{math}, \pkg{statistics},
 Ammessi in \pkgPesi & più \pkg{scipy}, \pkg{sklearn}, \pkg{lightgbm},
   \cod{reporting.metrics} \\
 \rigaTenue
-Ammessi in \pkgOverlay & più \pkg{approaches}, \pkg{core}, \pkg{reporting} \\
+Ammessi in \pkgOverlay & più \pkg{scipy}, \pkg{sklearn}, \pkg{lightgbm},
+  \pkg{core}, \pkg{reporting} \\
 \textbf{Vietati} & \pkg{os}, \pkg{sys}, \pkg{subprocess}, \pkg{socket},
   \pkg{requests}, \cod{open}, \cod{eval}, \cod{exec}, \cod{\_\_import\_\_},
   \pkg{importlib}; in una modalità di pesatura anche ogni lettura o scrittura
@@ -211,9 +225,13 @@ modalità \enquote{rolling}) funziona ancora: se ne prende l'ultima riga.
   \item il ritorno è una serie di \emph{moltiplicatori}, non di rendimenti;
   \item causale: \cod{shift(1)} sulla decisione --- «la decisione di oggi non
         può usare il rendimento di oggi»;
-  \item \textbf{non} esporre \cod{APPROACH\_DESCRIPTOR}. Il registro cerca
-        \cod{META} e \cod{compute}; non trovandoli, l'artefatto resta
-        invisibile senza alcun errore.
+  \item \textbf{non} essere una strategia con bypass (\cod{DESCRIPTOR}
+        con \cod{bypass=True} e \cod{build}, o l'\cod{APPROACH\_DESCRIPTOR}
+        della scrittura di prima). Il registro cerca \cod{META} e
+        \cod{compute}; non trovandoli, l'artefatto resta invisibile senza
+        alcun errore. Per questo il validatore dell'editor
+        (\simbolo{overlay\_problem} in \file{adapters/overlay\_validator.py})
+        riconosce quella forma e dice dove va: fra le strategie.
 \end{itemize}
 
 \begin{pratica}{Aggiungere una modalità di pesatura o un overlay}
@@ -224,10 +242,12 @@ modalità \enquote{rolling}) funziona ancora: se ne prende l'ultima riga.
   \item \cod{META} con \cod{key} uguale al nome della cartella.
   \item \cod{compute} con la firma giusta per la famiglia.
   \item Se il processo è già avviato:
-        \cod{from weights import reload\_registry; reload\_registry()}.
+        \cod{from weights import reload\_registry}, poi
+        \cod{reload\_registry()}.
 \end{enumerate}
 I modelli di riferimento sono \file{weights/WEIGHT\_MODE\_TEMPLATE.md} e
 \file{overlays/OVERLAY\_TEMPLATE.md}; quest'ultimo si apre con una tabella
-che separa overlay e approccio su sei assi, e la frase è «\emph{An overlay and
-an approach are two different constructs. This is not a nuance.}»
+che separa overlay e strategia con bypass su sei assi, e la frase è
+«\emph{An overlay and a strategy with bypass are two different constructs.
+This is not a nuance.}»
 \end{pratica}

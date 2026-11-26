@@ -1,0 +1,40 @@
+% ===========================================================================
+%  rilascio/05-prima-distribuzione/01-pubblicare.tex
+% ===========================================================================
+\section{Pubblicare la prima versione}\label{sez:prima-versione}
+
+La prima versione si pubblica come tutte le altre, con \file{release.py}:
+così l'installer che gli utenti scaricano è quello controllato e pubblicato,
+e la versione dopo ha una versione pubblicata rispetto a cui essere «più
+alta».
+
+\begin{description}[leftmargin = 1.6em, style = nextline, itemsep = 4pt]
+  \item[Se non hai mai dato a nessuno un installer]
+    La prima versione è \cod{1.0.0}, quella già scritta nel
+    \file{package.json}.
+  \item[Se hai già dato installer in giro, anche di prova]
+    Prima leggi la \vediSez{gia-distribuite}: quelle copie hanno un loro
+    numero (di solito \cod{1.0.0}), e la prima versione pubblicata deve
+    essere più alta, per esempio \cod{1.0.1}.
+\end{description}
+
+\noindent
+Le note della versione le legge chi preme \pulsantesec{What's new}
+nell'app: sono in inglese, come l'app. Conviene tenerle nel progetto, un
+file per versione, così restano insieme al codice.
+
+\begin{codiceInterno}{testo}{Le note della prima versione}{note-versioni/1.0.0.md}
+First public release of Lyra.
+\end{codiceInterno}
+
+\begin{codiceInterno}{console}{La prima pubblicazione}{build/release.py}
+$env:GH_TOKEN = "github_pat_..."
+# se firmi, qui anche le variabili della firma ("La firma del codice")
+python build/release.py 1.0.0 --publish --notes note-versioni\1.0.0.md
+\end{codiceInterno}
+
+\noindent
+Il comando, fase per fase, è nel \vediCap{aggiornamento}: è lo stesso di
+ogni versione. Finisce con «Fatto.» e la pagina della release su GitHub ha
+l'installer. Poi il commit e il tag, come dopo ogni rilascio
+(\vediSez{dopo}).

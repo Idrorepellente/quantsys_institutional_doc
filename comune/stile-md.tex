@@ -1,0 +1,221 @@
+% ===========================================================================
+%  comune/stile-md.tex — ciò che serve in più ai PDF generati dai Markdown
+% ===========================================================================
+%
+%  Lo includono le guide degli artefatti (guide-*.tex), DOPO il preambolo.
+%  Il loro testo viene dai Markdown dell'app (strumenti/genera-guide.py), e
+%  un Markdown ha cose che le guide scritte a mano non hanno:
+%
+%    - riquadri senza titolo: una citazione «> …» non ne ha uno;
+%    - codice in linea lungo, che deve poter andare a capo;
+%    - blocchi di codice con caratteri non ASCII (✓, «», gli alberi delle
+%      cartelle): escono dal listato con (*@ … @*), così il corpo resta in
+%      ASCII come vuole listings;
+%    - i simboli ✓ ✗ ⚠ del testo;
+%    - le parti, quando un PDF raccoglie due guide.
+%
+%  Tutto il resto — colori, riquadri, codice, titoli — è quello delle altre
+%  guide: un lettore che passa dall'una all'altra non deve reimparare niente.
+% ===========================================================================
+
+\usepackage{pifont}     % ✓ e ✗ (\ding): è in psnfss, come mathpazo e helvet
+
+% --- simboli ----------------------------------------------------------------
+\newcommand{\mdSi}{\textcolor{lyraAccento}{\ding{51}}}
+\newcommand{\mdNo}{\textcolor{lyraNegativo}{\ding{55}}}
+\newcommand{\mdAvviso}{%
+  \tikz[baseline = -0.1ex]{%
+    \draw[lyraNegativo, line width = 0.6pt, line join = round]
+      (0, 0) -- (0.78em, 0) -- (0.39em, 0.68em) -- cycle;
+    \node[inner sep = 0pt, text = lyraNegativo,
+          font = \sffamily\bfseries\fontsize{5}{5}\selectfont]
+      at (0.39em, 0.25em) {!};}}
+
+% --- codice in linea lungo --------------------------------------------------
+%  Il codice corto sta nella scatola \cod delle guide; una scatola però non
+%  va a capo, e un'espressione di sessanta caratteri ne uscirebbe dal
+%  margine. Questo è monospazio senza scatola, come \file: il generatore
+%  mette i punti di a capo dopo . / _ , ( =.
+\DeclareRobustCommand{\mdCodiceLungo}[1]{%
+  \leavevmode{\ttfamily\small\color{lyraInchiostro!85}#1}}
+
+% --- blocchi di codice --------------------------------------------------------
+%  Come codiceInterno, con due differenze: il titolo è il linguaggio (un
+%  blocco di un Markdown non cita un file) e i caratteri non ASCII arrivano
+%  come (*@ \comando @*). Senza linguaggio, niente barra del titolo.
+\newtcblisting{mdCodice}[2]{
+  listing only,
+  listing options = {style = lyraBase, language = #1,
+                     escapeinside = {(*@}{@*)}},
+  breakable, enhanced,
+  colback = codFondo, colframe = codBordo, boxrule = 0.5pt, arc = 3pt,
+  left = 3pt, right = 3pt, top = 4pt, bottom = 4pt,
+  toptitle = 2pt, bottomtitle = 2pt,
+  title = {\footnotesize\sffamily\bfseries\color{lyraInchiostro!70}#2},
+  colbacktitle = lyraPannello!60!white, coltitle = lyraInchiostro,
+  fonttitle = \footnotesize, titlerule = 0pt,
+  before skip = 10pt, after skip = 10pt,
+}
+% Il generatore scrive sempre mdCodice{lingua}{titolo}; con il titolo vuoto
+% la barra sparirebbe solo con le chiavi IfEmpty di tcolorbox recenti.
+% Questa variante, scelta dal generatore, non dipende dalla versione.
+\newtcblisting{mdCodiceSemplice}[1]{
+  listing only,
+  listing options = {style = lyraBase, language = #1,
+                     escapeinside = {(*@}{@*)}},
+  breakable, enhanced,
+  colback = codFondo, colframe = codBordo, boxrule = 0.5pt, arc = 3pt,
+  left = 3pt, right = 3pt, top = 4pt, bottom = 4pt,
+  before skip = 10pt, after skip = 10pt,
+}
+
+% --- gli alberi delle cartelle nei blocchi di codice ------------------------
+%  ├── └── │ ─ non esistono nel monospazio di pdfLaTeX. Qui sono disegnati,
+%  larghi esattamente un carattere, così gli alberi restano allineati; la
+%  linea verticale è alta una riga intera e quelle di righe vicine si toccano.
+\newlength{\mdCar}
+\newcommand{\mdMisura}{\settowidth{\mdCar}{x}}
+\newcommand{\mdLineaV}{\smash{\rule[-0.32\baselineskip]{0.45pt}{\baselineskip}}}
+\newcommand{\mdAlberoV}{\mdMisura\makebox[\mdCar]{\mdLineaV}}
+\newcommand{\mdAlberoO}{\mdMisura\makebox[\mdCar][l]{\rule[0.27em]{\mdCar}{0.45pt}}}
+\newcommand{\mdAlberoT}{\mdMisura\makebox[\mdCar][l]{%
+  \hspace*{0.5\mdCar}\mdLineaV\rule[0.27em]{0.5\mdCar}{0.45pt}}}
+\newcommand{\mdAlberoL}{\mdMisura\makebox[\mdCar][l]{%
+  \hspace*{0.5\mdCar}%
+  \smash{\rule[0.27em]{0.45pt}{\dimexpr 0.68\baselineskip - 0.27em\relax}}%
+  \rule[0.27em]{0.5\mdCar}{0.45pt}}}
+
+% --- le citazioni del Markdown ------------------------------------------------
+%  Una citazione «> …» non ha titolo: è il riquadro nota (o attenzione, se
+%  comincia con WARNING) senza la riga del titolo.
+\newtcolorbox{mdNota}{
+  enhanced, breakable, enlargepage flexible = 20pt,
+  colback = lyraCielo!35!white, colframe = lyraCieloBordo,
+  boxrule = 0pt, leftrule = 2.2pt, arc = 2pt,
+  left = 8pt, right = 8pt, top = 6pt, bottom = 6pt,
+  before skip = 10pt, after skip = 10pt,
+}
+\newtcolorbox{mdAttenzione}{
+  enhanced, breakable, enlargepage flexible = 20pt,
+  colback = lyraPesca!40!white, colframe = lyraNegativo!70,
+  boxrule = 0pt, leftrule = 2.2pt, arc = 2pt,
+  left = 8pt, right = 8pt, top = 6pt, bottom = 6pt,
+  before skip = 10pt, after skip = 10pt,
+}
+
+% --- il filetto «---» che non annuncia un titolo ------------------------------
+\newcommand{\mdSeparatore}{%
+  \par\medskip
+  {\centering\color{lyraBordo}\rule{0.22\linewidth}{0.6pt}\par}
+  \medskip}
+
+% --- i capitoli non cominciano a pagina nuova ---------------------------------
+%  Nelle guide scritte a mano un capitolo è un argomento lungo; qui ogni «##»
+%  del Markdown è un capitolo, e molti sono di dieci righe. Con una pagina
+%  nuova per ciascuno, una guida di dodici pagine ne avrebbe venti, metà
+%  vuote. Il capitolo resta riconoscibile dal numero grande e dal filetto;
+%  la pagina mantiene le sue intestazioni (niente stile plain a metà pagina).
+%  Un capitolo che comincerebbe nell'ultimo quinto della pagina va però alla
+%  pagina dopo: un titolo grande con una riga sotto e il resto girato pagina
+%  si legge come un errore. Le due molle si annullano se la pagina non si
+%  spezza lì; se si spezza, la prima riempie il fondo della pagina.
+\makeatletter
+\patchcmd{\chapter}{\if@openright\cleardoublepage\else\clearpage\fi}
+  {\par\vspace{0pt plus 0.2\textheight}\penalty-300
+   \vspace{0pt plus -0.2\textheight}}{}
+  {\PackageWarningNoLine{lyra}{stile-md: i capitoli cominciano ancora a
+   pagina nuova (la definizione di \string\chapter\space e' cambiata)}}
+\patchcmd{\chapter}{\thispagestyle{plain}}{}{}{}
+\makeatother
+\titlespacing*{\chapter}{0pt}{20pt}{18pt}
+
+% --- l'indice: capitoli e sezioni ---------------------------------------------
+%  Le sottosezioni («####») sono tante e brevi: nell'indice lo allungherebbero
+%  di pagine senza aiutare a trovare niente. Restano nei segnalibri del PDF.
+\setcounter{tocdepth}{1}
+\hypersetup{bookmarksdepth = 2}
+
+% --- le parti: un PDF che raccoglie due guide ---------------------------------
+\titleformat{\part}[display]
+  {\centering\sffamily\bfseries\color{lyraInchiostro}}
+  {\large\mdseries\color{lyraAccentoScuro}\partname\ \thepart}
+  {10pt}
+  {\Huge}
+  [\vspace{10pt}{\color{lyraAccento}\rule{0.22\textwidth}{1.2pt}}]
+\titlecontents{part}[0pt]
+  {\addvspace{16pt}\sffamily\large\bfseries\color{lyraInchiostro}}
+  {\partname~\thecontentslabel\quad}
+  {}
+  {\hfill\contentspage}
+
+% --- intestazioni e piè di pagina ---------------------------------------------
+%  Come la User guide; nel piè di pagina il nome della guida.
+\newcommand{\mdTestate}[1]{%
+  \pagestyle{fancy}%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ ##1}{}}%
+  \renewcommand{\sectionmark}[1]{\markright{\thesection\ ##1}}%
+  \fancyhead[LE]{\sffamily\scriptsize\color{lyraInchiostro!55}\leftmark}%
+  \fancyhead[RO]{\sffamily\scriptsize\color{lyraInchiostro!55}\rightmark}%
+  \fancyfoot[LE,RO]{\sffamily\small\color{lyraInchiostro!70}\thepage}%
+  \fancyfoot[RE,LO]{\sffamily\scriptsize\color{lyraInchiostro!40}%
+    Lyra \textperiodcentered\ #1}%
+  \fancypagestyle{plain}{%
+    \fancyhf{}%
+    \renewcommand{\headrulewidth}{0pt}%
+    \fancyfoot[LE,RO]{\sffamily\small\color{lyraInchiostro!70}\thepage}%
+    \fancyfoot[RE,LO]{\sffamily\scriptsize\color{lyraInchiostro!40}%
+      Lyra \textperiodcentered\ #1}}}
+
+% --- la copertina ---------------------------------------------------------------
+%  Quella della User guide (comune/title-user-guide.tex), con il titolo, il
+%  sottotitolo e il riquadro «come leggerla» della guida.
+%  #1 #2 le due righe del titolo   #3 il sottotitolo   #4 il riquadro
+\newcommand{\mdCopertina}[4]{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[lyraInchiostro] (current page.north west)
+      rectangle ([yshift = -9mm]current page.north east);
+    \node[anchor = north west, inner sep = 0pt]
+      at ([shift = {(28mm, -42mm)}]current page.north west)
+      {\begin{minipage}{130mm}
+         {\sffamily\fontsize{10}{12}\selectfont
+          \color{lyraAccentoScuro}\bfseries
+          LYRA CAPITAL\par}
+         \vspace{3mm}
+         {\sffamily\fontsize{40}{44}\selectfont\color{lyraInchiostro}
+          #1\\#2\par}
+         \vspace{5mm}
+         {\color{lyraAccento}\rule{34mm}{1.6pt}\par}
+         \vspace{6mm}
+         {\sffamily\fontsize{12}{17}\selectfont\color{lyraInchiostro!62}
+          #3\par}
+       \end{minipage}};
+    \node[anchor = south west, inner sep = 0pt]
+      at ([shift = {(28mm, 34mm)}]current page.south west)
+      {\begin{minipage}{130mm}
+         \begin{tcolorbox}[enhanced, colback = lyraPannello,
+                           colframe = lyraBordo, boxrule = 0.6pt, arc = 4pt,
+                           left = 10pt, right = 10pt, top = 9pt, bottom = 9pt]
+           {\sffamily\footnotesize\color{lyraInchiostro}#4}
+         \end{tcolorbox}
+       \end{minipage}};
+    \node[anchor = south east, inner sep = 0pt, align = right]
+      at ([shift = {(-24mm, 18mm)}]current page.south east)
+      {\sffamily\scriptsize\color{lyraInchiostro!45}
+       Document generated from the Markdown of the application\\
+       \today};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% --- le macro nuove nei segnalibri del PDF --------------------------------------
+\pdfstringdefDisableCommands{%
+  \makeatletter
+  \let\mdCodiceLungo\@firstofone
+  \def\mdSi{(yes)}%
+  \def\mdNo{(no)}%
+  \def\mdAvviso{(!)}%
+  \makeatother
+}

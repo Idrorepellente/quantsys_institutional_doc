@@ -1,0 +1,38 @@
+% ===========================================================================
+%  guide-weight-modes.tex --- GENERATO da strumenti/genera-guide.py
+% ===========================================================================
+%  Il PDF di weights/WEIGHT_MODE_TEMPLATE.md.
+%  Il testo e' quello del Markdown dell'app: si rigenera con
+%      make guide-md APP=/percorso/dell/app
+%  Si compila con   make guide   (o: latexmk -pdf guide-weight-modes)
+% ===========================================================================
+\documentclass[11pt, a4paper, twoside, openany]{book}
+
+\newcommand{\lyraLingua}{english}
+\input{comune/preambolo}
+\input{comune/stile-md}
+
+\hypersetup{
+  pdftitle  = {Lyra \textemdash\ Writing weight modes},
+  pdfauthor = {Lyra Capital},
+  pdfsubject = {How to write a weight mode for Lyra},
+  pdfkeywords = {Lyra, weight mode, ensemble, streams, weights},
+  pdflang = {en-GB},
+}
+\mdTestate{Writing weight modes}
+
+\begin{document}
+
+\frontmatter
+\mdCopertina{Writing}{weight modes}{How a project weights its streams: the contract,\\the allowed imports, an example, the validation.}{%
+\textbf{What this is.} The PDF edition of \file{weights/WEIGHT\_MODE\_TEMPLATE.md}: the guide the agent reads before it writes a weight mode. The text is the same: this document is generated from it.\par
+\vspace{4pt}
+\textbf{If the two ever differ}, the Markdown file that ships with Lyra is the reference: it is the one the agent reads. The original of each file is on the documentation page of the site.\par}
+
+\tableofcontents
+
+\mainmatter
+
+\input{artefatti/weight-modes}
+
+\end{document}

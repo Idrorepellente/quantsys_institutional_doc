@@ -1,0 +1,39 @@
+% ===========================================================================
+%  rilascio/01-quadro/03-due-comandi.tex
+% ===========================================================================
+\section{Due comandi, e quando si usano}\label{sez:due-comandi}
+
+Gli script stanno in \file{build/}. Due fanno il lavoro, uno risponde a una
+domanda.
+
+\begin{center}
+\begin{tabular}{@{}L{58mm}L{86mm}@{}}
+\toprule
+\textbf{Vuoi} & \textbf{Comando} \\
+\midrule
+\rigaTenue
+provare una build sul tuo computer &
+  \cod{python build/build\_app.py} \\
+distribuire la prima versione, o pubblicare un aggiornamento &
+  \cod{python build/release.py X.Y.Z --publish} \\
+\rigaTenue
+costruire con tutti i controlli del rilascio, senza pubblicare &
+  \cod{python build/release.py X.Y.Z} \\
+sapere dove cercano le versioni nuove le copie di questa build &
+  \cod{python build/aggiornamenti.py} \\
+\rigaTenue
+sapere dove le cerca una copia installata &
+  \cod{python build/aggiornamenti.py --installata} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{attenzione}{Quello che va agli utenti esce da \file{release.py}}
+Anche la prima versione. Un installer fatto con \file{build\_app.py} funziona,
+ma nessuno ha controllato prima che il numero di versione sia giusto, che la
+firma ci sia, che il sito conosca le query di quella versione; e non è
+pubblicato, quindi la pagina da cui gli utenti scaricano non lo ha.
+\file{release.py} fa quei controlli \emph{prima} di costruire, costruisce una
+volta sola, carica proprio quella build, la verifica e la pubblica: il file
+che dai agli utenti e quello che le copie scaricano sono lo stesso file.
+\end{attenzione}

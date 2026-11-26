@@ -1,0 +1,124 @@
+% ===========================================================================
+%  rilascio/06-aggiornamento/03-comando.tex
+% ===========================================================================
+\section{Il comando}\label{sez:rilascio}
+
+\begin{pratica}{Prima di cominciare}
+\begin{enumerate}
+  \item \cod{git status} non ha niente da salvare: la build prende i file
+        come sono sul disco, e una versione costruita da modifiche senza
+        commit non si ritrova più. \file{release.py} lo fa notare, ma non si
+        ferma.
+  \item L'ambiente è attivo: il prompt comincia con \cod{(.venv)}.
+  \item Hai scritto le note: \file{note-versioni/1.0.1.md}, in inglese.
+  \item Se sono cambiate le query, il sito è già pubblicato
+        (\vediSez{prima-sito}).
+\end{enumerate}
+\end{pratica}
+
+\begin{codiceInterno}{console}{Un aggiornamento}{build/release.py}
+$env:GH_TOKEN = "github_pat_..."
+# se firmi, qui anche le variabili della firma
+python build/release.py 1.0.1 --publish --notes note-versioni\1.0.1.md
+\end{codiceInterno}
+
+\noindent
+È lo stesso comando per ogni versione; cambiano il numero e le note. Ecco
+come risponde quando va tutto bene. Le righe fra parentesi quadre sono
+l'uscita di PyInstaller, della prova del backend e di electron-builder,
+lunga e qui tagliata.
+
+\begin{codiceInterno}{console}{Un rilascio andato a buon fine}{build/release.py}
+Rilascio: 1.0.0  ->  1.0.1
+
+[1/6] controlli
+  codice: commit 4f2c9e1
+  firma: Windows, certificato in un file .pfx
+  github.com/tuo-utente/lyra-releases: pubblico, scrivibile; ultima pubblicata 1.0.0
+
+[2/6] sito
+  query ammesse: 93  (legate all'utente: 36)
+    + 2 query di versioni precedenti conservate (usa --prune per rimuoverle quando nessuno le usa piu')
+  manifest aggiornato
+
+[3/6] numero di versione
+  versione: 1.0.0 -> 1.0.1
+
+[4/6] backend
+  elenco query allineato al codice
+[... PyInstaller ...]
+Firma del backend...
+  backend pronto: C:\percorso\del\progetto\dist\lyra-backend
+  copiato in: C:\percorso\del\progetto\dashboard\electron\dist-backend
+[... la prova del backend ...]
+33 OK, 0 FAIL   (spazio di lavoro della prova: C:\Users\...\Temp\...)
+
+[5/6] app e bozza della release
+Firma: Windows, certificato in un file .pfx
+[... electron-builder: pacchetti, firma, caricamento nella bozza ...]
+  pacchetti in: C:\percorso\del\progetto\dashboard\electron\dist
+Verifica della firma:
+  OK   Lyra Setup 1.0.1.exe
+  OK   win-unpacked\Lyra.exe
+  OK   win-unpacked\resources\backend\lyra-backend.exe
+  => tutto firmato
+  github.com/tuo-utente/lyra-releases: bozza v1.0.1 completa (latest.yml, 3 file)
+
+[6/6] pubblicazione
+  github.com/tuo-utente/lyra-releases: v1.0.1 pubblicata
+  github.com/tuo-utente/lyra-releases: le copie vedono v1.0.1 e ne scaricano latest.yml
+
+Fatto.
+Le copie installate la trovano all'avvio o entro sei ore, la scaricano e la
+installano alla chiusura (o subito con "Restart and update"). Per vederla su
+una copia adesso: Settings > Updates > Check now.
+Ricorda il commit di package.json e package-lock.json con la versione nuova.
+\end{codiceInterno}
+
+\subsection{Le sei fasi, e che cosa succede se una si ferma}
+
+\begin{center}
+\begin{tabular}{@{}L{26mm}L{64mm}L{54mm}@{}}
+\toprule
+\textbf{Fase} & \textbf{Che cosa fa} & \textbf{Se si ferma qui} \\
+\midrule
+\rigaTenue
+\cod{[1/6]} controlli & Il commit da cui costruisce; come firmerà; il
+  repository delle release: pubblico, scrivibile con il token, con un
+  commit; il numero, più alto di quelli pubblicati. &
+  Non è stato costruito né caricato nulla. \\
+\cod{[2/6]} sito & Il manifesto nella cartella del sito conosce tutte le
+  query di questa versione. & Come sopra. \\
+\rigaTenue
+\cod{[3/6]} numero & Scrive il numero nel \file{package.json} e nel
+  \file{package-lock.json}. & --- \\
+\cod{[4/6]} backend & I controlli sul codice, PyInstaller, la firma del
+  backend, poi la prova dell'eseguibile costruito. & Nulla è stato caricato.
+  Il \file{package.json} ha già il numero nuovo: correggi e rilancia lo
+  stesso comando. \\
+\rigaTenue
+\cod{[5/6]} app e bozza & electron-builder costruisce e firma, e carica i
+  pacchetti in una \textbf{bozza}; poi la verifica: il \file{latest.yml}
+  caricato è identico a quello costruito, e i pacchetti che nomina ci sono,
+  con le dimensioni giuste. & La bozza resta bozza e nessuna copia la vede.
+  Rilancia lo stesso comando: la bozza si riusa. \\
+\cod{[6/6]} pubblicazione & Pubblica la bozza come versione più recente;
+  poi, senza credenziali come una copia, controlla di vederla e di scaricarne
+  il \file{latest.yml} uguale. & Se il controllo finale non la vede ancora:
+  «Pubblicata, ma con gli avvisi qui sopra» (\vediSez{si-ferma}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Il punto da ricordare è la bozza. Fino a \cod{[5/6]} compresa, un errore non
+arriva a nessuno: si legge il messaggio, si corregge, si rilancia lo stesso
+comando. Le cause di ogni messaggio sono nella \vediSez{si-ferma}.
+
+\begin{nota}{Senza \cod{--publish}}
+\cod{python build/release.py 1.0.1} fa i controlli che può fare senza token,
+scrive il numero e costruisce, ma non carica nulla: i pacchetti restano in
+\file{dist/}. Serve a provare una versione con tutti i controlli del
+rilascio prima di pubblicarla. Le altre opzioni sono nel
+appendice~\ref{cap:comandi}.
+\end{nota}

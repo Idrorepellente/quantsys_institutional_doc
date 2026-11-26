@@ -1,0 +1,120 @@
+% ===========================================================================
+%  rilascio/08-problemi/01-si-ferma.tex
+% ===========================================================================
+\section{Il rilascio si ferma}\label{sez:si-ferma}
+
+Uno script che si ferma dice sempre perché, nelle ultime righe. Qui ogni
+messaggio ha accanto la causa e che cosa fare; il messaggio è riportato per
+come comincia. Prima della fase \cod{[6/6]} nessuno ha ricevuto nulla:
+corretta la causa, si rilancia lo stesso comando.
+
+{\small
+\begin{longtable}{@{}L{54mm}L{40mm}L{50mm}@{}}
+\toprule
+\textbf{Il messaggio} & \textbf{La causa} & \textbf{Che cosa fare} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Il messaggio} & \textbf{La causa} & \textbf{Che cosa fare} \\
+\midrule\endhead
+
+\multicolumn{3}{@{}l}{\textit{\small Il numero}}\\[2pt]
+\rigaTenue
+\messaggio{versione non valida} & Il numero è scritto male. &
+  \cod{X.Y.Z}, o \cod{X.Y.Z-beta.N}. \\
+\messaggio{pre-release "rc" non adatta} & Un suffisso diverso da beta e
+  alpha. & \cod{-beta.N} (\vediSez{beta}). \\
+\rigaTenue
+\messaggio{v1.0.1 e' gia' pubblicata su \ldots} & Il numero c'è già. &
+  Un numero più alto (\vediSez{numero}). \\
+\messaggio{1.0.1 non e' piu' alta di 1.0.2, gia' pubblicata} & Nessuna
+  copia la riceverebbe. & Un numero più alto di tutti quelli pubblicati. \\[4pt]
+
+\multicolumn{3}{@{}l}{\textit{\small Il repository e il token}}\\[2pt]
+\rigaTenue
+\messaggio{Per pubblicare serve un token GitHub} & \cod{GH\_TOKEN} non è
+  impostato in questa finestra. & Impostalo nella finestra da cui pubblichi
+  (\vediSez{token}). \\
+\messaggio{La fonte degli aggiornamenti (build.publish nel package.json) non
+  e' un repository GitHub configurato} & Nel \file{package.json} ci sono
+  ancora i segnaposto. & \vediSez{repository}. \\
+\rigaTenue
+\messaggio{GH\_TOKEN non e' valido (scaduto o revocato)} & Il token è
+  scaduto. & Uno nuovo, o \voce{Regenerate token}. \\
+\messaggio{\ldots: non lo trovo con questo token (404)} & Il nome nel
+  \file{package.json} è sbagliato, o il token non è stato abilitato su quel
+  repository. & Controlla \cod{owner} e \cod{repo}, e il \voce{Repository
+  access} del token. \\
+\rigaTenue
+\messaggio{\ldots{} e' PRIVATO} & Il repository delle release non è
+  pubblico. & Se contiene solo il README e le release, rendilo pubblico
+  (\percorso{Settings \freccia General \freccia Change visibility}). Se è
+  quello del codice, il \file{package.json} punta al repository sbagliato:
+  correggi lui, non la visibilità. \\
+\messaggio{GH\_TOKEN non puo' scrivere su \ldots} & Il token non ha il
+  permesso sui contenuti. & \voce{Contents}: \voce{Read and write}, nella
+  pagina del token. \\
+\rigaTenue
+\messaggio{\ldots{} e' vuoto: GitHub crea il tag di una release solo sopra
+  un commit} & Il repository non ha nemmeno un commit. & Aggiungi un README
+  dalla pagina del repository. \\[4pt]
+
+\multicolumn{3}{@{}l}{\textit{\small La firma}}\\[2pt]
+\rigaTenue
+\messaggio{Pubblicazione fermata: la build non sarebbe firmata} & In questa
+  finestra mancano le variabili della firma. & Impostale
+  (\vediSez{firma}). \cod{--allow-unsigned} solo per un canale di prova
+  interno. \\
+\messaggio{firma del backend non riuscita}, \messaggio{i pacchetti non
+  risultano firmati come richiesto} & La firma è configurata ma non riesce:
+  chiavetta scollegata, accesso ad Azure scaduto, server della marca
+  temporale irraggiungibile. & Il dettaglio è nelle righe sopra e in
+  \file{dist/firma.json}. La bozza resta bozza. \\[4pt]
+
+\multicolumn{3}{@{}l}{\textit{\small Il sito}}\\[2pt]
+\rigaTenue
+\messaggio{Non trovo la cartella del sito} & \file{release.py} non sa dove
+  sia il sito. & \cod{LYRA\_SITE\_DIR} (\vediSez{sito-cartella}). Se le query
+  non sono cambiate e il sito è aggiornato, \cod{--skip-site-check}. \\
+\messaggio{Il sito non conosce ancora tutte le query di questa versione},
+  \messaggio{Elenco delle query non aggiornato} & Sono cambiate delle query e
+  il manifesto non è stato rigenerato. & Rigeneralo, pubblica il sito, poi
+  rilancia (\vediSez{prima-sito}). \\[4pt]
+
+\multicolumn{3}{@{}l}{\textit{\small La build}}\\[2pt]
+\rigaTenue
+\messaggio{La prova del backend costruito non e' passata} & Una delle
+  \num{33} verifiche sull'eseguibile è fallita. & Le righe \cod{FAIL} sopra
+  dicono quale. Correggi e rilancia. \\
+\messaggio{Segreti nei valori compilati di dashboard/config.py} & Un segreto
+  scritto nel codice finirebbe in ogni copia. & Toglilo da
+  \cod{BUILTIN\_SETTINGS}; va impostato come variabile d'ambiente sui soli
+  computer di cui ti fidi. \\
+\rigaTenue
+\messaggio{Indirizzo del sito duplicato fuori da dashboard/config.py} & Un
+  modulo ha un indirizzo del sito tutto suo. & Usa \cod{BASE\_URL} di
+  \file{dashboard/config.py}. \\
+\messaggio{PyInstaller non installato} & L'ambiente non è attivo, o
+  PyInstaller non c'è. & Attiva l'ambiente; se non basta, rifai
+  l'installazione delle dipendenze (\vediSez{dipendenze}). \\
+\rigaTenue
+\messaggio{electron-builder non installato} & Le dipendenze di
+  \file{dashboard/electron} mancano. & \cod{npm ci} in
+  \file{dashboard/electron} (\vediSez{dipendenze}). \\[4pt]
+
+\multicolumn{3}{@{}l}{\textit{\small La bozza e la pubblicazione}}\\[2pt]
+\rigaTenue
+\messaggio{la bozza v1.0.1 non e' completa} & Un caricamento interrotto, o
+  un file che manca. & Rilancia lo stesso comando: la bozza si riusa e i
+  file si ricaricano. \\
+\messaggio{la bozza v1.0.1 non c'e'} (con \cod{--finish-draft}) & Il numero
+  è sbagliato, o la bozza è già stata pubblicata. & Controlla la pagina
+  delle release. \\
+\rigaTenue
+\messaggio{Pubblicata, ma con gli avvisi qui sopra} & La versione è
+  pubblicata, ma il controllo finale non la vedeva ancora come ultima:
+  GitHub ci mette a volte un minuto. & Dopo un minuto apri
+  \file{releases/latest} da una finestra anonima: se mostra la versione
+  nuova, è tutto a posto. \\
+\bottomrule
+\end{longtable}
+}
