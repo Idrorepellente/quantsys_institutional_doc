@@ -36,7 +36,7 @@ decisionale: il controllo degli \emph{stop} e dei \emph{take profit} sulle
 posizioni aperte. Viene dopo l'esecuzione all'apertura della barra e prima
 della valutazione alla chiusura.
 
-\begin{codiceInterno}{python}{Il controllo, dopo l'esecuzione}{backtest/engine.py:1215}
+\begin{codiceInterno}{python}{Il controllo, dopo l'esecuzione}{backtest/engine.py:1243}
             # ---- INTRA-BAR TRIGGER CHECK ----
             # DOPO l'esecuzione all'apertura di t, controlla se i SL/TP delle
             # posizioni ancora aperte sono stati toccati nella bar t
@@ -88,3 +88,60 @@ passa sempre. Invertire questa asimmetria --- cioè bloccare anche le chiusure
 --- significherebbe tenere aperta una posizione che il sistema ha deciso di
 chiudere, ed è il tipo di errore che si scopre su un conto reale.
 \end{attenzione}
+
+\subsection{Quando la serie di un titolo finisce}\label{sez:barra-fine-serie}
+
+Un titolo delistato --- acquisito, fallito, tolto dal listino --- ha le barre
+fino all'ultimo giorno di quotazione, poi niente. Il motore esegue al prezzo
+della barra e valuta alla chiusura: senza barre, gli ordini su quel titolo si
+saltavano e il mark-to-market teneva l'ultimo prezzo. Una posizione aperta
+restava congelata fino alla fine del backtest, con il capitale fermo e il
+risultato mai realizzato. Ora, dopo gli stop e prima della valutazione:
+
+\begin{codiceInterno}{python}{La chiusura di fine serie}{backtest/engine.py:1328}
+            # ---- FINE DELLA SERIE (backtest/fine_serie.py) ----
+            # Un simbolo la cui serie finisce con questa barra (un titolo
+            # delistato) non avra' piu' prezzi: la posizione si chiude alla
+            # sua ultima chiusura, invece di restare congelata fino alla fine.
+            for sym in fine_serie.finiscono_a(t_execution):
+                chiusi = chiudi_posizione_finita(portfolio, sym, data[sym], t_execution)
+                if chiusi:
+                    exit_tracker.unregister_symbol(sym)
+\end{codiceInterno}
+
+\noindent
+La regola sta in \file{backtest/fine\_serie.py}. Una serie è \emph{finita} se
+la sua ultima barra viene prima della fine del calendario del backtest di più
+di sette giorni. Il margine separa un titolo che non si negozia più da un file
+solo un po' indietro rispetto agli altri: dentro il margine non si chiude
+nulla, e alla fine del backtest la posizione vale comunque l'ultimo prezzo.
+Conta l'ultima barra della serie intera: una sospensione a metà non chiude, e
+in un fold del walk-forward una serie che continua oltre la fine del fold non
+è finita.
+
+La chiusura passa da \simbolo{Portfolio.close\_position}: ogni gamba, al
+prezzo di chiusura dell'ultima barra (o all'ultimo prezzo valutato, se quella
+chiusura manca), con i costi di ogni esecuzione e anche sotto la soglia minima
+di un trade --- \simbolo{execute\_target\_weight} a zero, sotto la soglia,
+lascerebbe la posizione dov'era. Il motivo del trade è
+\cod{exit\_trigger:series\_end}, così chi legge i trade (i cicli, la fedeltà)
+la tratta come un'uscita. Dalla barra dopo, i segnali sul simbolo escono prima
+dell'allocatore: non si potrebbero eseguire, e dimensionati insieme agli altri
+ne toglierebbero spazio.
+
+\begin{attenzione}{Il live non la applica}
+Il rigioco degli stream (\vediSez{live-stream}) passa
+\cod{chiudi\_a\_fine\_serie=False}. Dal vivo una serie che si ferma può essere
+un guasto del feed, la posizione vera la tiene il broker, e il passo per barra
+non la chiuderebbe: rigioco e passo per barra restano lo stesso motore. Le
+strategie con bypass calcolano i loro rendimenti da sole, e un delisting lo
+gestiscono loro.
+\end{attenzione}
+
+\begin{nota}{Uscire da un indice non è finire}
+Un titolo che esce da un indice ma resta quotato ha ancora i prezzi: il motore
+non fa nulla, e tocca alla strategia chiudere. Un simbolo assente dai segnali
+vuol dire «tengo», quindi la strategia deve mandare un \cod{flat\_signal}. La
+guida delle strategie mostra come leggere l'appartenenza a un indice da una
+categoria di dati.
+\end{nota}

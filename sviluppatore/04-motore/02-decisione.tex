@@ -5,7 +5,7 @@
 
 È la regola più importante del motore, e si riduce a due righe di codice.
 
-\begin{codiceInterno}{python}{Le due righe che tengono in piedi tutto}{backtest/engine.py:852}
+\begin{codiceInterno}{python}{Le due righe che tengono in piedi tutto}{backtest/engine.py:876}
             # t_execution = t (open T)
             # t_decision = data point precedente in all_dates (close T-1)
             t_execution = t
@@ -27,7 +27,7 @@ backtest che ne esce è eccellente.
 Qui la decisione avviene con i dati disponibili fino alla chiusura di $T-1$ e
 l'ordine viene eseguito al prezzo di apertura di $T$:
 
-\begin{codiceInterno}{python}{La fase di esecuzione}{backtest/engine.py:1042}
+\begin{codiceInterno}{python}{La fase di esecuzione}{backtest/engine.py:1070}
             # ---- EXECUTION PHASE: open T+1 = t_execution ----
             # Per ogni target ottengo l'open price a t_execution.
             ...
@@ -42,7 +42,7 @@ l'ordine viene eseguito al prezzo di apertura di $T$:
 
 Le strategie ricevono i due istanti come argomenti \emph{nominati}:
 
-\begin{codiceInterno}{python}{Il contratto}{backtest/engine.py:885}
+\begin{codiceInterno}{python}{Il contratto}{backtest/engine.py:909}
                         t_decision=t_decision,
                         t_execution=t_execution,
 \end{codiceInterno}
@@ -53,7 +53,7 @@ in modo diverso fa fermare il backtest alla prima barra con un
 \cod{TypeError}. Il messaggio di errore del motore lo dice esplicitamente,
 ricordando la firma richiesta:
 
-\begin{codiceInterno}{python}{}{backtest/engine.py:921}
+\begin{codiceInterno}{python}{}{backtest/engine.py:945}
                             "Firma richiesta: generate_signals(self, t_decision, "
                             "t_execution, indicators_by_symbol, portfolio) -> "
 \end{codiceInterno}

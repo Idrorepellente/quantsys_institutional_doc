@@ -69,6 +69,17 @@ traded in and out every month, the old way turned a Sharpe of 0.97 into
 0.45. The live prices are adjusted the same way.
 \end{nota}
 
+\begin{nota}{Stocks that stopped trading}
+A stock that was taken over or went bankrupt has prices up to its last
+trading day. If a strategy holds it on that day, the backtest closes the
+position at that day's close, with the usual costs, and the money goes back
+to cash. A file that stops more than a week before the others is read the
+same way: if the stock still trades, download it again. To backtest an index
+without the survivors' bias you need the stocks that left it too, and who was
+in the index on each date: the guide for writing strategies shows how a
+strategy reads that from a category.
+\end{nota}
+
 \subsection{Uploading your own file}
 
 The \voce{Your data} panel accepts CSV, Parquet and XLSX files dragged onto
