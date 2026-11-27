@@ -292,6 +292,12 @@ write stays at the bottom.
   \item \textbf{The title} --- the model writes a short one after your first
         message. To change it, double-click it in the header, or use the
         \voce{\ldots} menu, which also deletes the chat.
+  \item \textbf{Full screen} --- the button with the four corners, in the
+        header, gives the chats and the open conversation the whole screen,
+        without the bars of the app. The same button, or \texttt{Esc},
+        brings them back; \texttt{Esc} first closes what is open: a menu,
+        the dialog to delete a chat, the search. (In Firefox and Safari
+        \texttt{Esc} goes straight out.)
   \item \textbf{The replies} --- they read like pages: headings, lists,
         tables, and code with the name of its file, coloured, with a
         \pulsantesec{Copy} button. Results arrive as charts: see
@@ -581,7 +587,10 @@ number that does not add up).
   \item \textbf{Evolution} --- the \voce{Mutations} are \voce{Heuristic}
         (random changes to the trees) or \voce{Agent-guided}: every few
         generations a local model proposes variants of the best expression,
-        and those outside the grammar are thrown away. Then
+        and those outside the grammar are thrown away. The model is one of
+        those installed in Ollama; the list arrives a moment after the page,
+        and until then the menu says \voce{Looking for local models\ldots}
+        (\voce{No local model found} if Ollama is not running). Then
         \voce{Population}, \voce{Generations}, \voce{Signal threshold} and
         \voce{Seed}: the same seed with the same settings gives the same
         result. \voce{Favour decision rules} puts an if-then-else at the root

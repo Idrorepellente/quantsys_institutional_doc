@@ -148,12 +148,14 @@ verifica stanno in \vediSez{fedelta}.
 \subsection{Il codice della pagina, un file per responsabilità}
 
 Il grafico era un file solo, \file{static/js/visual.js}, quattromila righe
-in un'unica IIFE. Ora sono ventitré file in \file{static/js/visual/}, che
+in un'unica IIFE. Ora sono venticinque file in \file{static/js/visual/}, che
 \file{templates/visual.html} carica in ordine: \file{stato.js} (lo stato e
 la creazione del grafico), \file{attesa.js} (i pallini del caricamento),
 \file{riquadri.js}, \file{legenda.js},
-\file{strumenti.js} (la barra in alto e i timeframe), \file{caricamento.js},
-\file{bande\_vp.js}, \file{disegno.js}, \file{righello.js},
+\file{strumenti.js} (la barra in alto e i timeframe), \file{candele.js} (le
+candele dal server, \vediSez{view-velocita}), \file{caricamento.js},
+\file{bande\_vp.js}, \file{profilo\_vp.js} (l'istogramma del volume profile,
+\vediSez{view-volume-profile}), \file{disegno.js}, \file{righello.js},
 \file{volume\_profile.js}, \file{liquidita.js} (la heatmap),
 \file{controlli.js}, i sei del replay (\file{replay\_tempo.js},
 \file{replay.js}, \file{replay\_in\_corso.js}, \file{replay\_posizioni.js},
@@ -312,6 +314,56 @@ cambio è in corso è un caricamento nuovo. Le ricariche degli stessi dati
 (uscita dal replay, riquadri) non mostrano nulla; con le animazioni ridotte i
 pallini stanno fermi. Prove: \file{tests/e2e\_view\_attesa.js}.
 
+\subsection{La velocità: candele in binario, serie in memoria}\label{sez:view-velocita}
+
+Scegliere il minuto su un asset con un anno di candele (374.000) costava
+11~secondi, 16 con 550.000. Il server le convertiva una alla volta
+(\cod{iterrows}, nove secondi) in un JSON di un oggetto per candela (52~MB),
+che il browser leggeva e trasformava in una mappa tempo\,$\to$\,volume. Ora
+il minuto è disegnato in meno di un secondo, e ciò che resta è il lavoro di
+Lightweight Charts (\cod{setData} e il primo disegno, misurati anche fuori
+dall'app).
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Per colonne] \file{dashboard/candele\_vista.py} converte con
+    operazioni su colonne: \simbolo{colonne} (le candele con apertura,
+    massimo, minimo e chiusura finiti; un volume mancante vale 0),
+    \simbolo{oggetti} (il formato di sempre), \simbolo{punti} (le linee degli
+    indicatori, anche nell'editor). I secondi sono quelli di
+    \cod{Timestamp.timestamp()}, anche con le frazioni di secondo.
+  \item[In binario] Con \cod{?formato=binario} la rotta delle candele
+    risponde con \simbolo{binario}: quattro byte con la lunghezza
+    dell'intestazione, l'intestazione JSON (il resto della risposta, \cod{n}
+    e \cod{colonne}), zeri fino a un multiplo di otto, poi ogni colonna come
+    $n$ float64 \emph{little-endian}. I secondi unix stanno esatti in un
+    float64. La rotta degli indicatori fa lo stesso con
+    \simbolo{binario\_serie} (\cod{serie} nell'intestazione, un blocco di
+    tempi e uno di valori per linea). Senza il parametro la risposta è quella
+    di sempre, e gli errori restano JSON.
+  \item[Nel browser] \file{visual/candele.js}: \simbolo{leggiCandele} e
+    \simbolo{leggiSerie} fanno di ogni colonna un \cod{Float64Array} sopra i
+    byte ricevuti, senza testo da leggere; \simbolo{candeleDa} dà gli oggetti
+    che il grafico vuole; \simbolo{candelaA} trova una candela per tempo con
+    una ricerca binaria. La legenda cerca così il volume (nel replay la
+    candela in formazione ha il suo), e il confronto non costruisce più una
+    mappa per asset.
+  \item[In memoria] \file{dashboard/serie\_cache.py} tiene otto serie e al
+    più quattro milioni di righe (\cod{MAX\_RIGHE}: anni di minuti di qualche
+    asset non devono occupare gigabyte; l'ultima resta comunque), finché i
+    file dell'asset (tutti i suoi timeframe) non cambiano; la usa anche il
+    replay (\simbolo{serie\_vista}).
+  \item[I marker] Il plugin dei marker sta sulla serie solo quando ci sono
+    marker (\simbolo{setMainMarkers} in \file{visual/stato.js}): a ogni
+    elenco e a ogni cambio dei dati ricostruisce tutte le candele della serie
+    con \cod{series.data()}, anche con l'elenco vuoto. Un elenco uguale a
+    quello mostrato non si rimanda.
+\end{description}
+
+\noindent
+L'elenco degli asset, la lettura delle cartelle e il JSON dell'app sono in
+\vediSez{elenchi-veloci}. Prove: \file{tests/prova\_velocita\_vista.py},
+\file{tests/e2e\_velocita.js}.
+
 \subsection{I timeframe di ogni asset}
 
 La barra in alto non offre più un elenco fisso. \simbolo{timeframe\_vista}
@@ -337,6 +389,49 @@ proxy MMS), \cod{real} o \cod{proxy}. Il libro vero ha i canali \cod{bid} e
 e scrive nella riga di stato da dove viene la griglia. Il libro, la sua forma
 sul disco e chi lo legge sono in \vediSez{orderflow-vivo}.
 
+\subsection{Il volume profile: istogramma, POC e zone}\label{sez:view-volume-profile}
+
+\simbolo{compute\_vp\_zones} in \file{dashboard/visual\_debug.py} costruisce
+il profilo una volta sola sulla finestra (\simbolo{build\_volume\_profile} di
+\pkg{volume\_profile}, cento bin) e ne ricava le zone
+(\simbolo{zones\_from\_profile}: le valli a basso volume accanto ai picchi,
+le stesse di \simbolo{compute\_zones\_at}) e il POC
+(\simbolo{point\_of\_control}: il bin con più volume, il primo a parità).
+\percorsoHTTP{/api/visual/<strategia>/zones/<simbolo>} li restituisce insieme
+alle zone:
+
+\begin{center}
+\begin{tabular}{@{}L{22mm}L{116mm}@{}}
+\toprule
+\textbf{Campo} & \textbf{Che cosa porta} \\
+\midrule
+\cod{profile} & \cod{\{low, step, values\}}: il bin $i$ va da
+  $\mathit{low} + i\,\mathit{step}$ a $\mathit{low} + (i+1)\,\mathit{step}$;
+  \cod{values} è il volume del bin (la densità, con la gaussiana), a sei
+  cifre significative. \\
+\rigaTenue
+\cod{poc} & \cod{\{price, low, high, value\}}: il centro del bin, i suoi
+  bordi e il suo volume. Tutti e due \cod{null} senza dati. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\file{static/js/visual/profilo\_vp.js} (\simbolo{VPProfilePrimitive}, una
+primitiva della serie delle candele) disegna l'istogramma sotto le candele e
+il POC sopra. Su un intervallo --- lo strumento, o il replay --- le barre
+partono dall'inizio dell'intervallo, la più lunga il 30\% della sua larghezza
+(almeno 56 pixel), e il POC è un segmento dentro l'intervallo; con l'overlay
+automatico (\cod{vp\_zones}) partono dal bordo destro, la più lunga un quarto
+del grafico, e il POC è una linea di prezzo con l'etichetta \enquote{POC}
+sull'asse (\file{volume\_profile.js}). La barra del POC è più intensa; fra le
+barre resta un pixel solo se sono alte almeno otto. I colori sono quelli della
+versione --- ambra il volume reale, ciano la gaussiana --- e nel tema chiaro
+più scuri: sul bianco l'ambra trasparente quasi spariva. Agganciare una
+primitiva non ridisegna il grafico: alla fine \simbolo{loadZones} chiama
+\simbolo{forceChartRepaint}, altrimenti su un intervallo bande, istogramma e
+POC comparivano solo al primo spostamento della vista. La pillola in basso a
+destra e la riga di stato dicono anche il POC.
+
 \subsection{Le prove}
 
 La sezione H di \file{tests/e2e\_grafici.js}: il grafico che riempie l'area e
@@ -353,3 +448,15 @@ ricaricamento); lo schermo stretto. \file{tests/prova\_timeframe\_vista.py}
 prova i timeframe per asset (dal più fine al più grosso con dieci candele, i
 timeframe spenti con il motivo), \file{tests/e2e\_beta\_novita.js} la barra
 nel browser (il mese di SPY, il minuto di EURUSD).
+\file{tests/prova\_velocita\_vista.py} e \file{tests/e2e\_velocita.js}
+provano le candele e le linee in binario contro il JSON di sempre, la legenda,
+il confronto e i marker (\vediSez{view-velocita}).
+\file{tests/prova\_profilo\_vp.py} prova il volume profile senza browser: le
+zone uguali a quelle di prima, il POC (anche a parità e senza dati), la View
+in automatico, su un intervallo, nel replay a $T$, con la gaussiana e senza
+dati (il profilo somma il volume della finestra, il POC sta nella barra più
+lunga) e la rotta; \file{tests/e2e\_profilo\_vp.js} il disegno in Chrome nei
+due temi, leggendo i pixel del grafico (\cod{takeScreenshot}): l'istogramma a
+destra e dall'inizio dell'intervallo, il POC come linea di prezzo e come
+segmento, i colori del tema, la pillola, la pulizia
+(\vediSez{view-volume-profile}).

@@ -115,3 +115,66 @@ riga \cod{Self-contained stream discovery failed} nel registro. È lo stesso
 schema delle estensioni v2, con la stessa conseguenza: si nota guardando
 l'interfaccia, non guardando un errore.
 \end{attenzione}
+
+\subsection{Gli elenchi degli asset, i file piccoli, il JSON}\label{sez:elenchi-veloci}
+
+Aprire la View, Settings o Genetics non va in rete, eppure si aspettava fino
+a un secondo e mezzo: il lavoro si faceva un file alla volta, e da capo a
+ogni richiesta.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Le cartelle in una lettura] \file{data/assets\_fotografia.py}:
+    \simbolo{Fotografia} legge ogni cartella di \file{data/assets} una volta
+    (\cod{os.scandir}: nomi, dimensioni e date insieme, su Windows senza
+    letture in più) e risponde come \simbolo{assets\_layout.simboli} e
+    \simbolo{assets\_layout.timeframe\_disponibili}, che restano per chi chiede
+    di un simbolo solo. Prima i timeframe di un simbolo erano quattordici
+    controlli sul disco (sette timeframe, due grafie della cartella), anche per
+    le centinaia di simboli dell'universo senza dati, e su Windows ogni
+    controllo apre il file. \simbolo{fotografia} nell'ambito del live
+    (\vediSez{live-dati-vivo}) chiede file per file: lì un file può stare soltanto
+    nel live. La usano \percorsoHTTP{/api/universo}, \percorsoHTTP{/api/categorie},
+    \simbolo{simboli\_con\_categoria} (Genetics) e l'elenco della View.
+  \item[Le righe e l'indice] \file{data/righe\_parquet.py} dà le righe di un
+    parquet dai metadati in fondo al file, ricordate finché data e dimensione
+    non cambiano; il riassunto di un file di candele
+    (\simbolo{\_riassunto\_file}) legge la colonna dell'indice con pyarrow
+    (\simbolo{\_indice\_tempi}, sei volte più in fretta di pandas, che
+    costruisce un DataFrame intorno), e con pandas se l'indice non è una
+    colonna di istanti.
+  \item[L'elenco della View] \file{dashboard/elenco\_asset.py}
+    (\percorsoHTTP{/api/visual/\_browse/symbols}): ogni voce si ricorda con la
+    firma dei file da cui viene --- le cartelle dei timeframe nelle due
+    grafie, il layout piatto, il driver, i \file{meta.json} del footprint ---
+    e a ogni richiesta si rifanno solo le voci i cui file sono cambiati. Le
+    voci stanno anche nel file di stato \file{elenco\_view.json}
+    (\vediSez{cartella-visibile}), quindi dopo un riavvio non si rifà niente; \cod{VERSIONE} va cambiata quando cambia
+    \simbolo{timeframe\_vista}. Nell'ambito del live si calcola da capo.
+  \item[I file delle categorie] \file{data/json\_memo.py}:
+    \file{data/\_categorie.json} e \file{data/\_asset\_classes.json} si
+    leggono una volta finché data e dimensione non cambiano, e chi li scrive
+    lo dice (\simbolo{dimentica}), così anche due scritture nello stesso
+    istante si vedono. Il contenuto ricordato è lo stesso oggetto per tutti:
+    chi lo cambia prende una copia (\simbolo{\_leggi},
+    \simbolo{\_leggi\_registro}). \percorsoHTTP{/api/categorie} rileggeva i
+    due file quasi duemila volte.
+  \item[La tabella dell'universo] In Settings sta in fondo alla pagina, con
+    centinaia di righe e una tendina ciascuna: \file{static/js/universo.js}
+    la costruisce quando si avvicina allo schermo (\cod{IntersectionObserver}
+    con 200 pixel di margine; dati, conteggio e riepilogo arrivano subito), e
+    il contenitore ha \cod{content-visibility: auto}. Costruita all'apertura,
+    faceva ricalcolare stili e posizioni di tutta la pagina a ogni
+    fotogramma della transizione.
+  \item[Il JSON dell'app] \simbolo{\_json\_sicuro} in \file{dashboard/app.py}
+    scrive subito la risposta e la ripulisce (\simbolo{pulisci}) solo se il
+    JSON trova un NaN, un infinito o un numero di numpy: la stessa risposta,
+    senza visitare ogni valore di ogni risposta (quasi un secondo per le
+    linee di un indicatore al minuto).
+\end{description}
+
+\noindent
+Sul banco con trecento asset: l'elenco della View da 0,7--1,6~s a meno di
+10~ms, \percorsoHTTP{/api/universo} da 0,7~s a una decina di millisecondi,
+Settings da 1,1--1,4~s a meno di 0,4~s, Genetics da un secondo a 0,4~s (anche
+perché i modelli di Ollama arrivano a parte, \vediSez{genetica-caricamento}).
+Prove: \file{tests/prova\_velocita\_dati.py}, \file{tests/e2e\_velocita.js}.

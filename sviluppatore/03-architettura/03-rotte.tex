@@ -96,7 +96,7 @@ fa girare le metriche con lo stesso codice della pagina (\vediSez{nuova-metrica}
 
 L'ultimo passo di registrazione è diverso dagli altri: non c'è nessun elenco.
 
-\begin{codiceInterno}{python}{Il meccanismo delle estensioni}{dashboard/app.py:163}
+\begin{codiceInterno}{python}{Il meccanismo delle estensioni}{dashboard/app.py:171}
 def _estensioni_ui(app: Flask, data_layer: DataLayer, base_path: Path) -> None:
     import importlib as _il, pkgutil as _pu, dashboard as _dpkg
     app.config["UI_EXT_FALLITI"] = {}

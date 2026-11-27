@@ -685,6 +685,35 @@ parameters and whether it is causal (\vediSez{view-indicator-values}).
 \noindent
 The browser remembers how you left the panels, and how tall the editor was.
 
+\paragraph{The Volume Profile.} The tool with the horizontal bars, in the
+column on the left, measures how much was traded at each price over a part of
+the chart: choose it, then click where the range starts and where it ends. It
+draws three things:
+
+\begin{itemize}
+  \item \textbf{the volume at each price} --- one bar per price level,
+        starting from the beginning of the range: the longer the bar, the
+        more was traded at that price;
+  \item \textbf{the POC}, the point of control --- the price where the most
+        was traded, a line across the range; its bar is the strongest;
+  \item \textbf{the zones} --- the bands of support and resistance: the
+        low-volume valleys beside the peaks of the profile.
+\end{itemize}
+
+\noindent
+The pill at the bottom right gives the range, the number of zones and the
+POC; the cross at its end clears the range. In the settings (the gear),
+\voce{Real} spreads the volume of each candle over the prices it crossed,
+\voce{Gaussian} uses a bell around each candle, for instruments without
+volume such as forex, and \voce{Auto} uses the real volume where there is
+some. Amber is the real volume, cyan the Gaussian.
+
+\figuraSchermata{1.0}{figure/schermate/view-volume-profile.png}
+  {The Volume Profile over a range: the volume at each price, drawn from the
+   start of the range, the POC across it and the zones of support and
+   resistance. The pill at the bottom right sums it up.}
+  {view-volume-profile}
+
 \begin{nota}{The charts are TradingView's}
 The View draws with TradingView Lightweight Charts\texttrademark, whose
 licence asks for credit and a link to TradingView. They are at the bottom of

@@ -30,6 +30,18 @@ istruzione.
 \end{tabular}
 \end{center}
 
+\subsection{L'indirizzo di Ollama}\label{sez:agente-ollama}
+
+\simbolo{\_host\_ollama} in \file{agent.py} prende
+\cod{QUANTSYS\_OLLAMA\_HOST}, poi \cod{OLLAMA\_HOST}, altrimenti
+\cod{http://127.0.0.1:11434}, e non usa mai \cod{localhost}
+(\simbolo{\_senza\_localhost}: il nome diventa \cod{127.0.0.1}, porta,
+utente e percorso restano). Ollama ascolta su 127.0.0.1; con \cod{localhost}
+Windows prova prima l'indirizzo IPv6 (\cod{::1}), dove nessuno ascolta, e una
+connessione rifiutata su Windows arriva dopo circa due secondi: ogni chiamata
+a Ollama li pagava, e la pagina Genetics li aspettava prima di mostrare i
+mattoni (\vediSez{genetica-caricamento}).
+
 \subsection{Il prompt e il suo budget}
 
 \simbolo{\_system\_prompt\_steps} compone il prompt in quest'ordine: chi è

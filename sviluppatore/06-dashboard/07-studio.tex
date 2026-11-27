@@ -61,6 +61,33 @@ anche \enquote{Title:}, il Markdown e il punto finale. Eliminare una chat
 passa per \simbolo{window.showConfirm}: in Electron le finestre di dialogo
 native lasciano la pagina senza fuoco.
 
+\paragraph{A tutto schermo.}\label{sez:agente-schermo} \file{static/js/agent\_schermo.js},
+con il pulsante \cod{\#agFull} nell'intestazione della chat. La classe
+\cod{ag-schermo-intero} su \cod{<html>} rende \cod{\#agent-root} fisso su
+tutta la finestra (\cod{z-index} 1500: sopra la barra laterale e quella in
+alto, sotto la conferma e gli avvisi, a 10000 e 9999), e si chiede lo schermo
+intero del sistema per tutta la pagina, non per la sola chat: il browser
+mostra solo l'elemento a schermo intero e i suoi discendenti, e la conferma,
+che sta nel \cod{<body>}, sparirebbe. Se il sistema lo nega resta la chat a
+tutta finestra. Si esce con lo stesso pulsante, con Esc o quando il sistema
+toglie lo schermo intero (\cod{fullscreenchange}).
+
+A schermo intero del sistema Esc lo prende il browser --- e l'app desktop ---
+prima della pagina: si usciva subito, anche con un menu aperto. Entrata, la
+pagina chiede di tenere per sé Esc (\cod{navigator.keyboard.lock} con
+\cod{Escape}: Keyboard Lock, che c'è in Chromium e quindi in Electron;
+\cod{unlock} all'uscita), e Esc chiude prima il menu, la scelta del modello,
+la conferma, la ricerca o il titolo in modifica; solo con niente di aperto
+esce. Che cosa era aperto lo guarda un ascoltatore in cattura: quando arriva
+quello che esce, \file{agent.js} ha già chiuso il menu. In Firefox e Safari,
+senza l'API, Esc esce subito.
+
+Nell'app desktop la barra in alto trascina la finestra
+(\cod{-webkit-app-region: drag}, \file{ui-shell.css}), e le regioni di
+trascinamento non guardano chi sta sopra: la chat a tutto schermo ha
+\cod{no-drag}, altrimenti la sua intestazione, che sta sopra la barra, non
+riceverebbe i clic.
+
 \subsection{Genetics}
 
 \file{templates/genetic.html}, \file{static/js/genetic.js} (la pagina),
@@ -143,7 +170,7 @@ sotto i \num{620}. \enquote{Run backtest} apre \percorsoHTTP{/run?focus=<nome>}:
 \simbolo{evidenziaRichiesta} in \file{runner.js} porta la scheda a vista e la
 accende per un momento.
 
-\paragraph{Il caricamento.} I mattoni arrivano con
+\paragraph{Il caricamento.}\label{sez:genetica-caricamento} I mattoni arrivano con
 \percorsoHTTP{/genetic/api/config}, poi l'elenco delle strategie evolute:
 fino ad allora la colonna di destra era vuota e la pagina sembrava ferma.
 \cod{\#gnLibAttesa} (\cod{role="status"}) sta dove poi compaiono l'albero
@@ -154,6 +181,17 @@ arrivando, \enquote{Loading the building blocks\ldots} e poi
 dal primo disegno; \simbolo{fineAttesa} lo toglie quando
 \simbolo{disegnaElenco} disegna l'elenco o se uno dei due caricamenti non
 riesce. Con le animazioni ridotte l'albero sta fermo.
+
+I modelli di Ollama non stanno nella configurazione: chiederli faceva
+aspettare la pagina, su Windows di qualche secondo se Ollama non c'era
+(\vediSez{agente-ollama}). \percorsoHTTP{/genetic/api/models} li dà a parte
+(\cod{[]} se Ollama non risponde) e \file{genetic.js} lo chiede in
+sottofondo insieme alla configurazione (\simbolo{chiediModelli},
+\cod{qsSfondo}): finché non arrivano il menu dice \enquote{Looking for local
+models\ldots}, e con le mutazioni dell'agente scelte la riga sotto il
+pulsante dice la stessa cosa e l'avvio aspetta (\simbolo{motivoBlocco}).
+Quando arrivano, \simbolo{mettiModelli} riempie il menu e rimette il modello
+dell'ultimo avvio, se c'è ancora.
 
 \subsection{I colori delle candele nella View}
 
@@ -193,7 +231,13 @@ titolo automatico, l'API dei colori, i controlli di Genetics (nome, minimo,
 un simbolo), lavori veri con la curva, l'agente, l'installazione a mano, una
 promozione forzata, i metadati vecchi, un lavoro fermato, e gli id che gli
 script cercano. \file{tests/e2e\_studio.js} avvia la stessa copia e prova le
-tre pagine in Chrome nei due temi.
+tre pagine in Chrome nei due temi, \file{tests/e2e\_agente\_schermo.js} la
+chat a tutto schermo (la finestra coperta, Esc, la conferma sopra la chat, un
+messaggio, le uscite). \file{tests/e2e\_electron\_agente\_schermo.js} la prova
+nell'app desktop vera, con i tasti mandati dalla finestra
+(\cod{webContents.sendInputEvent}), che passano da lei come quelli veri:
+quelli di Playwright arrivano dritti alla pagina, e non direbbero se la
+finestra li prende prima.
 
 \begin{codiceInterno}{console}{Le prove delle tre pagine}{}
 python tests/prova_studio.py
