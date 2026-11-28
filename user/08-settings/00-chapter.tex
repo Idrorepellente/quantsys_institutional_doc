@@ -292,6 +292,29 @@ them in the background at the cadence the strategies declare
 (\vediSez{journal}) --- into a folder of its own, as the next section
 explains.
 
+\subsection{Real-time market data: the Finnhub key}\label{sez:data-realtime}
+
+The View follows the markets in real time with the prices of Finnhub
+(\vediSez{view-realtime}). Each user connects with a key of their own: it is
+free on \texttt{finnhub.io}, and it stays on this computer.
+
+\figuraSchermata{1.0}{figure/schermate/data-realtime-key.png}
+  {The \voce{Real-time market data} card of the Data page, with a key that
+   Finnhub accepts.}
+  {data-realtime-key}
+
+\noindent
+Paste the key and press \pulsante{Save} (or \texttt{Enter}): the key is
+checked with Finnhub at once, and the line below says whether it is
+accepted, and when, or why it was refused. \pulsantesec{Check the key} checks
+it again; \pulsantesec{Remove} takes it away, and the View stops streaming.
+The page never shows the key again, only its last four characters.
+
+The free plan streams up to 50 instruments at once. The recordings of the
+stream follow \voce{Keep the data the live downloads}, below: with saving
+on, they are in the summary as \voce{Real-time recordings} --- to look at,
+not to merge --- and \pulsante{Delete live data} removes them with the rest.
+
 \subsection{The data of the live runners}\label{sez:data-live}
 
 A live runner downloads and computes data while it works: the new rows of
@@ -319,8 +342,9 @@ one running at the same moment.
     from the next start of a runner; the page says which runners are on.
     Turning it off also turns off \voce{Save debug data} (below).
   \item[The summary] One line per area --- category rows, instrument bars,
-    regime drivers, computed series, the context cache --- with files, rows
-    and period; below, the last merge and the runner sessions that wrote.
+    regime drivers, computed series, the context cache, the recordings of the
+    View in real time --- with files, rows and period; below, the last merge
+    and the runner sessions that wrote.
   \item[\pulsante{Delete live data}] Removes \file{data/live}. A runner that
     is on downloads again what it needs, from where \file{data/} ends.
 \end{description}

@@ -1,0 +1,293 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/20-tempo-reale.tex
+% ===========================================================================
+\section{La View in tempo reale}\label{sez:tempo-reale}
+
+La View mostra gli asset scaricati oppure il mercato mentre scambia: azioni
+americane, cambi e cripto, dal secondo all'anno, con i prezzi di Finnhub. La
+scelta sta nella barra in alto, prima dello strumento, perché decide il resto:
+quali strumenti e timeframe ci sono, e se c'è la strategia (no: le sue
+operazioni sono sui dati scaricati). Tutto il resto della pagina resta quello
+di sempre --- candele e colori, volume, indicatori integrati e Python, volume
+profile, MMS, heatmap dal proxy, footprint, confronto, disegni, replay --- e
+funziona senza sapere da dove vengono le candele.
+
+\subsection{Dove passa lo streaming}
+
+Ogni utente si collega a Finnhub dal proprio computer, con la propria chiave
+(pagina Data).
+
+\begin{perche}{Niente relay dal sito}
+Raccogliere lo streaming sul server del sito e rigirarlo agli utenti
+toglierebbe a Finnhub il carico di migliaia di collegamenti, ma i piani
+self-serve di Finnhub sono per uso personale: ridistribuire i suoi dati
+richiede la licenza commerciale. E il sito (Vercel) non tiene aperti
+WebSocket. Il punto dove si aggiungerebbe un collegamento diverso --- un relay
+con la licenza --- è il client del WebSocket
+(\file{data/tempo\_reale/finnhub.py}): i messaggi verso la View non
+cambierebbero.
+\end{perche}
+
+\noindent
+Una chiave regge un collegamento; il piano gratuito segue 50 simboli insieme,
+fa 60 chiamate REST al minuto e, per le azioni americane, manda gli scambi di
+una borsa sola: il prezzo è quello del mercato, il volume una sua parte.
+
+\subsection{Il pacchetto \pkg{data/tempo\_reale}}
+
+\begin{center}
+\begin{tabular}{@{}L{30mm}L{108mm}@{}}
+\toprule
+\textbf{Modulo} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{simboli.py} & I nomi. Il simbolo della View è \cod{rt:} più quello di
+  Finnhub (\cod{rt:AAPL}, \cod{rt:OANDA:EUR\_USD},
+  \cod{rt:BINANCE:BTCUSDT}): ogni rotta della View li riconosce dal nome. Il
+  tipo, il nome da mostrare (EUR/USD), il simbolo del deposito (EURUSD,
+  BTC-USD: le stablecoin valgono dollari). \\
+\file{finnhub.py} & Il WebSocket in un thread: sottoscrizioni, scambi
+  (\simbolo{scambi\_da}), ricollegamento con le sottoscrizioni di prima
+  (l'attesa cresce fino a un minuto). Una chiave rifiutata ferma i tentativi.
+  La chiave sta nell'indirizzo (Finnhub non la accetta altrove): nessun
+  messaggio la riporta (\simbolo{senza\_chiave}) e il registro della
+  libreria \pkg{websockets} per questo collegamento sta sopra il debug, che
+  scriverebbe la richiesta. \\
+\rigaTenue
+\file{rest.py}, \file{elenco.py} & Il REST (la chiave nell'intestazione,
+  \simbolo{Limitatore}: 60 al minuto, 30 al secondo). Gli elenchi dei
+  simboli --- azioni americane, cambi di OANDA, cripto di Binance e Coinbase
+  --- una volta alla settimana in \file{tempo\_reale\_simboli.json}; la
+  ricerca è locale: uguale, inizio, descrizione. \\
+\file{barre.py} & Dagli scambi alle candele: \simbolo{RegistroSecondi} (le
+  barre da un secondo in memoria, colonne numpy che crescono; uno scambio in
+  ritardo entra nel suo secondo se non è ancora salvato), i timeframe
+  \cod{S1}, \cod{S5}, \cod{S15}, \cod{S30}, \cod{M1}\ldots\cod{W1},
+  \cod{MN1}, \cod{Y1} con le regole della View, \simbolo{unisci}. \\
+\rigaTenue
+\file{storia.py} & La storia prima dello streaming (sotto). \\
+\file{volume.py} & La scala del volume (sotto). \\
+\rigaTenue
+\file{archivio.py} & Le registrazioni: un CSV per giorno e simbolo,
+  \cod{secondi} e \cod{impronta}, e \file{meta.json} (il passo del
+  footprint, la scala del volume). Seguono \enquote{Keep the data the live
+  downloads}: acceso, \file{data/live/\_tempo\_reale}; spento, una cartella
+  temporanea del processo, tolta all'uscita. Del file del giorno, che cresce
+  ogni cinque secondi, si leggono solo le righe nuove e intere. \\
+\file{impronta.py} & Il footprint dagli scambi: il lato con la regola del
+  tick, righe al minuto come nel deposito, il passo dai primi 120 scambi (o
+  dai primi 20 dopo un minuto), la stessa uscita di
+  \simbolo{footprint.per\_la\_vista}. \\
+\rigaTenue
+\file{mercato.py} & L'insieme (sotto). \\
+\file{flusso.py}, \file{impostazioni.py} & Chi ascolta (la coda di eventi
+  di una View); la chiave in \file{tempo\_reale.json} fra i file di stato
+  (permessi 600: al browser solo le ultime quattro cifre e l'ultimo
+  controllo, che vale per la chiave di adesso) e i recenti. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{La storia e la copertura}
+
+Senza storia una media a cento barre su un grafico da cinque minuti
+aspetterebbe otto ore. Dal minuto in su la serie comincia con la storia ed è
+completa fino alla \emph{copertura}: da lì valgono gli scambi.
+\simbolo{unisci} mette insieme le due cose: la storia prima, gli scambi dopo,
+e la barra a cavallo della copertura è le due insieme (apertura della storia,
+chiusura degli scambi, estremi e volume di tutte e due). Sotto il minuto la
+serie è quella registrata.
+
+\simbolo{Storia.seme} la costruisce così:
+
+\begin{enumerate}
+  \item \textbf{il deposito}, come la View lo mostra
+    (\simbolo{serie\_cache.carica}). Conta il file da cui viene la serie
+    (\simbolo{visual\_debug.sorgente\_di}): un timeframe fatto da uno più fine
+    è completo fino alla fine dell'ultima barra di quello, non della propria;
+    e mai oltre il momento in cui il file è stato scritto --- un giornaliero
+    scaricato a metà giornata ha l'ultima barra a metà;
+  \item \textbf{il minuto}, se comincia prima di dove il deposito finisce:
+    il deposito al minuto più Yahoo, lo stesso che la View mostra al minuto.
+    La serie continua con lui, e l'ultima barra del deposito se è a metà la
+    rifà lui da capo;
+  \item altrimenti \textbf{Yahoo}: prima il timeframe più vicino (cinque
+    minuti per gli ultimi 60 giorni, l'ora per due anni, il giorno), poi il
+    minuto degli ultimi sette giorni.
+\end{enumerate}
+
+\noindent
+Yahoo si chiede in sottofondo (\simbolo{Storia.prepara}): il grafico compare
+subito con ciò che c'è e si completa quando la storia arriva. Il minuto dei
+simboli sui grafici si richiede ogni tre minuti, solo l'ultimo giorno
+(\simbolo{Storia.rinnova}); subito, se il simbolo si riprende dopo un po' o
+dopo un collegamento caduto per più di un minuto: la copertura avanza e il
+buco si riempie con le barre di Yahoo.
+
+\begin{perche}{La scala del volume}
+Lo streaming vede gli scambi di una borsa, la storia il volume di tutto il
+mercato: unite come sono, dalla copertura in poi le barre avrebbero un decimo
+o un centesimo del volume di prima, e VWAP e volume profile ne sarebbero
+storti. \simbolo{volume.scala} misura il rapporto (la mediana) fra i due
+volumi nei minuti interi che hanno tutti e due, a ogni minuto di storia che
+arriva, e lo ricorda per il simbolo; il volume dello streaming si moltiplica
+per lei. I minuti in comune arrivano col rinnovo della storia, dopo qualche
+minuto di streaming: fino ad allora, se il simbolo non ne ha una misurata da
+prima, vale la scala provvisoria (\simbolo{volume.scala\_provvisoria}), il
+volume medio di un minuto delle ultime 120 barre della storia sul volume
+dello streaming al minuto, appena ci sono dieci secondi di scambi. È
+grossolana (il volume cambia nella giornata) ma toglie il gradino; quando una
+scala cambia di oltre un decimo le View ricaricano la serie. Per i cambi lo
+streaming conta gli aggiornamenti; se la storia non ha volume la scala è
+zero. Il footprint resta nelle unità dello streaming.
+\end{perche}
+
+\subsection{Il mercato}
+
+\simbolo{Mercato}, uno per cartella di lavoro (\simbolo{mercato\_di}: non si
+chiama \cod{mercato}, che è anche il nome del modulo e lo sostituirebbe nel
+pacchetto appena importato), tiene il conto di chi segue che cosa:
+
+\begin{itemize}
+  \item il flusso di una View, finché resta aperto (\simbolo{ascolta});
+    una richiesta di candele o indicatori, per due minuti;
+  \item al più 50 simboli insieme (\simbolo{ErroreLimite}); un simbolo che
+    nessuno segue si lascia dopo 30 secondi (un ricaricamento della pagina
+    non lo stacca e riattacca); senza simboli il collegamento si chiude dopo
+    90 secondi.
+\end{itemize}
+
+\noindent
+Gli scambi arrivano dal thread del client nelle barre da un secondo e nel
+footprint. Un ciclo ogni 0,25 secondi manda a chi ascolta le barre dei
+simboli che hanno scambiato; ogni 5 salva i secondi finiti, rinnova le
+storie, dà la scala provvisoria del volume ai simboli sui grafici che non ne
+hanno una misurata e riconcilia le sottoscrizioni. Le serie:
+
+\begin{center}
+\begin{tabular}{@{}L{34mm}L{104mm}@{}}
+\toprule
+\textbf{Metodo} & \textbf{Che cosa restituisce} \\
+\midrule
+\rigaTenue
+\simbolo{serie} & La serie della View: la storia, poi i secondi
+  (l'archivio e la memoria) dalla copertura, con il volume alla sua scala.
+  Ricordata finché non arrivano scambi o storia nuovi (al più un secondo). \\
+\simbolo{barra\_corrente} & L'ultima barra della serie, calcolata sul solo
+  suo tratto: la storia della barra se la copertura le cade dentro, e i suoi
+  secondi. È quella che il flusso manda: identica all'ultima di
+  \simbolo{serie}, così il grafico non salta quando si ricarica. \\
+\rigaTenue
+\simbolo{barra\_al} & La barra in formazione all'istante $T$ del replay,
+  come \simbolo{replay\_barre.barra\_in\_corso}: dopo la copertura con i soli
+  secondi entro $T$; prima, nel tratto del deposito come i dati scaricati,
+  dopo con il minuto di Yahoo. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Il collegamento con la View}
+
+I simboli \cod{rt:} passano dalle rotte degli asset scaricati:
+\simbolo{visual\_debug.load\_ohlc} e \simbolo{serie\_cache.carica} li mandano a
+\simbolo{tempo\_reale.serie}, \simbolo{replay\_barre.barra\_in\_corso} a
+\simbolo{barra\_al}, \simbolo{footprint.disponibilita} e
+\simbolo{footprint.per\_la\_vista} al footprint degli scambi;
+\simbolo{\_mms\_features} calcola le feature sulla serie senza scriverle (dal
+M5, con almeno cento barre). La rotta delle candele aggiunge \cod{storia}, la
+versione della storia con cui è fatta la serie. Le rotte proprie sono in
+\file{dashboard/routes/tempo\_reale.py}:
+
+\begin{center}
+\begin{tabular}{@{}L{48mm}L{90mm}@{}}
+\toprule
+\textbf{Rotta} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\rotta{GET}{/api/realtime/status} & Lo stato del collegamento e della
+  chiave. \\
+\rotta{GET POST}{/api/realtime/settings} & La chiave come la vede il
+  browser; \cod{\{"key"\}} la salva, \cod{\{"remove": true\}} la toglie. \\
+\rigaTenue
+\rotta{POST}{/api/realtime/verify} & Il prezzo di AAPL con la chiave;
+  se va, gli elenchi dei simboli in sottofondo. \\
+\rotta{GET}{/api/realtime/symbols} & \cod{?q=}: la ricerca; vuota, i
+  recenti e i suggeriti. Un simbolo con la sua borsa scritto per intero si
+  offre anche se gli elenchi non l'hanno. \\
+\rigaTenue
+\rotta{POST}{/api/realtime/recent} & Il simbolo in cima ai recenti. \\
+\rotta{GET}{/api/realtime/stream} & \cod{?symbols=\&tf=\&storia=}: il
+  flusso di una View (\cod{text/event-stream}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Gli eventi del flusso sono \cod{barra} (\cod{s}, \cod{tf}, \cod{b} = [t,
+open, high, low, close, volume]), \cod{storia} (è arrivata storia:
+ricaricare), \cod{impronta} (il footprint c'è), \cod{stato},
+\cod{risincronizza} (la coda era piena: eventi persi) ed \cod{errore} (un
+simbolo che non è del tempo reale, troppi simboli: \cod{EventSource} non legge
+il corpo di una risposta d'errore). Con \cod{storia} minore della versione di
+adesso il server chiede subito di ricaricare: la storia arrivata fra la
+richiesta delle candele e l'apertura del flusso non va persa.
+
+\subsection{Nel browser}
+
+Cinque file in \file{static/js/visual/}, caricati prima di \file{avvio.js}:
+
+\begin{center}
+\begin{tabular}{@{}L{40mm}L{98mm}@{}}
+\toprule
+\textbf{File} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{sorgente.js} & La scelta della sorgente (\cod{\#vd-src}), ricordata in
+  \cod{localStorage["vd-sorgente"]} con l'ultimo strumento e timeframe;
+  senza chiave la finestra che porta alla pagina Data; tornando agli asset
+  scaricati lo strumento, il timeframe e la strategia di prima. \\
+\file{simboli\_reali.js} & Nella finestra degli strumenti un'altra ricerca
+  e un altro elenco (\cod{\#vd-rt-symbols}); Invio prende il primo risultato
+  della ricerca scritta, anche se è ancora in arrivo. \\
+\rigaTenue
+\file{tempo\_reale.js} & Il flusso, uno per pagina (il browser apre al più
+  sei collegamenti per sito): si riapre quando cambiano simboli o timeframe;
+  al ritorno da una caduta ricarica tutto. \\
+\file{vivo\_barre.js} & La barra sostituisce l'ultima candela o si aggiunge
+  (\cod{series.update}); volume (le colonne crescono con
+  \simbolo{aggiungiPunto}), legenda, confronti. Le barre di un altro
+  timeframe --- quelle del flusso di prima, mentre si apre il nuovo --- si
+  ignorano; nel replay nulla. La ricarica quieta tiene la finestra dalla
+  stessa barra (\simbolo{finestra.daTempo}) e la vista dov'era: sull'ultima
+  barra, con lo stesso zoom e lo stesso spazio a destra. \\
+\rigaTenue
+\file{vivo\_sovrapposizioni.js} & Le sovrapposizioni rifatte sul posto, ognuna
+  con la funzione del suo file: indicatori integrati e Python e il footprint
+  della barra in formazione al più ogni 2 secondi, volume profile, MMS e
+  heatmap alle barre nuove al più ogni 5; un gruppo alla volta. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+La vista si apre sulle ultime 160 barre, con lo spazio a destra
+(\simbolo{inquadra}); sotto il minuto l'asse dei tempi ha i secondi. La
+pagina Data ha la card della chiave (\file{data\_tempo\_reale.js}), il profilo
+la sua riga; fra i dati del live le registrazioni sono un'area da vedere,
+\cod{realtime}, che non si unisce.
+
+\subsection{Le prove}
+
+\file{tests/prova\_tempo\_reale.py} gira contro \file{tests/finnhub\_finto.py}
+--- un WebSocket e un REST locali, che rifiutano la chiave sbagliata e mandano
+gli scambi che la prova chiede --- e una storia finta: i nomi, le barre, la
+chiave (mai rimandata indietro), il REST con i suoi limiti, il WebSocket
+(rifiuto, sottoscrizioni, ricollegamento), l'elenco, la storia (copertura,
+barra a metà, rinnovo), la scala del volume, il mercato (la barra del flusso
+uguale all'ultima della serie a ogni timeframe, il replay senza nulla dal
+futuro, il limite, la grazia, l'archivio dopo un riavvio), il footprint e le
+rotte, flusso SSE compreso. \file{tests/e2e\_tempo\_reale.js}, con
+\cod{studio\_finto.py --tempo-reale}, prova la pagina nei due temi: la chiave
+dalla pagina Data, il tempo reale, le candele che si muovono, gli indicatori
+e le zone che si ricalcolano, gli strumenti, il confronto, il replay, il
+ritorno agli asset scaricati.

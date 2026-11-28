@@ -148,7 +148,7 @@ verifica stanno in \vediSez{fedelta}.
 \subsection{Il codice della pagina, un file per responsabilità}
 
 Il grafico era un file solo, \file{static/js/visual.js}, quattromila righe
-in un'unica IIFE. Ora sono venticinque file in \file{static/js/visual/}, che
+in un'unica IIFE. Ora sono trenta file in \file{static/js/visual/}, che
 \file{templates/visual.html} carica in ordine: \file{stato.js} (lo stato e
 la creazione del grafico), \file{attesa.js} (i pallini del caricamento),
 \file{riquadri.js}, \file{legenda.js},
@@ -161,7 +161,10 @@ candele dal server, \vediSez{view-velocita}), \file{caricamento.js},
 \file{replay.js}, \file{replay\_in\_corso.js}, \file{replay\_posizioni.js},
 \file{replay\_operazioni.js}, \file{replay\_agente.js},
 \vediSez{view-replay-istante}), \file{editor\_indicatori.js}, \file{confronto.js},
-\file{colori.js}, \file{footprint.js} e \file{avvio.js}. Il codice è quello di prima, nello
+\file{colori.js}, \file{footprint.js}, i cinque del tempo reale
+(\file{vivo\_sovrapposizioni.js}, \file{vivo\_barre.js},
+\file{tempo\_reale.js}, \file{simboli\_reali.js}, \file{sorgente.js},
+\vediSez{tempo-reale}) e \file{avvio.js}. Il codice è quello di prima, nello
 stesso ordine; ciò che i file condividono passa da \simbolo{window.LyraView}
 (qui \cod{LV}): ogni file esporta lì le sue funzioni, e le poche variabili
 riassegnate vivono solo nel file che le riassegna. \cod{window.\_\_lyraView}

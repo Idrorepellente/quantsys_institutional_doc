@@ -252,6 +252,23 @@
 \bottomrule
 \end{longtable}
 
+\subsection{routes/tempo\_reale.py --- area \cod{tempo\_reale}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak recent} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}recent} \\
+\rigaTenue {\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak settings} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}settings, api\_\allowbreak{}realtime\_\allowbreak{}settings\_\allowbreak{}save} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak status} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}status} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak stream} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}stream} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak symbols} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}symbols} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak verify} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}verify} \\
+\bottomrule
+\end{longtable}
+
 \subsection{routes/universe.py --- area \cod{universe}}
 \begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
 \toprule
@@ -731,5 +748,5 @@
 \end{longtable}
 
 \begin{nota}{Quanti sono}
-Questa tabella elenca \num{298} percorsi distinti, da \num{316} decoratori \cod{@route} su \num{39} moduli. Se i numeri non coincidono con quelli del progetto che si ha davanti, la tabella è vecchia: si rigenera con \file{strumenti/genera-rotte.py}.
+Questa tabella elenca \num{304} percorsi distinti, da \num{323} decoratori \cod{@route} su \num{40} moduli. Se i numeri non coincidono con quelli del progetto che si ha davanti, la tabella è vecchia: si rigenera con \file{strumenti/genera-rotte.py}.
 \end{nota}

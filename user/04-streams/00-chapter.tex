@@ -624,10 +624,11 @@ The chart takes the whole page. Three panels sit on top of it, and each of
 them can be reduced when you want to see what is underneath:
 
 \begin{itemize}
-  \item \textbf{The bar at the top} --- the instrument, the timeframe, the
-    type of chart, \voce{Indicators}, \voce{Replay} and the strategy whose
-    trades you are looking at. The timeframes are those of the instrument
-    (below).
+  \item \textbf{The bar at the top} --- what you are looking at
+    (\voce{Downloaded} or \voce{Real-time}, \vediSez{view-realtime}), the
+    instrument, the timeframe, the type of chart, \voce{Indicators},
+    \voce{Replay} and the strategy whose trades you are looking at. The
+    timeframes are those of the instrument (below).
   \item \textbf{The drawing tools}, down the left side: lines, the ruler,
     Fibonacci, the Volume Profile over a range and, at the bottom, the gear
     that opens the settings.
@@ -719,6 +720,76 @@ The View draws with TradingView Lightweight Charts\texttrademark, whose
 licence asks for credit and a link to TradingView. They are at the bottom of
 the panel that opens from the gear, rather than as a logo on the chart.
 \end{nota}
+
+\subsection{Markets in real time}\label{sez:view-realtime}
+
+The View also follows the markets while they trade: US stocks, forex and
+crypto, from one-second candles up. At the start of the bar at the top you
+choose what to look at: \voce{Downloaded}, the data you have downloaded, as
+always, or \voce{Real-time}. The dot on \voce{Real-time} says how the
+stream is doing: amber while it connects, green and pulsing while prices
+arrive, red if something is wrong --- hovering on it says what.
+
+\figuraSchermata{1.0}{figure/schermate/view-realtime.png}
+  {AAPL in real time, at one minute: the history before, the candle in
+   formation on the right, the green dot on \voce{Real-time}. The bar at the
+   top has the timeframes from one second to a year.}
+  {view-realtime}
+
+\noindent
+The prices come from \textbf{Finnhub}, with your own key: it is free, and you
+add it once in Settings~$\rightarrow$~Data (\vediSez{data-realtime}). Without
+it, \voce{Real-time} opens a window that says so and takes you to the right
+place.
+
+\paragraph{The instruments.} In real time \voce{Change instrument} lists the
+instruments of Finnhub: with the search empty, the ones you used last and a
+few suggestions; while you type, the matches by family --- stocks, forex,
+crypto --- found by symbol, by name (EUR/USD) or by description (Apple), with
+the exchange on the right. \texttt{Enter} opens the first. An instrument of
+another exchange can be written in full, as Finnhub names it
+(\texttt{KRAKEN:XBTUSD}). Below the list, how many instruments are streaming:
+the free plan follows up to 50 at once.
+
+\figuraSchermata{0.72}{figure/schermate/view-realtime-symbols.png}
+  {\voce{Change instrument} in real time: the last ones used and the
+   suggestions, each with its exchange.}
+  {view-realtime-symbols}
+
+\paragraph{The chart.} It starts with the history --- the data you have
+downloaded, then Yahoo Finance --- and goes on with the trades as they
+happen; it opens on the latest candles, with room on the right for the ones
+that arrive. The candle in formation moves at every trade, the volume with
+it. Below one minute (\voce{1s}, \voce{5s}, \voce{15s}, \voce{30s}) the time
+axis shows the seconds; those candles start with the stream, because nobody
+publishes a history that fine.
+
+Everything else in the View works as it does with the downloaded data: the
+type and colours of the candles, the drawings, the built-in indicators and
+your Python ones --- recomputed while the candle forms, at most every two
+seconds --- the Volume Profile, the liquidity levels and the heatmap,
+recomputed at each new candle, and the footprint, as soon as the first
+trades have arrived. The \pulsantesec{+} adds another instrument in real
+time to the chart. The replay works on what was streamed and on the
+history: while it runs the chart stays at its moment, and when you leave it
+the candles move again. The strategy is not there: its trades are on the
+downloaded data.
+
+\begin{nota}{Downloaded and real time do not mix}
+Changing source removes the instruments added with \pulsantesec{+}. Back on
+\voce{Downloaded}, you find the instrument, the timeframe and the strategy
+you had; the View opens again on the source you left, with its last
+instrument and timeframe.
+\end{nota}
+
+\noindent
+What the stream records stays with \voce{Keep the data the live downloads}
+(\vediSez{data-live}): on, the replay goes back to it after a restart; off, it
+lasts until the application closes. For US stocks the free plan of Finnhub
+streams the trades of one exchange: the price is the market's, the volume a
+part of it, and the View brings it to the scale of the history (at first with
+an estimate, then with the ratio measured on the minutes that both have), so
+that the volume of the candles does not drop where the stream begins.
 
 \subsection{What the strategy drew}\label{sez:view-plots}
 
