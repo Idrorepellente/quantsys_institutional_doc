@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/weight-modes.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: weights/WEIGHT_MODE_TEMPLATE.md dell'app (sha256 30e24ee6eb37).
+%  Fonte: weights/WEIGHT_MODE_TEMPLATE.md dell'app (sha256 7c7813b374e0).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -28,7 +28,7 @@ backtest and live decide the same way.
 
 \chapter{Contract (mandatory)}\label{weights:contract-mandatory}
 
-A \cod{weights/\textless{}key\textgreater{}/weight\_mode.py} (or \cod{weights/\textless{}key\textgreater{}.py}) file MUST expose two
+A \mdCodiceLungo{weights/\allowbreak{}\textless{}key\textgreater{}/\allowbreak{}weight\_\allowbreak{}mode.\allowbreak{}py} (or \cod{weights/\textless{}key\textgreater{}.py}) file MUST expose two
 things at module level:
 
 \section*{1. \cod{META} --- metadata dictionary}\phantomsection
@@ -80,9 +80,12 @@ row --- computed, like everything else, from the past only.)
 
 \chapter{Allowed imports}\label{weights:allowed-imports}
 
-Numerical work and the internal contract only:
-\cod{numpy}, \cod{pandas}, \cod{math}, \cod{statistics}, \cod{logging}, \cod{scipy}, \cod{sklearn},
-\cod{lightgbm}, and \cod{reporting.metrics} (e.g. \cod{ANN\_FACTOR}, \cod{rolling\_sharpe}).
+Numerical work and the internal contract only --- the rules of all artifact
+code, which runs in Lyra's sandbox (\mdCodiceLungo{strategies/\allowbreak{}GUIDE\_\allowbreak{}STRATEGIE\_\allowbreak{}CUSTOM.\allowbreak{}md} \guilsinglright{}
+\emph{Artifact code runs in a sandbox}): \cod{numpy}, \cod{pandas}, \cod{math}, \cod{statistics},
+\cod{logging}, \cod{scipy}, \cod{sklearn}, \cod{statsmodels}, \cod{lightgbm} (its scikit-learn
+estimators), and Lyra's SDK such as \cod{reporting.metrics} (e.g. \cod{ANN\_FACTOR},
+\cod{rolling\_sharpe}).
 
 \textbf{Forbidden} (the validator blocks them): \cod{os}, \cod{sys}, \cod{subprocess}, \cod{socket},
 \cod{requests}, \cod{open}, \cod{eval}, \cod{exec}, \cod{\_\_import\_\_}, \cod{importlib}, and any reading

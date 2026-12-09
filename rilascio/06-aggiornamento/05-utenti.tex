@@ -40,6 +40,17 @@ Se ci sono runner accesi l'app chiede prima (\enquote{Restart and
 update?}), perché il riavvio li ferma e non ripartono da soli; con
 \pulsantesec{Cancel} l'aggiornamento aspetta la chiusura.
 
+Su Windows, con \pulsante{Restart and update}, l'installer non lavora
+nascosto: mostra una finestra con l'aspetto della schermata di avvio di
+\Lyra, \num{780} per \num{440} al centro dello schermo, con il segno, la
+versione e una barra che avanza mentre estrae i file (segue l'estrazione
+vera e non torna mai indietro). Alla fine riapre \Lyra{} e si chiude quando
+la schermata di avvio è comparsa al suo posto. La prima installazione e
+l'aggiornamento alla chiusura restano come prima: la prima con le sue
+pagine, l'altro senza finestre. La finestra la disegna
+\file{dashboard/electron/installer-aggiornamento.nsh}, con il segno per ogni
+ingrandimento dello schermo in \file{dashboard/electron/aggiornamento/}.
+
 \subsection{Che cosa cambia nella cartella dell'utente}
 
 Il programma sì, i dati no: strategie scritte dall'utente, progetti,

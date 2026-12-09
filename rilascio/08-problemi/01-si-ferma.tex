@@ -66,8 +66,8 @@ corretta la causa, si rilancia lo stesso comando.
   interno. \\
 \messaggio{firma del backend non riuscita}, \messaggio{i pacchetti non
   risultano firmati come richiesto} & La firma è configurata ma non riesce:
-  chiavetta scollegata, accesso ad Azure scaduto, server della marca
-  temporale irraggiungibile. & Il dettaglio è nelle righe sopra e in
+  SimplySign Desktop non collegato o chiavetta scollegata, accesso al
+  servizio di firma scaduto, server della marca temporale irraggiungibile. & Il dettaglio è nelle righe sopra e in
   \file{dist/firma.json}. La bozza resta bozza. \\[4pt]
 
 \multicolumn{3}{@{}l}{\textit{\small Il sito}}\\[2pt]
@@ -101,11 +101,30 @@ corretta la causa, si rilancia lo stesso comando.
   \file{dashboard/electron} mancano. & \cod{npm ci} in
   \file{dashboard/electron} (\vediSez{dipendenze}). \\[4pt]
 
-\multicolumn{3}{@{}l}{\textit{\small La bozza e la pubblicazione}}\\[2pt]
+\multicolumn{3}{@{}l}{\textit{\small Il caricamento, la bozza e la pubblicazione}}\\[2pt]
+\rigaTenue
+\messaggio{i pacchetti in \ldots{} non sono pronti per v1.0.1},
+  \messaggio{manca latest.yml in \ldots} & La build non ha prodotto un file
+  che il \file{latest.yml} nomina, o lo ha prodotto diverso. Niente è stato
+  caricato. & Rilancia: i pacchetti si ricostruiscono (quelli che non tornano
+  non si riusano). \\
+\messaggio{Caricamento di \ldots{} non riuscito dopo 6 tentativi} & La rete di
+  questo computer (VPN, antivirus che controlla l'HTTPS, Wi-Fi instabile) o
+  GitHub; l'ultimo errore è scritto sotto. & Cavo o altra rete, oppure
+  \url{https://www.githubstatus.com}; poi lo stesso comando: i file già
+  arrivati non si ricaricano (\vediSez{riprendere}). \\
+\rigaTenue
+\messaggio{Caricamento di \ldots{} rifiutato: \ldots} & Un rifiuto per cui
+  riprovare non serve: token scaduto (401), senza il permesso sui contenuti
+  (403), bozza cancellata (404), file oltre i 2~GB (413). & Il rimedio della
+  riga del token (sopra), o la bozza da ricreare rilanciando. \\
+\messaggio{il certificato del server non e' valido per questo computer} &
+  Un antivirus o un proxy che ispeziona le connessioni HTTPS. & Escludi
+  Python dal controllo dell'antivirus, o usa un'altra rete. \\
 \rigaTenue
 \messaggio{la bozza v1.0.1 non e' completa} & Un caricamento interrotto, o
   un file che manca. & Rilancia lo stesso comando: la bozza si riusa e i
-  file si ricaricano. \\
+  file che mancano si ricaricano. \\
 \messaggio{la bozza v1.0.1 non c'e'} (con \cod{--finish-draft}) & Il numero
   è sbagliato, o la bozza è già stata pubblicata. & Controlla la pagina
   delle release. \\

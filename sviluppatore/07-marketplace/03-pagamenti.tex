@@ -43,7 +43,7 @@ difetto di sicurezza, non una comodità.
 I webhook si perdono. Esiste quindi una rotta di riconciliazione, costruita
 con lo stesso principio:
 
-\begin{codiceInterno}{python}{Riconciliare senza concedere}{dashboard/community.py:2421}
+\begin{codiceInterno}{python}{Riconciliare senza concedere}{dashboard/community.py:2361}
     def marketplace_riconcilia(artifact_id):
         """Completa un pagamento che il webhook non ha portato a termine.
 
@@ -72,7 +72,7 @@ per una, dicendo anche se la lettura e' stata rifiutata.
 applicata al caso in cui la differenza è fra «devi pagare» e «c'è un
 problema nostro». Senza questa rotta, un utente che ha pagato e non vede
 l'artefatto non ha modo di sapere di chi sia il problema, e l'unica mossa
-che gli resta è aprire una contestazione.
+che gli resta è aprire una richiesta di rimborso.
 
 \subsection{Gli abbonamenti: una rotta sola per due cose}
 
@@ -115,10 +115,30 @@ e non nell'app:
         allora porta ancora quel numero.
 \end{itemize}
 
-\subsection{Le contestazioni}
+\subsection{Le richieste di rimborso, in Messages}\label{sez:rimborsi}
 
-Un acquirente che ritiene che un artefatto non renda come dichiarato può
-aprire una pratica. Due rotte la rendono una verifica e non una discussione:
+Un acquirente che ritiene che un artefatto non renda come dichiarato apre una
+richiesta dalla scheda prodotto («Not working as declared?»), e la
+conversazione si apre in Messages, accanto alle richieste di assistenza. Le
+\textbf{regole le impone il sito} (\file{src/lib/rimborsi.ts},
+\file{rimborsiApertura.ts}, rotte \percorsoHTTP{api/app/rimborsi/*}): una sola
+richiesta aperta per acquisto, solo su ciò che si è pagato, entro la finestra
+di 30 giorni, niente richieste sui gratuiti (lo dice già la scheda); chi l'ha
+aperta scrive di nuovo solo dopo la prima risposta del team; una richiesta
+chiusa --- ritirata, respinta o rimborsata --- non accetta più messaggi. Prima
+le query dei rimborsi passavano dal canale generico senza essere legate a chi
+chiedeva: con il proprio token si poteva leggere o scrivere nella richiesta di
+un altro. Ora il canale generico non le accetta (\vediSez{permessi}).
+
+L'app (\file{dashboard/rimborsi/}, con le chiamate comuni di
+\file{dashboard/chiamate\_sito.py}; rotte in
+\file{dashboard/routes/messaggi\_rimborsi.py}) prepara le risposte per la
+pagina: in testa un riepilogo (prodotto, importo, metriche dichiarate e
+ottenute, confronto dei file, verifica sui dati; il team vede anche chi l'ha
+aperta e la nota agli atti), poi i messaggi e i comandi. Chi l'ha aperta ha
+\voce{Withdraw the request}; il team \voce{Refund €X} o \voce{Reject}, con il
+motivo che resta agli atti, e finché la richiesta è aperta i due controlli
+automatici:
 
 \begin{center}
 \begin{tabular}{@{}L{54mm}L{84mm}@{}}
@@ -127,20 +147,65 @@ aprire una pratica. Due rotte la rendono una verifica e non una discussione:
 \midrule
 \rigaTenue
 \cod{.../verifica-integrita} & I file installati contro i file venduti,
-  uno per uno. \\
+  uno per uno (\voce{Check the files}). \\
 \cod{.../verifica-performance} & Le metriche dichiarate dal venditore
-  contro quelle ottenute rieseguendo qui. \\
+  contro quelle ottenute rieseguendo qui (\voce{Check on our data}). \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\noindent
+Il rimborso passa da Stripe (\percorsoHTTP{/api/market/admin/refund}): importo
+intero, il netto torna indietro dal conto dell'autore, la commissione si
+restituisce, la licenza si spegne. Il sito scrive nella conversazione la riga
+dell'esito e manda una sola email. Il pallino rosso di Community e della scheda
+Messages (\rotta{GET}{/api/messages/da-leggere},
+\file{dashboard/routes/messaggi\_avviso.py}, che conta assistenza e rimborsi)
+si accende per il team a ogni richiesta nuova e a ogni messaggio non letto, e
+per chi l'ha aperta a ogni risposta, respingimento o rimborso.
 
 \begin{perche}{Perché la verifica è automatica}
 Una contestazione fra due persone su che cosa «renda» una strategia non si
 risolve discutendo. Le due rotte producono un confronto riproducibile: o i
 file sono quelli, o non lo sono; o le metriche si riproducono, o non si
-riproducono. L'amministratore che chiude la pratica decide su un risultato,
-non su due racconti.
+riproducono. Chi amministra decide su un risultato, non su due racconti.
 \end{perche}
+
+\begin{attenzione}{Le metriche dichiarate sono vuote}
+\cod{"Artifact"."declaredMetrics"} oggi non lo scrive nessuna parte dell'app
+né del sito: il termine di paragone della garanzia resta vuoto, la verifica
+sui dati non ha nulla con cui confrontare e il riepilogo non mostra la riga
+«Declared by the author». La correzione sarebbe salvarle alla pubblicazione,
+dalle metriche del backtest.
+\end{attenzione}
+
+\subsection{Le richieste di assistenza}\label{sez:assistenza}
+
+Le richieste di My subscription › Contact support sono anch'esse
+conversazioni in Messages, che vedono chi le ha scritte e gli amministratori.
+Le regole stanno sul sito (\file{src/lib/supporto.ts}, rotte
+\percorsoHTTP{api/app/supporto/*}; le tabelle \cod{app\_support\_thread} e
+\cod{app\_support\_message}): una sola richiesta aperta per argomento
+(Billing, Plan change, Refund, Technical) --- un indice unico lo garantisce
+anche per due richieste nello stesso istante ---; l'utente scrive di nuovo
+solo dopo la prima risposta del team; la richiesta la risolve solo il team
+(\voce{Mark as resolved}), e una richiesta risolta è chiusa. L'app
+(\file{dashboard/supporto/}, \file{dashboard/routes/messaggi\_supporto.py})
+chiama queste rotte con il token e non decide niente da sola. I feedback si
+inviano e basta, senza discussione; chi amministra li cancella da Admin ›
+Feedback (\rotta{DELETE}{/api/admin/feedback/<id>} e «Delete all»).
+
+\paragraph{Messages.} La pagina (\file{templates/messages.html},
+\file{static/js/messages.js}, \file{static/js/messaggi\_vista.js} per le
+parti comuni, \file{static/css/v2-messages.css}) ha un elenco solo, la
+richiesta più recente prima (\cod{?apri=rimborso:<id>} apre quella indicata),
+l'intestazione con lo stato (Open, Under review, Resolved, Refunded, Rejected,
+Withdrawn), i messaggi raggruppati con i separatori dei giorni. Chi amministra
+cancella per sempre una conversazione con \voce{Delete}
+(\file{static/js/messaggi\_elimina.js}, caricato solo per lui;
+\rotta{DELETE}{/api/messages/supporto/<id>}, \cod{/rimborsi/<id>},
+\cod{/<id>}): la conversazione e i suoi messaggi spariscono per tutti, e una
+richiesta aperta cancellata libera l'argomento o l'acquisto.
 
 \subsection{Le variabili d'ambiente}
 

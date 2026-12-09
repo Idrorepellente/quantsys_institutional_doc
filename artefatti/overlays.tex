@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/overlays.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: overlays/OVERLAY_TEMPLATE.md dell'app (sha256 1f2f5f62cc42).
+%  Fonte: overlays/OVERLAY_TEMPLATE.md dell'app (sha256 bc743391f748).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -30,7 +30,7 @@ lives in & \mdCodiceLungo{overlays/\allowbreak{}\textless{}name\textgreater{}/\a
 \end{tabular}\par}
 \medskip
 
-\cod{stream\_category=\textquotedbl{}ml\_overlay\textquotedbl{}} on a strategy with bypass only says that its PnL
+\mdCodiceLungo{stream\_\allowbreak{}category=\allowbreak{}\textquotedbl{}ml\_\allowbreak{}overlay\textquotedbl{}} on a strategy with bypass only says that its PnL
 behaves like a hedge (sparse, active in bursts). \textbf{It is still a strategy}: it
 is not an alternative way of writing an overlay, and in \cod{overlays/} it would
 not be loaded --- the registry looks for \cod{META} + \cod{compute}, would not find
@@ -51,9 +51,14 @@ MULTIPLIERS aligned to \cod{ensemble\_pnl.index}. \cod{1.0} = full exposure,
 \cod{0.5} = halved, \cod{0.0} = out of the market. \textbf{Not} returns.
 \end{enumerate}
 
-Allowed imports: \cod{numpy}, \cod{pandas}, \cod{scipy}, \cod{sklearn}, \cod{lightgbm}, \cod{math},
-\cod{statistics}, \cod{typing}, \cod{logging}, plus \cod{core} and \cod{reporting}.
-Forbidden: \cod{os}, \cod{sys}, \cod{pathlib}, network, \cod{eval}/\cod{exec}.
+Allowed imports: the same as all artifact code, which runs in Lyra's sandbox
+(\mdCodiceLungo{strategies/\allowbreak{}GUIDE\_\allowbreak{}STRATEGIE\_\allowbreak{}CUSTOM.\allowbreak{}md} \guilsinglright{} \emph{Artifact code runs in a sandbox}):
+\cod{numpy}, \cod{pandas}, \cod{scipy}, \cod{sklearn}, \cod{statsmodels}, \cod{lightgbm} (its
+scikit-learn estimators), the computational standard library (\cod{math},
+\cod{statistics}, \cod{typing}, \cod{logging}, ...) and Lyra's SDK (\cod{core.node\_data},
+\cod{reporting.metrics}, ...). Forbidden: files (\cod{open}, \cod{pathlib}, \cod{pd.read\_*}),
+\cod{os}, \cod{sys}, network (a local model is asked through \cod{core.llm\_locale.ask}),
+\cod{eval}/\cod{exec}.
 
 \chapter{Conforming example}\label{overlay:conforming-example}
 
@@ -83,7 +88,7 @@ def compute(eng, ensemble_pnl: pd.Series, stream_pnls: dict) -> pd.Series:
 
 \chapter{Overlays installed in the old form}\label{overlay:overlays-installed-in-the-old-form}
 
-Some have \cod{overlays/\textless{}name\textgreater{}/approach.py}: a PnL builder saved in the overlays
+Some have \mdCodiceLungo{overlays/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}approach.\allowbreak{}py}: a PnL builder saved in the overlays
 folder back when Studio wrote them that way. Those files are \textbf{not loaded as
 overlays}: the registry looks for \cod{META} + \cod{compute}, does not find them, and
 the artifact sits there without appearing among the switches and without
@@ -134,8 +139,10 @@ promoting its result. An overlay without that script does not have it.
 
 The known keys are \cod{retrain\_every\_days}, \cod{retrain\_every\_bars},
 \cod{retrain\_on\_drawdown\_pct}, \cod{data\_refresh\_every\_days}. Sources are declared in
-\cod{required\_external\_data} (news, macro, fundamentals, rates): if you do not say
-how often to refresh them, each one's typical cadence is used.
+\cod{required\_external\_data} (\cod{news}, \cod{news\_volume}, \cod{macro}, \cod{fundamentals},
+\cod{rates}, or a category created on the Data page): if you do not say how often
+to refresh them, each one's typical cadence is used. A category is kept up to
+date by its own source (Studio \guilsinglright{} Data sources), not by the overlay.
 
 \chapter{One file or a folder?}\label{overlay:one-file-or-a-folder}
 
@@ -159,8 +166,11 @@ themselves on the first save from Studio.
 \section{When the system does not know the data: the port}\label{overlay:when-the-system-does-not-know-the-data-the-port}
 
 For a source the system does not know --- a proprietary feed, an archive of your
-own --- you need a \textbf{port}. In the folder form it lives inside, next to the
-artifact:
+own --- you need a \textbf{port} (or, better when other artifacts could use the same
+data, a data category with its source: Studio \guilsinglright{} Data sources). In the folder
+form the port lives inside, next to the artifact. It is the only file of the
+artifact allowed to use the network and Lyra's \cod{data.*} modules; on the
+marketplace an artifact whose port goes on the network cannot be sold:
 
 \begin{mdCodiceSemplice}{testo}
 overlays/<key>/data_port.py
@@ -173,37 +183,7 @@ overlays/<key>/data_port.py
 \end{mdCodiceSemplice}
 
 (If the artifact is still a single file, the port is a file alongside it:
-\cod{overlays/\textless{}key\textgreater{}\_data\_port.py}.)
-
-\chapter{Complete example: an overlay that uses news}\label{overlay:complete-example-an-overlay-that-uses-news}
-
-\cod{overlays/news\_pressure/} is a working example of an overlay with external
-data. Two files:
-
-\begin{mdCodiceSemplice}{testo}
-overlays/news_pressure/
-    overlay.py       META + compute (*@\textemdash{}@*) reads data/news/*.csv
-    data_port.py     fetch()        (*@\textemdash{}@*) downloads the news into data/news/
-\end{mdCodiceSemplice}
-
-The point to grasp: \textbf{\cod{overlay.py} knows nothing about downloading}. It reads
-\cod{data/news/} and that is all, in backtest and live. Only who fills that folder
-changes --- past files in backtest, the port live.
-
-Two practical details the example shows:
-
-\begin{itemize}
-\item \textbf{An overlay cannot import \cod{data.*}.} The validator allows \cod{core},
-\cod{reporting}, \cod{strategies}, numpy, pandas, scipy, sklearn, lightgbm, math,
-statistics, typing, logging. Files are read directly with pandas starting
-from \cod{core.paths.DATA\_ROOT}. The \textbf{port}, on the other hand, may import
-\cod{data.*}: fetching data is its job.
-\item \textbf{Without an archive the overlay stays transparent} (multiplier 1.0), it
-does not zero the exposure. Returning zero for missing data would empty the
-portfolio because of a file problem.
-\end{itemize}
-
-If you do not need it, it is deleted with the folder: \cod{overlays/news\_pressure/}.
+\mdCodiceLungo{overlays/\allowbreak{}\textless{}key\textgreater{}\_\allowbreak{}data\_\allowbreak{}port.\allowbreak{}py}.)
 
 \section{Backtest and live: what changes for the port}\label{overlay:backtest-and-live-what-changes-for-the-port}
 
@@ -245,3 +225,43 @@ def fetch(base_path, *, symbols=None, start=None, end=None,
 \textbf{The artifact knows nothing about any of this.} It reads its folder and that
 is all, identical in both worlds. It is the only way for what you measure to be
 what you run.
+
+\chapter{Complete example: an overlay that uses news}\label{overlay:complete-example-an-overlay-that-uses-news}
+
+\cod{overlays/news\_pressure/} is a working example of an overlay with external
+data. One file:
+
+\begin{mdCodiceSemplice}{testo}
+overlays/news_pressure/
+    overlay.py       META + compute (*@\textemdash{}@*) the articles counted every day, from data/news_volume/
+\end{mdCodiceSemplice}
+
+The point to grasp: \textbf{\cod{overlay.py} knows nothing about downloading}. It
+declares the category it reads (\mdCodiceLungo{\textquotedbl{}required\_\allowbreak{}external\_\allowbreak{}data\textquotedbl{}: [\textquotedbl{}news\_\allowbreak{}volume\textquotedbl{}]})
+and its cadence, and reads it through the SDK
+(\mdCodiceLungo{core.\allowbreak{}node\_\allowbreak{}data.\allowbreak{}daily\_\allowbreak{}total(\allowbreak{}\textquotedbl{}news\_\allowbreak{}volume\textquotedbl{},\allowbreak{} \textquotedbl{}articles\textquotedbl{})}: for every day, the
+sum over all the files and how many files have that day), in backtest and
+live. The category has its own source (\cod{data/fonti/news\_volume.py}: the
+articles GDELT counts, the same number in the archive and live), which the
+system keeps up to date --- no port needed.
+
+Three practical details the example shows:
+
+\begin{itemize}
+\item \textbf{An overlay does not read files.} It reads a data category through the
+SDK, by name and never by path: \mdCodiceLungo{daily\_\allowbreak{}total(\allowbreak{}kind,\allowbreak{} column)} or
+\cod{daily\_counts(kind)} for per-day totals, \cod{data\_series} / \cod{custom\_series} for
+values aligned to dates. A \textbf{port} (\cod{data\_port.py}, below) is only for data
+no category provides: it may use the network and Lyra's \cod{data.*} modules,
+and write into \cod{data/}.
+\item \textbf{Without an archive the overlay stays transparent} (multiplier 1.0), it
+does not zero the exposure. Returning zero for missing data would empty the
+portfolio because of a file problem. A day the archive does not cover is
+``unknown'', not ``zero news''.
+\item \textbf{The decision of a day uses the day before}: a day is counted when it is
+over, so the news of today are not known while today is traded. The norm
+comes from the archive, not from the series the overlay receives: backtest
+and live give the same exposure on the same day.
+\end{itemize}
+
+If you do not need it, it is deleted with the folder: \cod{overlays/news\_pressure/}.

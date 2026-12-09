@@ -77,6 +77,27 @@ scrive dove il backtest lo legge. Il fornitore, nella beta, è dxFeed:
   da dove riprendere la storia), \simbolo{avvia} e \simbolo{ferma} il
   collegamento condiviso, \simbolo{aggiorna\_footprint} e
   \simbolo{aggiorna\_libro} scrivono le barre chiuse. \\
+\file{abbonamenti.py} & La porta condivisa del processo: un collegamento
+  solo, usato dai runner e dalla View del tempo reale
+  (\vediSez{tempo-reale-dx}), che non si tolgono le sottoscrizioni a
+  vicenda. \\
+\file{storia\_dx.py}, \file{fonte\_candele.py} & Le candele di dxFeed,
+  chieste nella forma normale del simbolo (\cod{PERIODO}). \\
+\rigaTenue
+\file{fine\_storia.py} & La fine della storia senza i segni dell'istantanea
+  (il demo li omette): almeno 10 passi indietro nel tempo di fila e poi il
+  primo evento più recente di tutti, oppure 5~s senza eventi; con i segni vale
+  il segno. \\
+\file{ritardo.py} & Con un feed in ritardo di almeno 30~s le barre si
+  chiudono con l'orologio del feed, e il registro del runner dice di quanto è
+  in ritardo. \\
+\rigaTenue
+\file{scelta.py}, \file{scarica.py} & dxFeed nella pagina Data: futures,
+  azioni, cambi; candele da M1 a D1 e footprint dagli scambi
+  (\file{dashboard/routes/data\_download\_dx.py}). \\
+\file{apertura.py} e gli altri & L'apertura del collegamento a passi
+  (\vediSez{tempo-reale-apertura}). \\
+\rigaTenue
 \file{\_\_init\_\_.py} & La configurazione e \simbolo{pronto}. \\
 \bottomrule
 \end{tabular}
@@ -86,9 +107,14 @@ scrive dove il backtest lo legge. Il fornitore, nella beta, è dxFeed:
 Alla sottoscrizione si chiede anche la storia delle operazioni da dove il
 deposito (o il live) si ferma, entro \cod{MAX\_ORE} = 48: dxLink la manda come
 istantanea dal più recente al più vecchio, e finché non è finita nessuna
-barra si chiude. Il libro non ha storia: c'è da quando ci si collega. Una
-barra si chiude quando l'orologio ha passato la sua fine di
-\cod{MARGINE\_S} = 2 secondi. Le righe vanno in \file{data/live/\_footprint}
+barra si chiude: le barre aspettano la storia chiesta, alla sottoscrizione e
+a ogni ricollegamento, al più 20 secondi (prima, se il runner leggeva il
+footprint prima che la storia arrivasse, le barre si chiudevano e tutta la
+storia era scartata come tardiva). Il libro non ha storia: c'è da quando ci si
+collega. Una barra si chiude quando l'orologio ha passato la sua fine di
+\cod{MARGINE\_S} = 2 secondi; con il feed in ritardo, l'orologio è quello del
+feed (\file{ritardo.py}: con il demo, 15 minuti dietro, ogni scambio dal vivo
+cadeva in una barra già chiusa). Le righe vanno in \file{data/live/\_footprint}
 e \file{data/live/\_heatmap} della cartella del runner, \emph{mai} nel
 deposito.
 

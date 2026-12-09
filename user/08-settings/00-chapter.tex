@@ -5,16 +5,26 @@
 
 The \voce{Settings} item gathers three tabs: \voce{Config}, \voce{Data} and
 \voce{Market rules}. They are the three places where you tell the system
-what to work with, and within which limits.
+what to work with, and within which limits. The three pages share one
+layout: the index of the sections on the left, and each section with a line
+that says what it is for. (An administrator also finds \voce{Admin} here.)
 
 \section{Data: bringing in the prices}\label{sez:data}
 
 Without data, every page of the application is empty. It is the first thing
 to do after installing.
 
+The page is one long column of sections, with their index on the left ---
+\voce{Market data}, \voce{Your files}, \voce{Data categories},
+\voce{Real-time feeds}, \voce{Live data}, \voce{Storage and jobs} --- which
+marks the section you are reading and takes you to another with a click; on a
+narrow window the index becomes a strip at the top. Each section says in one
+line what it is for, and \voce{How it works}, under the title, opens the rest
+of the explanation.
+
 \figuraSchermata{1.0}{figure/schermate/data.png}
-  {The Data page. On the left the automatic download, on the right the manual
-   upload, below them the categories.}
+  {The Data page: the index of its sections on the left, the download of the
+   market data at the top.}
   {data}
 
 \subsection{Downloading}
@@ -22,18 +32,24 @@ to do after installing.
 You choose three things and press \pulsante{Download}:
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
-  \item[\campo{Provider}] Where to get them from. Some need a personal key,
-    which you set up from the site.
+  \item[\campo{Provider}] Where to get them from: Yahoo Finance, Polygon,
+    Dukascopy (currencies only) or dxFeed (futures and order flow). Polygon
+    needs a key of your own (\vediSez{data-keys}); dxFeed needs the connection
+    of the \voce{Real-time feeds} section (\vediSez{data-realtime}).
   \item[\campo{Timeframe}] The time step. The same instrument can exist at
     several steps: daily data and five-minute data live in different folders
     and do not get in each other's way.
-  \item[\campo{Category}] What kind of data it is.
+  \item[\campo{Category}] What kind of data it is: equity, forex, crypto,
+    the drivers of the regimes, or \voce{All}. With Yahoo Finance, \voce{All}
+    downloads equities, forex and crypto, then the drivers (the dollar index,
+    Bitcoin, the S\&P 500).
 \end{description}
 
 \noindent
-The job goes into the queue and the bell tells you when it is done. Below the
-fields, a line says what is already there: how many files, how much space, up
-to when they go.
+The job goes into the queue and the bell tells you when it is done: the
+notification says \voce{Data update}, and opens this page. Below the fields, a
+line says what is already there: how many files, how much space, up to when
+they go.
 
 \paragraph{While it downloads.} The download appears under the fields, in
 \voce{Downloads}, with a bar that moves symbol by symbol: how much is done,
@@ -42,14 +58,30 @@ the time left. A download made of several steps --- all the asset classes,
 or the daily and the five-minute bars together --- also says which step it is
 on. Inside a
 pair the bar keeps moving too: day by day for the ticks of the footprint,
-year by year for a long Dukascopy history. The list stays the same if you leave the page and come back;
-\pulsantesec{Stop} ends a download, \pulsantesec{Remove} and
+year by year for a long Dukascopy history. Every job started on this page
+appears there at once --- also \pulsante{Update now} and \pulsante{Download
+history} of a category --- and the list stays the same if you leave the page
+and come back. \pulsantesec{Stop} stops a job at once: the button says
+\voce{Stopping\ldots}, what was already added stays, and a job still in the
+queue is cancelled before it starts. \pulsantesec{Remove} and
 \pulsantesec{Clear finished} take finished ones off the list.
 
-\figuraSchermata{0.62}{figure/schermate/data-download-progress.png}
-  {A download of twelve currency pairs at the fifth: the share done, the
+\figuraSchermata{0.9}{figure/schermate/data-download-progress.png}
+  {A download of twelve currency pairs at the sixth: the share done, the
    pair, and the time left.}
   {data-download-progress}
+
+\paragraph{From dxFeed.} With \campo{dxFeed} the box below the fields lists
+the instruments one by one --- futures are not in the universe of the other
+providers --- with \pulsantesec{Select all} and \pulsantesec{Clear}; one that
+is not listed is added with its dxFeed name, a contract such as
+\texttt{/ESZ26:XCME}. A dot marks the instruments you already have at that
+timeframe. dxFeed keeps one-minute candles for 43 days, 5 to 30 minutes for
+90, one to four hours for 285 and daily ones for its whole history. A file you
+already have from dxFeed gets the new bars; one from another provider is left
+as it is. With \campo{Ticks} as timeframe, the trades of the days you choose
+become the \emph{footprint} on one-minute bars, with the side dxFeed sends
+(\vediSez{data-footprint}); dxFeed keeps the trades of the last few days only.
 
 \begin{nota}{Intraday bars from Yahoo Finance}
 Yahoo Finance is free and needs no key, but keeps intraday bars only for a
@@ -82,8 +114,8 @@ strategy reads that from a category.
 
 \subsection{Uploading your own file}
 
-The \voce{Your data} panel accepts CSV, Parquet and XLSX files dragged onto
-it. The system recognises by itself columns written in capitals, dates given
+The \voce{Your files} section accepts CSV, compressed CSV, Parquet and Excel
+files, dropped onto it or chosen with \pulsantesec{Choose a file\ldots}. The system recognises by itself columns written in capitals, dates given
 as an index or as a column (also with the date and the time in two columns,
 and European dates such as \texttt{02/01/2024}), and prefixes such as
 \campo{adj\_}. The instrument takes the name of the file, without the words
@@ -93,7 +125,8 @@ that say what is inside it: \texttt{AAPL\_D1.csv} becomes \texttt{AAPL},
 quotes or of volume at each price becomes the footprint of the instrument
 (next section); a file of the order book becomes its real liquidity
 (\vediSez{data-orderbook}). Compressed CSV files (\file{.csv.gz}) are read as
-they are.
+they are. \voce{Expected format}, under the area, has an example of each
+kind of file.
 
 \subsection{Footprint data: the volume at each price}\label{sez:data-footprint}
 
@@ -130,7 +163,7 @@ On futures, stocks and crypto a file of trades gives the real volume and,
 when it has it, the real side.
 \end{nota}
 
-\paragraph{A file of your own.} Drag it onto \voce{Your data} like any
+\paragraph{A file of your own.} Drop it onto \voce{Your files} like any
 other file. It is read in one of four shapes:
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
@@ -158,7 +191,7 @@ contract --- the summary says so. When the times do not tell how long a bar
 is, the page asks; when the instrument is new and the file adds candles, it
 asks what kind of instrument it is.
 
-\figuraSchermata{0.6}{figure/schermate/data-footprint-upload.png}
+\figuraSchermata{0.95}{figure/schermate/data-footprint-upload.png}
   {A footprint exported from a trading platform: the columns understood, the
    size of the rows, the candles rebuilt.}
   {data-footprint-upload}
@@ -179,7 +212,7 @@ price, on the bid --- who wants to buy --- and on the ask --- who wants to sell
 (\vediSez{view-heatmap}), and indicators, strategies and Genetics read it too.
 Stops are not in it: until they trigger, they are not in the book.
 
-A book is a file of market depth, dragged onto \voce{Your data} like any
+A book is a file of market depth, dropped onto \voce{Your files} like any
 other. Lyra recognises three shapes:
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
@@ -202,7 +235,7 @@ the minute, within 5\,\% of the price. The summary after the upload says what
 was read, how many levels per side, which column gave the time and the period
 now covered.
 
-\figuraSchermata{0.5}{figure/schermate/data-orderbook-upload.png}
+\figuraSchermata{0.95}{figure/schermate/data-orderbook-upload.png}
   {Half an hour of the E-mini S\&P 500 book from Databento, loaded for
    \texttt{ES=F}: the format recognised, the period the book now covers, how it
    was sampled.}
@@ -213,12 +246,15 @@ A book needs the candles of its instrument: the heatmap is drawn on them, and
 the strategies read it there. When the name of the file is not an instrument
 you have candles for --- Databento names its files after the exchange and the
 contract, such as \texttt{GLBX\_MDP3, ESH4} --- the page asks which instrument
-the book belongs to. In the live the book of the instrument comes from the data
-feed set up on the Live page (\vediSez{orderflow-feed}).
+the book belongs to. In the live the book of the instrument comes from the
+dxFeed connection (\vediSez{orderflow-feed}), and the View records it while
+it follows the instrument in real time (\vediSez{view-orderflow}).
 
 \subsection{The categories}
 
-Each category is a folder, and they come in two types.
+The data a strategy reads besides prices --- earnings, news, macro series,
+your own --- are in \emph{categories}. Each category is a folder under
+\file{data/}, and they come in two types.
 
 \begin{center}
 \begin{tabular}{@{}L{22mm}L{116mm}@{}}
@@ -245,62 +281,129 @@ fills up by downloading, or by dragging files into it.
 
 A strategy declares the categories it reads, and how often they must be
 refreshed. Each category has a \emph{source} that keeps it up to date: the
-system one for earnings, fundamentals, news, rates, macro series and MMS
-features; for a category of yours, a file you write in its folder. The card
-of each category says who updates it and how it went.
+system one for earnings, fundamentals, news, news volume, rates, macro series
+and MMS features; for a category of yours, a file you write in Studio
+(\vediSez{studio-data-sources}). Each category is a row: its name and type,
+how many instruments it covers, its source and how it went, and its buttons.
 
 \figuraSchermata{1.0}{figure/schermate/data-sources.png}
-  {The categories with their sources. \voce{macro} and \voce{rates} wait for
-   a FRED key; \voce{sentiment} has no source yet; \voce{meteo} has one
-   written by the user.}
+  {The categories, one per row. \voce{dividends}, \voce{post\_earnings} and
+   \voce{sentiment} have no source yet (\pulsantesec{Write source});
+   \voce{earnings} and \voce{fundamentals} are kept up to date by Polygon and
+   wait for its key. The letter next to \pulsantesec{Events} marks the
+   categories shown on the time axis of the View.}
   {data-sources}
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
-  \item[\voce{Updated by}] The source: a provider (Polygon, FRED), the
-    application itself (MMS), or your file \file{data/<category>/\_source.py}.
-  \item[\voce{Checked \ldots{} ago}] The last update and how many rows it
-    brought. In amber when the last attempt failed, with the reason when you
-    hover on it.
-  \item[\voce{Needs \ldots{} in the .env of the app}] The key the provider
-    needs is missing: \campo{POLYGON\_API\_KEY} for earnings and
-    fundamentals, \campo{FRED\_API\_KEY} for rates and macro series. They go
-    in the \file{.env} file of the application (FRED keys are free); the key
-    typed on this page for downloading prices stays in the browser and is not
-    used for the automatic updates.
+  \item[The source] Who keeps it up to date: a provider (Polygon, FRED,
+    GDELT), the application itself (MMS), or your file
+    \file{data/<category>/\_source.py}.
+  \item[The state] \voce{Checked \ldots{} ago}, with how many rows the last
+    update brought; \voce{Stopped}, with the rows kept; in amber when the last
+    attempt failed, with the reason; \voce{Not updated: key missing} when the
+    source needs a key you have not given --- the button says which, and where
+    it goes (\vediSez{data-keys}). While another job updates it, the row says
+    so: \enquote{A live runner is updating it now\ldots}.
   \item[\voce{Read by}] The strategies, overlays and weight modes that
     declare the category: they are the reason it is updated.
 \end{description}
 
 \noindent
-\pulsante{Update now} updates the category straight away, as a job.
-\pulsante{Create source file}, on a category with no source, creates the
-file to fill in, \file{data/<category>/\_source.py}, with the instructions
-written inside it: one function, \cod{fetch}, that returns the new rows of a
-file. \pulsante{Empty} removes the data and keeps the source.
+The buttons of a row, as the source allows:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\pulsante{Update now}] Downloads what is new for the files that are
+    already there, and adds it: the same update a backtest or a runner makes.
+    A category with no files yet has nothing to update, and the button says
+    so.
+  \item[\pulsante{Download history}] Downloads the files for every
+    instrument in \file{data/assets}, from the start of the source's history:
+    first it updates the files that exist, then goes back one year at a time
+    for all of them, from the most recent. Before starting it says how many
+    files, from when, and how long it will take at least --- with GDELT, a
+    year of news for some 240 instruments takes about four and a half hours.
+    Stopped and started again, it goes on from where it was, without asking
+    anything twice. On the MMS row the same button is \pulsante{Generate for
+    every asset}: the features are computed from the prices you have.
+  \item[\pulsantesec{Settings}] The choices the source leaves to you, when
+    it has any: for MMS, the timeframe to generate, the candles in each
+    session and how many sessions the View shows; for news, the year the
+    history starts from. The same values hold for the backtests, the runners
+    and the View. A choice that changes the data asks first: the files of the
+    category are then downloaded again, in a folder apart, and replace the old
+    ones only when they have all arrived.
+  \item[\pulsantesec{Events}] Whether the rows of the category are
+    \emph{events} --- an announcement, a release, a decision --- to show as
+    badges on the time axis of the View (\vediSez{view-events}): the name,
+    the two letters of the badge and its colour, and for a category of yours
+    the column with the moment each row became known and the text shown over
+    the badge. Leave it off for series with a value every day. The system
+    categories made of events have it on already.
+  \item[\pulsantesec{Write source}, \pulsantesec{View source},
+    \pulsantesec{Edit source}, \pulsantesec{Fix source}] Open the source of
+    the category in Studio: to write one where there is none, to read the
+    system one, to change yours, or to repair one that does not load.
+  \item[\pulsantesec{Empty}] Removes the files, and keeps the category and
+    its source. A category of yours also has \pulsantesec{Delete}.
+\end{description}
+
+\noindent
+\pulsantesec{Sources in Studio}, next to the title of the section, opens the
+whole family in Studio. Under the list, a new category: its name, its type,
+\pulsantesec{Add category}.
 
 \begin{nota}{New rows are added, the old ones never change}
 An update \emph{adds} what is new to each file: the rows already there stay
 exactly as they were, even if the provider has corrected them since. A
 backtest repeated tomorrow sees the same past as today, and a value the
-provider revises later does not rewrite what was known on that day.
+provider revises later does not rewrite what was known on that day. The
+download of the history follows the same rule.
 \end{nota}
 
 \noindent
-You rarely need the button. A backtest extends the categories its strategy
-reads up to the end of its period, before starting; a live runner updates
-them in the background at the cadence the strategies declare
-(\vediSez{journal}) --- into a folder of its own, as the next section
+You rarely need the buttons once the history is there. A backtest extends the
+categories its strategy reads up to the end of its period, before starting;
+a live runner updates them in the background at the cadence the strategies
+declare (\vediSez{journal}) --- into a folder of its own, as the next section
 explains.
 
-\subsection{Real-time market data: the Finnhub key}\label{sez:data-realtime}
+\paragraph{News and news volume.} The \voce{news} category keeps headlines
+for each instrument: from Polygon, with its key, otherwise from GDELT, which
+gives the most relevant of each month, from 2017. GDELT answers one request
+every five and a half seconds, which sets the pace of a news download; the log
+says the source and how long it will take at least. A Polygon key that has
+expired counts as no key: the news come from GDELT, and the log says so. \voce{news\_volume} counts, for each
+instrument and each day, the articles GDELT recorded about it: the same count
+in the history and in the live, one file per instrument. It is what the
+News-Pressure overlay reads.
 
-The View follows the markets in real time with the prices of Finnhub
-(\vediSez{view-realtime}). Each user connects with a key of their own: it is
-free on \texttt{finnhub.io}, and it stays on this computer.
+\subsection{The keys of the data providers}\label{sez:data-keys}
+
+Some sources need a key of your own: Polygon for earnings and fundamentals,
+FRED for rates and macro series (FRED keys are free), and any key a source of
+yours declares. They are in \percorso{Profile \freccia Brokers and data
+keys}, one row for each key a source needs, with its field in the row: paste
+the key and save. The row says what it is for and whether it is set, and the
+page never shows a key again, only its last four characters. A key saved
+there is used at once, also by a runner already on; it stays on this computer
+and is never given to code bought in the marketplace. Wherever a key is
+missing --- a row of this page, the download of a provider, the page of an
+artifact that needs those data --- the message says which key, and where to
+put it.
+
+\subsection{Real-time feeds: Finnhub and dxFeed}\label{sez:data-realtime}
+
+The View follows the markets in real time (\vediSez{view-realtime}) with one
+of two providers, each with its row in the \voce{Real-time feeds} section.
+\textbf{Finnhub} gives the prices of US stocks, forex and crypto, with a key
+of your own: it is free on \texttt{finnhub.io}, and it stays on this
+computer. \textbf{dxFeed} also gives the order flow --- the side of every
+trade, the footprint, the market book and the liquidity map --- for futures,
+stocks and forex, with your dxFeed account or the dxLink of your broker.
 
 \figuraSchermata{1.0}{figure/schermate/data-realtime-key.png}
-  {The \voce{Real-time market data} card of the Data page, with a key that
-   Finnhub accepts.}
+  {The \voce{Real-time feeds} section of the Data page: Finnhub, with a key
+   it accepts, and dxFeed, not connected yet.}
   {data-realtime-key}
 
 \noindent
@@ -314,6 +417,31 @@ The free plan streams up to 50 instruments at once. The recordings of the
 stream follow \voce{Keep the data the live downloads}, below: with saving
 on, they are in the summary as \voce{Real-time recordings} --- to look at,
 not to merge --- and \pulsante{Delete live data} removes them with the rest.
+
+\paragraph{dxFeed.} Write the dxLink address of your account --- it starts
+with \texttt{wss://} --- and the token, if it needs one, then press
+\pulsante{Save and check}: Lyra connects, and the line below says
+\voce{Connected}, or why not, with what to do. \pulsantesec{Use the demo}
+writes the address of the dxFeed demo, which needs no token and has delayed
+prices. A saved token is never shown again, only its last characters; to
+change it, paste the new one. The same connection serves the View, the
+downloads of the Market data section and the order-flow strategies of the
+Live. \percorso{Profile \freccia Brokers and data keys} shows its state
+--- set, demo, refused, no answer, not connected --- and \pulsantesec{Set in
+Data} brings you to this row.
+
+\begin{nota}{When dxFeed does not connect}
+The connection goes through several steps --- finding the server's address,
+reaching it, opening the secure channel, the dxLink greeting --- by the
+direct road and through the system's proxy at the same time. When it fails,
+the message says at which step it stopped, and what to try. An address that
+cannot be found points to the connection or to a firewall; an address found
+where nothing answers, to a firewall, an antivirus or a VPN that blocks the
+application even if the browser gets through; a secure channel that does not
+finish opening, to an antivirus or a firewall that inspects secure
+connections. \voce{refused}, in the profile, means only that dxFeed refused
+the token.
+\end{nota}
 
 \subsection{The data of the live runners}\label{sez:data-live}
 
@@ -392,9 +520,10 @@ before --- the folder then grows as long as the application stays open. The
 choice applies at once, also to the runners already on.
 
 \figuraSchermata{1.0}{figure/schermate/data-live-cleanup.png}
-  {Saving off, cleanup once an hour. One runner is on; the one stopped three
-   hours ago had left six files. \pulsante{Clean now} removed them, together
-   with the bars the strategies can no longer ask for.}
+  {Saving off, cleanup once an hour. One runner is on; the last cleanup, five
+   minutes ago, removed the six files left by the one stopped three hours
+   ago, together with the bars the strategies can no longer ask for.
+   \pulsante{Clean now} does it at once.}
   {data-live-cleanup}
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
@@ -461,13 +590,16 @@ provider has the period, may fill it.
 
 \section{Config: the limits}\label{sez:config}
 
-These are the parameters that apply to every calculation.
+These are the parameters that apply to every calculation. The page has the
+same layout as Data: the index on the left --- \voce{Portfolio and
+ensemble}, \voce{Asset categories}, \voce{Asset universe}, with how many
+there are --- and the sections one under the other.
 
 \figuraSchermata{1.0}{figure/schermate/config.png}
-  {The parameters. Each field carries its unit below it, because the
-   difference between \num{0.12} and \num{12} is a factor of a hundred. At
-   the bottom of each section, how positions are sized and whether a project
-   corrects the strategies that overlap.}
+  {The parameters, in rows: on the left the name, what it does and its unit,
+   because the difference between \num{0.12} and \num{12} is a factor of a
+   hundred; on the right the field. \pulsante{Save} and \pulsantesec{Reload}
+   come after the two boxes, at the end of the section.}
   {config}
 
 \begin{center}
@@ -528,9 +660,20 @@ backtests again: until you do, the pages show the results of the old way.
 \end{attenzione}
 
 \noindent
-Further down, \voce{Asset categories} lets you add categories of
-instruments: once created, a strategy can declare them and restrict itself to
-them.
+\voce{Asset categories} lists the categories of instruments, one per row:
+the name and its key, what it is for, its instruments and how many.
+\pulsantesec{Delete} removes a category you added; those of the system say
+\voce{system}. A new category is available at once, here and on the Data
+page, and a strategy can declare it and restrict itself to it.
+
+\voce{Asset universe} is every instrument the system knows, with its
+category, its timeframes and where it comes from: \voce{Built in},
+\voce{Built in, registered} (registered when its data arrived),
+\voce{Added}, or \voce{Files only} --- files on disk that no list knows. A
+search, the filters by category and by data, and the buttons above the table
+narrow it: \voce{Without a category} in red, \voce{Without data} in amber.
+The category decides which strategies can use an instrument: if one is
+misclassified, change its category in the table.
 
 \section{Market rules: the regimes}\label{sez:regimes}
 
@@ -539,36 +682,55 @@ A \voce{regime} is the state of the market, with three values: \voce{bull},
 differently according to the state.
 
 \figuraSchermata{1.0}{figure/schermate/regime.png}
-  {The configured markets. Below them, the history of the states: green bull,
-   grey neutral, red bear.}
+  {\voce{Market rules}: the markets on the left --- Forex and Crypto without
+   their driver series yet, Equities chosen --- and on the right the history
+   of its states, green bull, grey neutral, red bear, with the time spent in
+   each and the changes date by date.}
   {regime}
 
 \subsection{How to read the page}
 
-Each panel at the top is a \emph{market} --- a set of instruments that share
-the same way of measuring the regime:
+Two tabs, \voce{Markets} and \voce{Rules}; in each, the list on the left and
+what you choose on the right. A \emph{market} is a set of instruments that
+share the same way of measuring the regime; a \emph{rule} is the way itself.
+Each market in the list shows:
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
-  \item[\voce{RULE}] The rule used to compute the state.
-  \item[\voce{DRIVER}] The series that drives the decision --- for shares,
+  \item[The name and the state] Its key, and the state now: \voce{Bull},
+    \voce{Neutral}, \voce{Bear} --- or \voce{No data}.
+  \item[The rule] The rule used to compute the state.
+  \item[The driver] The series that drives the decision --- for shares,
     SPY; for forex, the dollar.
-  \item[\voce{SYMBOLS}] How many name patterns fall into this market.
+  \item[The symbols] How many name patterns fall into this market.
   \item[The coloured bar] How much time was spent in each state.
 \end{description}
 
-\begin{attenzione}{\enquote{No driver available}}
-The panel of a market that cannot find its driving series says so with a
-warning, like the \voce{crypto} market in the screenshot. That market
-\textbf{modulates nothing}: it is not an error that blocks anything, but the
-strategies on those instruments behave as if the regime were always neutral.
-The fix is to download the missing series from the \voce{Data} page.
+\noindent
+On the right, three tabs. \voce{Trend} is the chart and the history of the
+states; \voce{Configuration} chooses the rule the market inherits and its
+driver, with the parameters of the rule in rows (an empty one uses the
+default), and \pulsante{Save configuration}; \voce{File} is the market's
+code, in an editor with the colours of Studio. The editors of the markets and
+of the rules open full screen with the button next to \pulsante{Save};
+\texttt{Esc} brings them back.
+
+\begin{attenzione}{A market with no data}
+A market that cannot find its driving series says so, in place of the chart,
+with the reason. That market \textbf{modulates nothing}: it is not an error
+that blocks anything, but the strategies on those instruments behave as if
+the regime were always neutral. The fix is to download the missing series
+from the \voce{Data} page: \voce{Driver} as category, or \voce{All} with
+Yahoo Finance. A driver already downloaded is extended to today at every
+download.
 \end{attenzione}
 
 \subsection{The chart}
 
 It shows the driving series with the background coloured by state. Below it,
-the counts: how many observations, how many times the state changed, and the
-percentage of time spent in each.
+the counts: how many observations, how many times the state changed, the
+percentage of time spent in each state and, under each, how long it lasted on
+average (\enquote{Average run 42 days}); then the changes of state, date by
+date: from which state to which.
 
 \begin{nota}{Few changes of state is a good thing}
 A regime must be a \emph{state}, not a reaction. Twenty-five transitions in
@@ -576,3 +738,9 @@ five years mean the rule tells different periods apart; two hundred would
 mean it is chasing noise, and a strategy that changes weight every week pays
 costs without taking a position.
 \end{nota}
+
+\paragraph{Rules.} The \voce{Rules} tab lists the rules, each with the
+markets that use it: one file per rule, which receives the driver series and
+returns the states. \voce{New rule}, at the top of the list, opens the
+template in the editor: give it a name and press \pulsante{Create rule}.
+\pulsantesec{Delete} removes a rule that no market uses.

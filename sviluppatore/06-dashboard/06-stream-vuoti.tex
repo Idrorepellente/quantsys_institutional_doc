@@ -96,11 +96,9 @@ punto della regola: uno stream vuoto non si pubblica (\cod{STRATEGY}, con o
 senza bypass), un progetto che contiene uno stream vuoto --- o uno stream
 senza dati --- nemmeno. La chiamano la rotta di pubblicazione, subito dopo aver
 trovato l'artefatto e prima di ogni altro controllo (\cod{409} con il motivo
-in \cod{error}), e la porta della pubblicazione automatica
-(\simbolo{\_pubblica\_gratis}); \file{autopubblica.py} registra
-\cod{empty\_stream} ed \cod{empty\_streams} come conclusioni \emph{non
-definitive}, che si riesaminano quando arrivano i backtest. Il messaggio nomina
-gli stream:
+in \cod{error}); lo stesso vale gratis o a pagamento (\vediSez{pubblicare}).
+Le candidature non partono per un progetto con uno stream senza risultati. Il
+messaggio nomina gli stream:
 
 \begin{quote}\small\sffamily
 A project cannot be made of empty streams: in «Live test», «live\_test\_rules»

@@ -210,10 +210,10 @@ che la strategia non ha potuto ritoccare (\vediSez{codice-marketplace}).
 MT5 & Il riempimento segue \cod{symbol\_info.filling\_mode} (IOC, FOK o
   Return): imporre IOC fa rifiutare ogni ordine sui simboli che non lo
   accettano. Il retcode \num{10010} è un'esecuzione parziale, il
-  \num{10008} un ordine accettato non ancora eseguito (\cod{pending}). Un
-  conto \emph{hedging}, il trading disabilitato, \cod{trade\_expert}
-  falso, \voce{Algo Trading} spento o \cod{tradeapi\_disabled} bloccano gli
-  ordini reali. Un conto in un'altra valuta si converte con il tick della
+  \num{10008} un ordine accettato non ancora eseguito (\cod{pending}). Il
+  trading disabilitato, \cod{trade\_expert} falso, \voce{Algo Trading}
+  spento o \cod{tradeapi\_disabled} bloccano gli ordini reali; un conto
+  \emph{hedging} no (\vediSez{live-hedging}). Un conto in un'altra valuta si converte con il tick della
   coppia nel terminale (\cod{EURUSD}, anche con il suffisso del broker).
   Gli ordini in attesa vengono da \simbolo{orders\_get()}; si cancellano
   con \cod{TRADE\_ACTION\_REMOVE} solo quelli con il \cod{magic} di Lyra.
@@ -232,6 +232,44 @@ MT5 & Il riempimento segue \cod{symbol\_info.filling\_mode} (IOC, FOK o
 \bottomrule
 \end{tabular}
 \end{center}
+
+\subsection{I conti hedging di MT5}\label{sez:live-hedging}
+
+Il motore tiene una posizione netta per simbolo: le gambe (\cod{leg\_id})
+restano nello stream, e al broker va la somma
+(\simbolo{net\_weights\_by\_symbol} in \file{live/sizing.py}). Un conto
+\emph{netting} fa lo stesso da sé. Su un conto \emph{hedging} ogni
+\cod{TRADE\_ACTION\_DEAL} aprirebbe un ticket suo, e una vendita lascerebbe
+il lungo e il corto uno accanto all'altro: netto giusto, ma swap e margine
+doppi, e un kill-switch che apre invece di chiudere. Su questi conti
+\simbolo{submit\_order} passa da \file{live/brokers/mt5\_hedging.py}:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\simbolo{biglietti}, \simbolo{opposti}] I ticket aperti del simbolo
+    (il nome sul broker), dal più vecchio (\cod{time\_msc}, poi il numero), e
+    quelli dell'altro verso rispetto all'ordine.
+  \item[\simbolo{piano}] Le chiusure di quei ticket, FIFO e anche parziali,
+    poi l'apertura del resto. Ogni volume è un multiplo del passo e non sta
+    sotto il lotto minimo; un ticket non resta sotto il minimo dopo una
+    chiusura parziale (se ne chiude meno, o lo si salta e il resto si apre:
+    il netto resta quello chiesto); un resto sotto il minimo non parte, come
+    l'arrotondamento al lotto di un conto netting.
+  \item[\simbolo{esegui}] Un \cod{order\_send} per passo, con il campo
+    \cod{position} per le chiusure; si ferma al primo esito non pieno.
+    Aprire il resto dopo una chiusura rifiutata bloccherebbe due posizioni
+    opposte invece di ridurre.
+  \item[\simbolo{riassunto}] Gli esiti diventano un \cod{Fill} solo per il
+    motore: \cod{filled}, \cod{partial} (con la parte eseguita e il motivo
+    dello stop), \cod{pending}, \cod{rejected}, con il prezzo medio.
+\end{description}
+
+\noindent
+Le posizioni del simbolo contano tutte, anche quelle aperte a mano: è la
+stessa regola di \simbolo{get\_account}, che somma i ticket in una posizione
+netta (\simbolo{mt5\_positions\_to\_dict}). Sui conti netting
+\simbolo{submit\_order} è quello di prima, un ordine senza \cod{position}.
+\file{tests/prova\_mt5\_hedging.py} lo prova con un terminale finto che tiene i
+ticket come quello vero.
 
 \begin{attenzione}{Le credenziali restano su file locale}
 \percorsoHTTP{/api/brokers/credentials} legge e scrive un file sul computer
@@ -252,7 +290,7 @@ Un runner su un broker vero parte in simulazione: \cod{dry\_run} vero, il
 motore calcola gli ordini e non li invia. Gli ordini reali richiedono tre
 cose insieme, e nessuna basta da sola:
 
-\begin{codiceInterno}{python}{Quando un runner invia davvero}{dashboard/live\_runners.py:223}
+\begin{codiceInterno}{python}{Quando un runner invia davvero}{dashboard/live\_runners.py:224}
 def ordini_reali(runner: dict) -> bool:
     r = runner or {}
     return (str(r.get("broker") or "") in BROKER_REALI
@@ -388,8 +426,9 @@ il runner le tiene aggiornate con \simbolo{live.dati.ManutenzioneDati}.
     basta a sbagliare il calcolo), i simboli, la fonte e la chiave che le
     manca. Il registro riceve una riga per categoria, di tipo
     \cod{maintenance}: \enquote{data · earnings (pead\_classic): Polygon ·
-    quarterly filings (EPS), every day --- needs POLYGON\_API\_KEY in the
-    .env of the app}.
+    quarterly filings (EPS), every day --- the Polygon API key is missing:
+    set it in Settings, Brokers and data keys}
+    (\simbolo{chiavi\_richieste.avviso\_mancano}).
   \item[A ogni giro, in sottofondo] \simbolo{controlla} avvia le categorie
     scadute (\simbolo{fonti.in\_background}, un thread per categoria, mai due
     sulla stessa). Il ciclo non aspetta: decide con i file che ci sono.
@@ -468,6 +507,25 @@ tetto vale solo quando il futuro è visibile (in backtest, un titolo uscito dal
 listino). \file{tests/prova\_pead\_senza\_stato.py} confronta i segnali con
 la versione di prima, barra per barra.
 \end{attenzione}
+
+\subsubsection{Le strategie nella sandbox}
+
+Il live fa girare strategie e progetti con le regole del codice degli
+artefatti (\vediSez{sandbox}): il codice calcola e basta. I dati ausiliari che
+una strategia si procura da sé li scrive la sua porta dei dati
+(\file{data\_port.py}, l'unico file che può usare la rete e i moduli
+\pkg{data}; per esempio \simbolo{data.scarica\_yahoo.barre\_chiuse} e
+\simbolo{data.estendi}) in \file{data/live/<strategia>/}, con il deposito
+intatto; la strategia li legge con \simbolo{core.node\_data.custom\_rows}
+\cod{(categoria, campo, file)}: le righe grezze alla loro frequenza, con
+l'unione di \file{data/live} e il taglio di \cod{fine\_visibile} (nel replay e
+nel backtest sulle barre del live vede solo ciò che c'era). Una simulazione
+completa con la guardia accesa dà le stesse operazioni del backtest
+(\file{tests/prova\_live\_sandbox.py}, con le strategie della prova del live
+in \file{tests/fixtures/strategie\_live/}). Una strategia che interroga un
+modello locale lo fa con \simbolo{core.llm\_locale.ask}, con le risposte in
+cache: con temperatura 0 e seme fisso backtest e live leggono le stesse
+risposte.
 
 \subsubsection{Le serie degli overlay}
 
@@ -781,7 +839,7 @@ tolta, ma la scarica di nuovo.
 «Usato» non vuol dire «letto una volta». Dal vivo una strategia prepara i suoi
 dati dalla data d'inizio del backtest a ogni nuovo giorno
 (\simbolo{config\_live}), e \cod{news\_pressure} confronta il volume di
-notizie di oggi con una media espandente di tutta la storia: tagliare le
+notizie del giorno prima con una norma espandente di tutto l'archivio: tagliare le
 righe vecchie della cartella aprirebbe un buco fra la fine del deposito e ciò
 che resta, e cambierebbe le decisioni. Le barre del contesto sono l'eccezione
 perché il loro uso ha una finestra dichiarata.

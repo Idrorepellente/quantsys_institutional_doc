@@ -6,7 +6,7 @@
 \section{Una volta sola}\label{sez:promemoria-una-volta}
 
 \begin{itemize}[label = \casella, itemsep = 0pt, parsep = 1pt, topsep = 2pt, leftmargin = 2em]
-  \item Python 3.13, Node.js LTS, Git; l'ambiente \mbox{\file{.venv}} con
+  \item Python 3.13 (dalla 3.13.7), Node.js LTS, Git; l'ambiente \mbox{\file{.venv}} con
         \file{requirements.txt} e PyInstaller; \cod{npm ci} in
         \file{dashboard/electron} (\vediCap{computer}).
   \item Il repository delle release: pubblico, con il README; \cod{owner} e
@@ -15,9 +15,10 @@
   \item Il token fine-grained, solo sul repository delle release, con
         \voce{Contents: Read and write}, in un gestore di password
         (\vediSez{token}).
-  \item La firma, se possibile prima della prima distribuzione; con il
-        comando di firma, \cod{LYRA\_WIN\_PUBLISHER} uguale al CN
-        (\vediSez{firma}).
+  \item La firma, se possibile prima della prima distribuzione: su Windows
+        il certificato OV nel cloud (Certum) e \cod{LYRA\_WIN\_CERT\_SHA1}
+        con la sua impronta; con un comando di firma,
+        \cod{LYRA\_WIN\_PUBLISHER} uguale al CN (\vediSez{firma}).
   \item \cod{LYRA\_SITE\_DIR}, se il sito non sta accanto al progetto
         (\vediSez{sito-cartella}).
   \item Una build di prova installata su un computer pulito:

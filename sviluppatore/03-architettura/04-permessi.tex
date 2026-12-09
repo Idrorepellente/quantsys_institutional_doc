@@ -49,13 +49,12 @@ Cercando un decoratore \cod{@login\_required} sulle rotte della dashboard non
 se ne trova quasi nessuno. Non è una dimenticanza: il controllo è uno solo,
 globale, e sta in \file{dashboard/auth.py}.
 
-\begin{codiceInterno}{python}{La guardia, ridotta all'osso}{dashboard/auth.py:1565}
+\begin{codiceInterno}{python}{La guardia, ridotta all'osso}{dashboard/auth.py:1329}
 @app.before_request
 def _require_login():
     if request.endpoint in _PUBLIC_ENDPOINTS or request.path.startswith("/static/"):
         return None
-    if not session.get("uid") and (not _serve_account(request.path)
-                                   or request.path in _ANONIMO_AMMESSO):
+    if not session.get("uid") and not _serve_account(request.path):
         g.user = None
         return None            # <-- si lavora ANONIMI
     if not session.get("uid"):
@@ -71,7 +70,7 @@ def _require_login():
    grande maggioranza delle rotte.}
   {guardia-auth}
 
-\subsection{Le tre liste}
+\subsection{Le due liste}
 
 \begin{description}[leftmargin = 0pt, style = nextline, itemsep = 6pt]
 
@@ -87,13 +86,15 @@ def _require_login():
   \cod{auth\_verify}, \cod{auth\_reset}, \cod{static}, più i quattro
   dell'accesso con Google. Sono nomi di \emph{endpoint}, non percorsi.
 
-\item[\cod{\_ANONIMO\_AMMESSO} --- l'eccezione dentro l'eccezione]
-  Una voce sola: \percorsoHTTP{/api/marketplace/claim/aperte}. Alimenta il contatore
-  nella barra laterale, e senza account deve restituire un elenco vuoto
-  invece di un \cod{401} --- altrimenti ogni pagina mostrerebbe un errore a
-  chi non ha fatto l'accesso.
-
 \end{description}
+
+\noindent
+C'era una terza lista, \cod{\_ANONIMO\_AMMESSO}, con una voce sola: il
+contatore della voce «Refund» della barra laterale, che senza account doveva
+rispondere con un elenco vuoto invece di un \cod{401}. La voce non c'è più (le
+richieste di rimborso stanno in Messages), e con lei la lista: il pallino di
+Messages non chiede niente al server per chi non ha fatto l'accesso
+(\file{static/js/avviso\_messaggi.js} guarda \cod{.qs-avatar.anon}).
 
 \subsection{I quattro livelli, sopra la guardia}
 
@@ -126,6 +127,42 @@ distinzione è usata in modo consapevole: \percorsoHTTP{/admin}, \percorsoHTTP{/
 rispondono \cod{404}; le altre rotte di amministrazione, che riguardano
 impostazioni di cui l'esistenza non è un segreto, rispondono \cod{403}.
 \end{perche}
+
+\subsection{Chi amministra lo dice il sito}\label{sez:permessi-ruolo}
+
+\cod{auth.is\_admin()} e \cod{auth.is\_super\_admin()} chiedono prima al
+sito: \file{dashboard/ruolo\_sito.py} legge il ruolo da
+\percorsoHTTP{/api/app/ruolo} con il token di chi ha fatto l'accesso e lo
+ricorda cinque minuti per token. Il sito distingue il ruolo nominale
+(l'indirizzo in \cod{ADMIN\_EMAILS} o \cod{SUPER\_ADMIN}, o aggiunto dal
+pannello) da quello effettivo, che vuole anche la verifica in due passaggi
+accesa (\file{src/lib/amministratori.ts}): senza, gli strumenti da
+amministratore --- Admin e il pannello del marketplace, \voce{Delete} in
+Messages, vendite, piani, beta, candidature, raccolta --- non compaiono, e le
+rotte rispondono come a chiunque. Security lo dice a chi è nell'elenco e non
+l'ha accesa; accesa o spenta, il ruolo si richiede subito. Le rotte
+\percorsoHTTP{api/dashboard/*} dei pannelli accettano il segreto (lo
+sviluppo) o il token di chi amministra, e chi chiede è sempre l'account del
+token, mai un campo del corpo (\file{src/lib/pannello.ts}). Prima l'app
+installata non poteva mostrare Admin: chiedeva l'elenco con il segreto della
+dashboard, che non ha.
+
+\begin{perche}{Perché nessuna chiave in più}
+Una chiave da abbinare all'account sarebbe un segreto da custodire su ogni
+computer: è ciò che il segreto della dashboard non deve essere nell'app
+installata. Il token è già personale, scade e si revoca; il secondo fattore
+copre il furto della password. Chi entra solo con Google accende la verifica
+con il solo codice (\cod{conPassword} nello stato di \percorsoHTTP{/api/app/security}).
+\end{perche}
+
+\paragraph{Le tabelle con le regole del sito.} Assistenza, rimborsi e
+candidature hanno regole che il solo legare una query all'account non impone
+(una richiesta aperta per argomento, una per acquisto, le soglie del team):
+stanno in rotte proprie del sito (\percorsoHTTP{api/app/supporto/*},
+\percorsoHTTP{api/app/rimborsi/*}, \percorsoHTTP{api/app/candidature/*}), e il
+generatore del manifest toglie ogni query su quelle tabelle
+(\cod{TABELLE\_DEL\_SITO} in \file{build/gen\_query\_manifest.py}): nessuno le
+aggira chiamando a mano una query di una versione vecchia.
 
 \subsection{La scelta di fondo, e il suo prezzo}
 
@@ -180,9 +217,9 @@ a mano: ciò che non è elencato nasce aperto.
   \item Decidere se la rotta debba rispondere \cod{403} o \cod{404} a chi non
         è amministratore, e usare \simbolo{\_require\_admin()} per il secondo
         caso.
-  \item Se la risposta deve esserci anche per gli anonimi (un contatore, un
-        badge), aggiungerla a \cod{\_ANONIMO\_AMMESSO} e restituire un
-        risultato vuoto, non un errore.
+  \item Se a chiamarla è un elemento del guscio (un contatore, un pallino),
+        la pagina non la chiama per chi non ha fatto l'accesso, invece di
+        aspettarsi un errore.
 \end{enumerate}
 \end{pratica}
 

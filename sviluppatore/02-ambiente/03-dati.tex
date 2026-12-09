@@ -107,8 +107,8 @@ Mai \cod{base / "projects.json"}. Si scrive con \cod{workspace.file\_stato}
 radice, dove lo lasciava una versione di prima. Chi ha bisogno della lista
 dei ripieghi --- la cartella dell'utente, la temporanea --- usa
 \cod{candidati}: è la stessa per \cod{\_projects\_candidates} di
-\file{app.py}, \file{ui\_ext\_b.py}, \file{autopubblica.py} e
-\file{live\_runners.py}, che prima ne avevano una copia ciascuno. Un file
+\file{app.py}, \file{ui\_ext\_b.py} e \file{live\_runners.py}, che prima
+ne avevano una copia ciascuno. Un file
 nuovo va aggiunto a \simbolo{FILE\_STATO}, così chi aggiorna lo trova
 spostato.
 \end{pratica}
@@ -159,7 +159,9 @@ una cartella (o un file \file{.log}).
     perché possono avere un timeframe diverso dagli asset. \\
 \rigaTenue
 \file{data/rates/}      & Tassi di politica monetaria per valuta, da FRED. \\
-\file{data/news/}       & Archivio delle notizie. \\
+\file{data/news/}       & Archivio delle notizie (i titoli, un campione). \\
+\file{data/news\_volume/} & Gli articoli di ogni giorno per asset, contati da
+                          GDELT: li legge News-Pressure. \\
 \rigaTenue
 \file{data/earnings/}   & Date e sorprese degli utili, per simbolo. \\
 \file{data/fundamentals/} & Bilanci, per simbolo. \\
@@ -200,7 +202,13 @@ python scripts/download_polygon_m5.py      # intraday (serve POLYGON_API_KEY)
 \end{codiceInterno}
 
 \noindent
-Lo stesso si fa dall'interfaccia, in \voce{Data}, che chiama le rotte
+Le chiavi (\cod{FRED\_API\_KEY}, \cod{POLYGON\_API\_KEY}) si inseriscono in
+\percorso{Profile \freccia Brokers and data keys}, che le tiene in
+\file{chiavi\_dati.json} fra i file di stato (\file{core/chiavi\_dati.py},
+permessi \cod{0600}); \simbolo{dashboard.envload.load\_env} le mette
+nell'ambiente. Una variabile già impostata (il \file{.env} di una copia di
+sviluppo) vale quando nel Profilo la chiave non c'è; quella del Profilo vince,
+e togliendola torna quella di prima. Lo stesso si fa dall'interfaccia, in \voce{Data}, che chiama le rotte
 \cod{/api/data/download/<modalità>} e mostra l'avanzamento. La differenza è
 che dall'interfaccia il lavoro parte come \term{job} con un registro
 consultabile, dalla riga di comando no.

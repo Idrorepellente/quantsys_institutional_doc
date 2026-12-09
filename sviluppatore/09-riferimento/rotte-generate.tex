@@ -24,11 +24,10 @@
 \toprule
 \textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
 \midrule\endhead
-{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak account/\allowbreak autopubblica} & {\ttfamily\scriptsize api\_\allowbreak{}account\_\allowbreak{}autopubblica} \\
-\rigaTenue {\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak account/\allowbreak security} & {\ttfamily\scriptsize api\_\allowbreak{}account\_\allowbreak{}security} \\
-{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak profile} & {\ttfamily\scriptsize profile\_\allowbreak{}page} \\
-\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak security} & {\ttfamily\scriptsize security\_\allowbreak{}page} \\
-{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak subscription} & {\ttfamily\scriptsize subscription\_\allowbreak{}page} \\
+{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak account/\allowbreak security} & {\ttfamily\scriptsize api\_\allowbreak{}account\_\allowbreak{}security} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak profile} & {\ttfamily\scriptsize profile\_\allowbreak{}page} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak security} & {\ttfamily\scriptsize security\_\allowbreak{}page} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak subscription} & {\ttfamily\scriptsize subscription\_\allowbreak{}page} \\
 \bottomrule
 \end{longtable}
 
@@ -113,7 +112,9 @@
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak <strategy>/\allowbreak liquidity\_\allowbreak{}heatmap/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}liquidity\_\allowbreak{}heatmap} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak <strategy>/\allowbreak mms/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}mms} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak <strategy>/\allowbreak symbols} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}symbols} \\
-{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak <strategy>/\allowbreak zones/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}zones} \\
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak <strategy>/\allowbreak uscite} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}uscite} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak <strategy>/\allowbreak zones/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}zones} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak events/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}events} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak footprint/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}footprint} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak indicator\_\allowbreak{}template} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}indicator\_\allowbreak{}template} \\
 \rigaTenue {\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak visual/\allowbreak indicators} & {\ttfamily\scriptsize api\_\allowbreak{}visual\_\allowbreak{}indicators\_\allowbreak{}list, api\_\allowbreak{}visual\_\allowbreak{}indicators\_\allowbreak{}save} \\
@@ -171,9 +172,107 @@
 \midrule\endhead
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak artefatti} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}artefatti} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak artefatti/\allowbreak zip} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}artefatti\_\allowbreak{}zip} \\
-{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak feedback} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}feedback} \\
-\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak feedback/\allowbreak export} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}feedback\_\allowbreak{}export} \\
-{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak feedback/\allowbreak group} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}feedback\_\allowbreak{}group} \\
+{\scriptsize\sffamily GET DELETE} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak feedback} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}feedback, api\_\allowbreak{}admin\_\allowbreak{}feedback\_\allowbreak{}cancella\_\allowbreak{}tutti} \\
+\rigaTenue {\scriptsize\sffamily DELETE} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak feedback/\allowbreak <feedback\_\allowbreak{}id>} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}feedback\_\allowbreak{}cancella} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak feedback/\allowbreak export} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}feedback\_\allowbreak{}export} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak feedback/\allowbreak group} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}feedback\_\allowbreak{}group} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/admin\_raccolta.py --- area \cod{admin\_raccolta}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak raccolta} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}raccolta, api\_\allowbreak{}admin\_\allowbreak{}raccolta\_\allowbreak{}interruttore} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak raccolta/\allowbreak <ident>} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}raccolta\_\allowbreak{}file} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak raccolta/\allowbreak zip} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}raccolta\_\allowbreak{}zip} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/admin\_candidature.py --- area \cod{admin\_candidature}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak candidature} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}candidature} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak candidature/\allowbreak <ident>} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}candidature\_\allowbreak{}file} \\
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak candidature/\allowbreak soglie} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}candidature\_\allowbreak{}soglie} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak candidature/\allowbreak zip} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}candidature\_\allowbreak{}zip} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/candidature.py --- area \cod{candidature}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak candidature} & {\ttfamily\scriptsize api\_\allowbreak{}candidature\_\allowbreak{}candida, api\_\allowbreak{}candidature\_\allowbreak{}stato} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak candidature/\allowbreak <tipo>/\allowbreak <path:nome>} & {\ttfamily\scriptsize api\_\allowbreak{}candidature\_\allowbreak{}scheda} \\
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak candidature/\allowbreak consenso} & {\ttfamily\scriptsize api\_\allowbreak{}candidature\_\allowbreak{}consenso} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/messaggi\_supporto.py --- area \cod{messaggi\_supporto}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak supporto} & {\ttfamily\scriptsize api\_\allowbreak{}supporto\_\allowbreak{}apri} \\
+\rigaTenue {\scriptsize\sffamily GET POST DELETE} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak supporto/\allowbreak <thread\_\allowbreak{}id>} & {\ttfamily\scriptsize api\_\allowbreak{}supporto\_\allowbreak{}discussione, api\_\allowbreak{}supporto\_\allowbreak{}elimina, api\_\allowbreak{}supporto\_\allowbreak{}scrivi} \\
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak supporto/\allowbreak <thread\_\allowbreak{}id>/\allowbreak risolvi} & {\ttfamily\scriptsize api\_\allowbreak{}supporto\_\allowbreak{}risolvi} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak supporto/\allowbreak aperte} & {\ttfamily\scriptsize api\_\allowbreak{}supporto\_\allowbreak{}aperte} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/messaggi\_rimborsi.py --- area \cod{messaggi\_rimborsi}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET POST DELETE} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak rimborsi/\allowbreak <claim\_\allowbreak{}id>} & {\ttfamily\scriptsize api\_\allowbreak{}rimborsi\_\allowbreak{}discussione, api\_\allowbreak{}rimborsi\_\allowbreak{}elimina, api\_\allowbreak{}rimborsi\_\allowbreak{}scrivi} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak rimborsi/\allowbreak <claim\_\allowbreak{}id>/\allowbreak chiudi} & {\ttfamily\scriptsize api\_\allowbreak{}rimborsi\_\allowbreak{}chiudi} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/messaggi\_avviso.py --- area \cod{messaggi\_avviso}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak da-leggere} & {\ttfamily\scriptsize api\_\allowbreak{}messages\_\allowbreak{}da\_\allowbreak{}leggere} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/marketplace\_moderazione.py --- area \cod{marketplace\_moderazione}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily DELETE} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak marketplace/\allowbreak <artifact\_\allowbreak{}id>} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}marketplace\_\allowbreak{}delete} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak marketplace/\allowbreak <artifact\_\allowbreak{}id>/\allowbreak hide} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}marketplace\_\allowbreak{}hide} \\
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak admin/\allowbreak marketplace/\allowbreak <artifact\_\allowbreak{}id>/\allowbreak show} & {\ttfamily\scriptsize api\_\allowbreak{}admin\_\allowbreak{}marketplace\_\allowbreak{}show} \\
 \bottomrule
 \end{longtable}
 
@@ -209,14 +308,51 @@
 \rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak capabilities} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}capabilities} \\
 {\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}categories, api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}create} \\
 \rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak delete} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}delete} \\
-{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak empty} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}empty} \\
-\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak files} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}files} \\
-{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak kind} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}kind} \\
-\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak source\_\allowbreak{}template} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}source\_\allowbreak{}template} \\
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak download} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}download} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak empty} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}empty} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak files} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}files} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak kind} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}kind} \\
 {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak update} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}update} \\
 \rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak mms/\allowbreak generate} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}mms\_\allowbreak{}generate} \\
 {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak upload} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}upload} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak data} & {\ttfamily\scriptsize data\_\allowbreak{}page} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/data\_parametri.py --- area \cod{data\_parametri}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak parameters} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}parameters, api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}parameters\_\allowbreak{}save} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/data\_eventi.py --- area \cod{data\_eventi}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak categories/\allowbreak <name>/\allowbreak events} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}events, api\_\allowbreak{}data\_\allowbreak{}category\_\allowbreak{}events\_\allowbreak{}save} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/chiavi\_dati.py --- area \cod{chiavi\_dati}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak keys} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}keys, api\_\allowbreak{}data\_\allowbreak{}keys\_\allowbreak{}save} \\
+\rigaTenue {\scriptsize\sffamily DELETE} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak keys/\allowbreak <nome>} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}keys\_\allowbreak{}remove} \\
 \bottomrule
 \end{longtable}
 
@@ -252,6 +388,19 @@
 \bottomrule
 \end{longtable}
 
+\subsection{routes/data\_download\_dx.py --- area \cod{data\_download\_dx}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak dxfeed/\allowbreak symbol} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}dxfeed\_\allowbreak{}symbol} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak data/\allowbreak dxfeed/\allowbreak symbols} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}dxfeed\_\allowbreak{}symbols} \\
+\bottomrule
+\end{longtable}
+
 \subsection{routes/tempo\_reale.py --- area \cod{tempo\_reale}}
 \begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
 \toprule
@@ -260,12 +409,28 @@
 \toprule
 \textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
 \midrule\endhead
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak book/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}book} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak orderflow/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}orderflow} \\
 {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak recent} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}recent} \\
 \rigaTenue {\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak settings} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}settings, api\_\allowbreak{}realtime\_\allowbreak{}settings\_\allowbreak{}save} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak status} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}status} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak stream} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}stream} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak symbols} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}symbols} \\
 \rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak verify} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}verify} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/tempo\_reale\_scarica.py --- area \cod{tempo\_reale\_scarica}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak download} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}download} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak download/\allowbreak <job\_\allowbreak{}id>} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}download\_\allowbreak{}status} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak download/\allowbreak plan} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}download\_\allowbreak{}plan} \\
 \bottomrule
 \end{longtable}
 
@@ -381,6 +546,8 @@
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak available/\allowbreak overlays} & {\ttfamily\scriptsize api\_\allowbreak{}avail\_\allowbreak{}overlays} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak available/\allowbreak strategies} & {\ttfamily\scriptsize api\_\allowbreak{}avail\_\allowbreak{}strategies} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak available/\allowbreak weightmodes} & {\ttfamily\scriptsize api\_\allowbreak{}avail\_\allowbreak{}weightmodes} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak blueprint/\allowbreak install} & {\ttfamily\scriptsize api\_\allowbreak{}blueprint\_\allowbreak{}install} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak blueprint/\allowbreak options} & {\ttfamily\scriptsize api\_\allowbreak{}blueprint\_\allowbreak{}options} \\
 \rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak compile} & {\ttfamily\scriptsize api\_\allowbreak{}compile} \\
 {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak data/\allowbreak adapter/\allowbreak apply} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}apply} \\
 \rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak data/\allowbreak adapter/\allowbreak generate} & {\ttfamily\scriptsize api\_\allowbreak{}data\_\allowbreak{}generate} \\
@@ -452,12 +619,8 @@
 \rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak <artifact\_\allowbreak{}id>/\allowbreak riconcilia} & {\ttfamily\scriptsize marketplace\_\allowbreak{}riconcilia} \\
 {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak <artifact\_\allowbreak{}id>/\allowbreak scheda} & {\ttfamily\scriptsize marketplace\_\allowbreak{}modifica\_\allowbreak{}scheda} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak acquisti} & {\ttfamily\scriptsize marketplace\_\allowbreak{}acquisti} \\
-{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak claim/\allowbreak <claim\_\allowbreak{}id>} & {\ttfamily\scriptsize marketplace\_\allowbreak{}claim} \\
-\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak claim/\allowbreak <claim\_\allowbreak{}id>/\allowbreak chiudi} & {\ttfamily\scriptsize marketplace\_\allowbreak{}claim\_\allowbreak{}chiudi} \\
-{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak claim/\allowbreak <claim\_\allowbreak{}id>/\allowbreak messaggio} & {\ttfamily\scriptsize marketplace\_\allowbreak{}claim\_\allowbreak{}messaggio} \\
-\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak claim/\allowbreak <claim\_\allowbreak{}id>/\allowbreak verifica-integrita} & {\ttfamily\scriptsize marketplace\_\allowbreak{}claim\_\allowbreak{}integrita} \\
-{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak claim/\allowbreak <claim\_\allowbreak{}id>/\allowbreak verifica-performance} & {\ttfamily\scriptsize marketplace\_\allowbreak{}claim\_\allowbreak{}performance} \\
-\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak claim/\allowbreak aperte} & {\ttfamily\scriptsize marketplace\_\allowbreak{}claim\_\allowbreak{}aperte} \\
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak claim/\allowbreak <claim\_\allowbreak{}id>/\allowbreak verifica-integrita} & {\ttfamily\scriptsize marketplace\_\allowbreak{}claim\_\allowbreak{}integrita} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak claim/\allowbreak <claim\_\allowbreak{}id>/\allowbreak verifica-performance} & {\ttfamily\scriptsize marketplace\_\allowbreak{}claim\_\allowbreak{}performance} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak contestazioni} & {\ttfamily\scriptsize marketplace\_\allowbreak{}contestazioni} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak diagnostica} & {\ttfamily\scriptsize marketplace\_\allowbreak{}diagnostica} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak items} & {\ttfamily\scriptsize marketplace\_\allowbreak{}items\_\allowbreak{}api} \\
@@ -466,7 +629,7 @@
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak system-artifacts} & {\ttfamily\scriptsize marketplace\_\allowbreak{}system\_\allowbreak{}artifacts} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak system-artifacts/\allowbreak <kind>/\allowbreak <path:name>} & {\ttfamily\scriptsize marketplace\_\allowbreak{}system\_\allowbreak{}artifact} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak marketplace/\allowbreak video-check} & {\ttfamily\scriptsize marketplace\_\allowbreak{}video\_\allowbreak{}check} \\
-{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak <conversation\_\allowbreak{}id>} & {\ttfamily\scriptsize messages\_\allowbreak{}send, messages\_\allowbreak{}thread} \\
+{\scriptsize\sffamily GET POST DELETE} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak messages/\allowbreak <conversation\_\allowbreak{}id>} & {\ttfamily\scriptsize messages\_\allowbreak{}elimina, messages\_\allowbreak{}send, messages\_\allowbreak{}thread} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak feedback} & {\ttfamily\scriptsize feedback} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak marketplace} & {\ttfamily\scriptsize marketplace} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak marketplace/\allowbreak <artifact\_\allowbreak{}id>} & {\ttfamily\scriptsize marketplace\_\allowbreak{}item} \\
@@ -734,6 +897,21 @@
 \bottomrule
 \end{longtable}
 
+\subsection{ui\_ext\_studio\_fonti.py --- estensione v2}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak fonti} & {\ttfamily\scriptsize api\_\allowbreak{}studio\_\allowbreak{}fonti} \\
+\rigaTenue {\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak fonti/\allowbreak <nome>} & {\ttfamily\scriptsize api\_\allowbreak{}studio\_\allowbreak{}fonte, api\_\allowbreak{}studio\_\allowbreak{}fonte\_\allowbreak{}salva} \\
+{\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak fonti/\allowbreak <nome>/\allowbreak controlla} & {\ttfamily\scriptsize api\_\allowbreak{}studio\_\allowbreak{}fonte\_\allowbreak{}controlla} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak studio/\allowbreak api/\allowbreak fonti/\allowbreak <nome>/\allowbreak elimina} & {\ttfamily\scriptsize api\_\allowbreak{}studio\_\allowbreak{}fonte\_\allowbreak{}elimina} \\
+\bottomrule
+\end{longtable}
+
 \subsection{accesso\_locale.py --- dentro \cod{proteggi(app)}, all'avvio locale}
 \begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
 \toprule
@@ -748,5 +926,5 @@
 \end{longtable}
 
 \begin{nota}{Quanti sono}
-Questa tabella elenca \num{304} percorsi distinti, da \num{323} decoratori \cod{@route} su \num{40} moduli. Se i numeri non coincidono con quelli del progetto che si ha davanti, la tabella è vecchia: si rigenera con \file{strumenti/genera-rotte.py}.
+Questa tabella elenca \num{339} percorsi distinti, da \num{370} decoratori \cod{@route} su \num{53} moduli. Se i numeri non coincidono con quelli del progetto che si ha davanti, la tabella è vecchia: si rigenera con \file{strumenti/genera-rotte.py}.
 \end{nota}

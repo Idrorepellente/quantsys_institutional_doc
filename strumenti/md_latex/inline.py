@@ -27,8 +27,9 @@ from .testo import codice_in_linea, testo
 # Oltre questa lunghezza il codice in linea va a capo invece di stare in una
 # scatola. Nelle celle di tabella le colonne sono strette: la soglia e' più
 # bassa. Con degli spazi dentro conta di più: «x = 1» sta in una scatola,
-# un'istruzione intera no.
-SOGLIA_TESTO = 28
+# un'istruzione intera no. 26 e non 28: con IBM Plex Mono una scatola di 28
+# caratteri a fine riga esce dal margine.
+SOGLIA_TESTO = 26
 SOGLIA_TABELLA = 16
 SOGLIA_CON_SPAZI = 18
 

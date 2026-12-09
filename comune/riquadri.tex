@@ -1,0 +1,55 @@
+% ===========================================================================
+%  comune/riquadri.tex — i quattro riquadri del testo
+% ===========================================================================
+%
+%  Quattro soli, e ciascuno ha un lavoro preciso. Un documento con nove tipi di
+%  riquadro è un documento in cui nessun riquadro significa qualcosa.
+%
+%    \begin{nota}{titolo}        un chiarimento utile, saltabile       blu
+%    \begin{perche}{titolo}      perché è così e non altrimenti         grigio
+%    \begin{pratica}{titolo}     cosa fare, passo per passo             verde
+%    \begin{attenzione}{titolo}  qui si rompe qualcosa                  ruggine
+%
+%  Ognuno dice che cosa è con un'etichetta in maiuscolo spaziato sopra il
+%  titolo («NOTA», «IN PRATICA»…), nella lingua del documento: il colore da
+%  solo non si legge in bianco e nero, né da chi non distingue i colori. Il
+%  titolo si può lasciare vuoto: resta l'etichetta.
+%
+%  Un riquadro lungo si spezza fra due pagine. Se però dopo il salto ne
+%  resterebbe una riga sola, la pagina si allunga di quella riga (al massimo
+%  20pt, `enlargepage flexible') e il riquadro finisce dov'è: una riga staccata
+%  in cima alla pagina dopo si legge come un errore di impaginazione.
+% ===========================================================================
+
+%  L'etichetta e il titolo, nella testa del riquadro.
+%  #1 colore  #2 etichetta  #3 titolo (anche vuoto)
+\newcommand{\lyraTestaRiquadro}[3]{%
+  {\sffamily\medio\fontsize{7.5}{9}\selectfont\color{#1}\spaziato{\MakeUppercase{#2}}}%
+  \ifstrempty{#3}{}{\par\vspace{2.5pt}%
+    {\sffamily\bfseries\fontsize{10}{13}\selectfont\color{lyraInchiostro}#3}}}
+
+\tcbset{
+  lyra riquadro/.style n args = {3}{%
+    enhanced, breakable, enlargepage flexible = 20pt,
+    colback = #1!4!white, colframe = #1,
+    boxrule = 0pt, leftrule = 1.6pt, arc = 0pt, outer arc = 0pt,
+    left = 11pt, right = 11pt, top = 7pt, bottom = 7pt,
+    fontupper = \small,
+    title = {\lyraTestaRiquadro{#1}{#2}{#3}},
+    attach title to upper = {\par\vspace{5pt}},
+    before skip = 11pt, after skip = 11pt,
+  },
+}
+
+%  Un argomento facoltativo passa opzioni in più al riquadro: [compatto] per
+%  le pagine che devono stare in una facciata (quella delle convenzioni).
+\tcbset{compatto/.style = {top = 5pt, bottom = 5pt, before skip = 6pt, after skip = 6pt}}
+
+\newtcolorbox{nota}[2][]{
+  lyra riquadro = {lyraAccento}{\iflyraInglese Note\else Nota\fi}{#2}, #1}
+\newtcolorbox{perche}[2][]{
+  lyra riquadro = {lyraGrigio}{\iflyraInglese Why\else Perché così\fi}{#2}, #1}
+\newtcolorbox{pratica}[2][]{
+  lyra riquadro = {lyraPositivo}{\iflyraInglese In practice\else In pratica\fi}{#2}, #1}
+\newtcolorbox{attenzione}[2][]{
+  lyra riquadro = {lyraNegativo}{\iflyraInglese Warning\else Attenzione\fi}{#2}, #1}

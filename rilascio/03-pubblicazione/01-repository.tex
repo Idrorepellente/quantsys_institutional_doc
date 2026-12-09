@@ -25,9 +25,19 @@ copie leggono. Il codice resta dov'è, nel suo repository privato.
 \begin{perche}{Perché il README}
 GitHub crea il tag di una release solo sopra un commit, e un repository
 appena nato non ne ha nessuno: la prima pubblicazione fallirebbe. Il README è
-il commit più semplice. Il file può restare così, o dire in due righe che
-cosa si scarica da lì.
+il commit più semplice.
 \end{perche}
+
+\noindent
+Il README è anche la pagina che vede chi arriva al repository. Ce n'è uno
+pronto, in inglese come l'app: che cosa si scarica e da quale file per
+ciascun sistema, come si installa (con gli avvisi di SmartScreen e di macOS
+al primo avvio), come arrivano gli aggiornamenti, dove stanno i file
+dell'utente, che cosa fare quando qualcosa non va. Si copia nella radice del
+repository, con la cartella \file{assets/} dell'icona, e si salva con un
+commit. Rimanda alla pagina delle release con un collegamento relativo
+(\cod{../../releases}) e non a \file{releases/latest}: le versioni beta escono
+come pre-release, e \file{releases/latest} non le mostra.
 
 \subsection{Scriverlo nel progetto}
 

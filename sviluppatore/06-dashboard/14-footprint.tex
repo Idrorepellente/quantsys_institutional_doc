@@ -216,6 +216,9 @@ c'è nel file e le date (\texttt{AAPL\_D1} → \texttt{AAPL},
 
 \subsection{Il disegno nella View}
 
+Il footprint del tempo reale c'è solo con dxFeed, che manda il lato di ogni
+scambio (\vediSez{tempo-reale-dx}): con Finnhub la voce è spenta («Finnhub
+sends no order flow») e il motivo completo è nella riga di stato.
 \file{visual\_footprint.js} crea un controllore (\simbolo{LyraFootprint.create})
 con la primitiva attaccata alla serie principale. Il tipo \cod{footprint} è
 una serie a candele; \simbolo{fpNuovoAsset} lo sceglie quando l'asset ha i dati

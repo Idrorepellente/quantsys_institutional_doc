@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/strategies-blueprint.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: strategies/GUIDE_STRATEGIE_BLUEPRINT.md dell'app (sha256 fb15ac2cbf01).
+%  Fonte: strategies/GUIDE_STRATEGIE_BLUEPRINT.md dell'app (sha256 f5cd26b32a0f).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -30,6 +30,12 @@ The advantage over code is not power --- a blueprint does fewer things than a
 imports to get wrong, no class contracts to respect, no method signatures to
 guess. If the graph is valid, the strategy runs.
 
+Studio and the agent install a blueprint the same way: the system compiles the
+graph on the server, checks the module like any artifact code (it runs in
+Lyra's sandbox), runs it the way the engine runs it, installs it with Lyra's
+launcher and keeps the graph next to it (\cod{blueprint.json}). The code always
+comes from the graph: editing it by hand is lost at the next save.
+
 One of the things a blueprint does not do is \textbf{sizing}. The terminal blocks
 emit buy/sell pulses, not weights: the compiled strategy always issues
 \cod{strength=1.0} (or \cod{0.0} to close) and leaves the capital allocation to the
@@ -40,7 +46,7 @@ code: see \mdCodiceLungo{strategies/\allowbreak{}GUIDE\_\allowbreak{}STRATEGIE\_
 
 \chapter{The format}\label{blueprint:the-format}
 
-A single JSON object, with two lists.
+A single JSON object, with two lists and, optionally, the settings.
 
 \begin{mdCodice}{json}{JSON}
 {
@@ -69,7 +75,32 @@ A single JSON object, with two lists.
 (the \cod{cross\_dn} node, of type \cod{cross\_below}, is what handles the exit)
 
 This is a complete strategy: it buys when the 20-period average crosses above
-the 50-period one, and exits when it crosses back below.
+the 50-period one, and exits when it crosses back below. Without \cod{settings} it
+runs on daily bars (D1) of single stocks (\cod{equity\_stock}).
+
+\section{\cod{settings}}\label{blueprint:settings}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.170\linewidth-2\tabcolsep\relax}L{\dimexpr 0.272\linewidth-2\tabcolsep\relax}L{\dimexpr 0.558\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{field} & \textbf{default} & \textbf{meaning} \\
+\midrule\endfirsthead
+\toprule
+\textbf{field} & \textbf{default} & \textbf{meaning} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{timeframe} & \cod{\textquotedbl{}D1\textquotedbl{}} & the bars the strategy decides on: \cod{D1}, \cod{H4}, \cod{H1}, \cod{M30}, \cod{M15}, \cod{M5}. Periods count bars of this timeframe: \cod{sma(period=20)} on H1 is 20 hours. \\
+\rigaTenue \cod{markets} & \cod{[\textquotedbl{}equity\_stock\textquotedbl{}]} & the markets it trades: ids of the tradable categories (\cod{equity\_stock}, \cod{equity\_etf}, \cod{fx\_spot}, \cod{crypto}, ... and those the user created on the Data page). The catalogue in your prompt lists them. \\
+\end{longtable}
+\endgroup
+
+\begin{mdCodice}{json}{JSON}
+"settings": {"timeframe": "H1", "markets": ["fx_spot"]}
+\end{mdCodice}
+
+The strategy trades only the symbols of its markets, and the backtest loads
+their bars at its timeframe (from the Data page). The settings are kept with
+the graph and reopen with it.
 
 \section{\cod{nodes}}\label{blueprint:nodes}
 
@@ -82,7 +113,7 @@ the 50-period one, and exits when it crosses back below.
 \textbf{field} & \textbf{required} & \textbf{meaning} \\
 \midrule\endhead
 \bottomrule\endlastfoot
-\cod{id} & yes & unique name in the graph. Use meaningful names (\cod{sma\_fast}), not \cod{n1}: you need them to wire things up, and whoever rereads the graph needs them to understand it. \\
+\cod{id} & yes & unique name in the graph: letters, digits, \cod{\_} and \cod{-}. Use meaningful names (\cod{sma\_fast}), not \cod{n1}: you need them to wire things up, and whoever rereads the graph needs them to understand it. \\
 \rigaTenue \cod{type} & yes & one of the catalogue types. Inventing one makes compilation fail. \\
 \cod{params} & no & parameters of the block. Those not listed take the default value. \\
 \end{longtable}
@@ -105,6 +136,47 @@ the 50-period one, and exits when it crosses back below.
 \rigaTenue \cod{fromPort} & no & \cod{\textquotedbl{}out\textquotedbl{}} (default) or \cod{\textquotedbl{}not\textquotedbl{}} \\
 \end{longtable}
 \endgroup
+
+\section{Numbers and true/false}\label{blueprint:numbers-and-truefalse}
+
+Two kinds of value travel on the links:
+
+\begin{itemize}
+\item \textbf{numbers} --- \cod{price}, \cod{constant}, \cod{int\_const}, the \cod{data\_*} blocks, \cod{sma},
+\cod{ema}, \cod{rsi}, the arithmetic (\cod{add}, \cod{sub}, \cod{mul}, \cod{div}, \cod{expr});
+\item \textbf{true/false} --- \cod{bool\_const}, the comparisons (\cod{greater\_than}, \cod{less\_than},
+\cod{cross\_above}, \cod{cross\_below}) and the logic (\cod{and}, \cod{or}).
+\end{itemize}
+
+Every input wants one kind: the indicators, the arithmetic and the comparisons
+take numbers; \cod{and}, \cod{or}, \cod{buy} and \cod{sell} take true/false; the price-level
+exits take a number. A number wired into \cod{buy} is an error: compare it first
+(\cod{greater\_than} against a \cod{constant}). The check tells you which link and why.
+
+\section{Parameters}\label{blueprint:parameters}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.185\linewidth-2\tabcolsep\relax}L{\dimexpr 0.293\linewidth-2\tabcolsep\relax}L{\dimexpr 0.522\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{parameter} & \textbf{blocks} & \textbf{allowed} \\
+\midrule\endfirsthead
+\toprule
+\textbf{parameter} & \textbf{blocks} & \textbf{allowed} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\cod{field} & \cod{price} & \cod{open}, \cod{high}, \cod{low}, \cod{close}, \cod{volume} \\
+\rigaTenue \cod{field} & \cod{data\_*} & a field name (lowercase, digits, \cod{\_}); the known ones are in the catalogue --- another name works only if the data files have that column, and the check warns \\
+\cod{currency} & \cod{data\_rates} & three letters (\cod{USD}, \cod{EUR}, ...) \\
+\rigaTenue \cod{value} & \cod{constant}, \cod{int\_const} & a finite number (\cod{int\_const}: a whole one) \\
+\cod{value} & \cod{bool\_const} & \cod{1} or \cod{0} \\
+\rigaTenue \cod{period} & \cod{sma}, \cod{ema}, \cod{rsi} & a whole number of bars, 1 to 5000 (RSI from 2) \\
+\cod{formula} & \cod{expr} & only \cod{a}, \cod{b}, numbers, \cod{+\ -\ *\ /}, the sign and brackets (no powers, no functions) \\
+\rigaTenue \cod{atr\_mult} & \cod{stop\_loss}, \cod{take\_profit} & a number above 0, up to 100 \\
+\cod{atr\_period} & \cod{stop\_loss}, \cod{take\_profit} & a whole number of bars, 1 to 1000 \\
+\end{longtable}
+\endgroup
+
+Unknown parameters are ignored, with a warning.
 
 \chapter{Where the prices come from}\label{blueprint:where-the-prices-come-from}
 
@@ -161,13 +233,14 @@ edge cross_up -> enter.signal
 edge cross_dn -> exit.signal
 \end{mdCodiceSemplice}
 
-Only two rules:
+Three rules:
 
 \begin{itemize}
 \item \mdCodiceLungo{node \textless{}id\textgreater{} =\allowbreak{} \textless{}type\textgreater{}(\allowbreak{}par=\allowbreak{}value,\allowbreak{} .\allowbreak{}.\allowbreak{}.\allowbreak{})} --- the brackets are omitted when there
 are no parameters;
 \item \mdCodiceLungo{edge \textless{}from\textgreater{} -\textgreater{} \textless{}to\textgreater{}.\allowbreak{}\textless{}port\textgreater{}} --- with \cod{\ not} at the end to take the negative
-branch of a comparison.
+branch of a comparison;
+\item \cod{set\ timeframe\ =\ H1} and \mdCodiceLungo{set markets =\allowbreak{} fx\_\allowbreak{}spot,\allowbreak{} crypto} --- the settings.
 \end{itemize}
 
 Empty lines and lines starting with \cod{\#} are ignored. If a line is wrong,
@@ -229,19 +302,48 @@ The validator warns you if you do it.
 \begin{enumerate}
 \item \textbf{Every declared input must be connected.} A \cod{greater\_than} node without
 \cod{b} connected does not compile. There are no optional inputs.
-\item \textbf{An input accepts a single connection.} To combine two conditions use an
-\cod{and} / \cod{or} node.
+\item \textbf{An input accepts a single connection, of its kind} (number or
+true/false, see above). To combine two conditions use an \cod{and} / \cod{or} node.
 \item \textbf{At least one \cod{buy} is required.} A graph with no actions compiles but
-never trades: it is rejected.
+never trades: it is rejected. Without \cod{sell} and without exits a position
+never closes: the check warns.
 \item \textbf{No cycles.} Connections go from the sources to the actions. A node cannot
 depend, directly or indirectly, on itself.
 \item \textbf{Protective exits come in two alternative families.} Either the ATR ones
 (\cod{stop\_loss}, \cod{take\_profit}, which are configuration nodes with no
 connections), or the value ones (\cod{stop\_loss\_value}, \cod{take\_profit\_value},
-which receive a price level from the graph). Mixing them is an error.
+which receive a price level from the graph). Mixing them is an error. At
+most one block of each; \cod{stop\_loss} alone (or \cod{take\_profit} alone) is fine;
+with both, the same \cod{atr\_period}.
 \item \textbf{Terminal nodes have no outputs.} \cod{buy}, \cod{sell} and the protections cannot
 appear as the \cod{from} of a connection.
+\item \textbf{Parameters and settings within their range} (tables above).
 \end{enumerate}
+
+Blocks that reach no action or exit are left out of the compiled strategy ---
+the check warns about them --- and so is the data they would read.
+
+\chapter{How the compiled strategy behaves}\label{blueprint:how-the-compiled-strategy-behaves}
+
+\begin{itemize}
+\item \textbf{Long or flat.} \cod{buy} opens a position (or keeps it), \cod{sell} closes it.
+No short positions. If both are true on the same bar, \cod{sell} wins.
+\item \textbf{Warm-up}: no signal on the first 60 bars of a symbol.
+\item \textbf{Exits}: \cod{stop\_loss} / \cod{take\_profit} put the stop and the target at
+\cod{atr\_mult} x ATR(\cod{atr\_period}) from the entry price (the ATR of the last
+closed bar before the entry). \cod{stop\_loss\_value} / \cod{take\_profit\_value} take
+the level your graph computes on the bar of the decision (for example 0.95 x
+an EMA of the lows) and keep it for the life of the position. The engine's
+catastrophic stop (-20\%) stays underneath in every case.
+\item \textbf{Data blocks} read the value published up to each bar (no look-ahead).
+\cod{data\_earnings}, \cod{data\_fundamentals}, \cod{data\_news} and \cod{data\_mms} read the
+symbol's own file; \cod{data\_macro} and \cod{data\_rates} are the same for every
+symbol. Before the backtest Lyra downloads the missing data it can (with the
+app's data keys); if a data block still has no data for \textbf{any} symbol of the
+strategy, the backtest stops and names it (it would read 0 on every bar). If
+only some symbols lack it, on those the block reads 0, and the log says how
+many.
+\end{itemize}
 
 \chapter{How to proceed}\label{blueprint:how-to-proceed}
 
@@ -298,9 +400,9 @@ forced to do what it cannot do produces a strategy that looks right and is not
 \chapter{Maintenance}\label{blueprint:maintenance}
 
 A node graph \textbf{has no models to retrain}: it computes indicators and
-comparisons on a series, and today's result depends only on today's data. It
-does not even use auxiliary data --- the \cod{data\_*} nodes read series that the
-system aligns by itself.
+comparisons on a series, and today's result depends only on the data up to
+today. The \cod{data\_*} blocks read series the system downloads and aligns by
+itself (declared in the compiled strategy as \cod{required\_external\_data}).
 
 For this reason the generated code declares \cod{maintenance=\{\}}, that is ``no
 maintenance''. It is not an oversight: it is information, and the system uses it

@@ -4,8 +4,9 @@
 \section{Una fonte di dati: tenere aggiornata una categoria}\label{sez:nuova-fonte}
 
 Una \emph{categoria} è una cartella di \pkgDati{} (Settings › Data › Data
-categories): \cod{earnings}, \cod{fundamentals}, \cod{news}, \cod{rates},
-\cod{macro}, \cod{mms}, o una creata dall'utente. Un componente dichiara
+categories): \cod{earnings}, \cod{fundamentals}, \cod{news},
+\cod{news\_volume}, \cod{rates}, \cod{macro}, \cod{mms}, o una creata
+dall'utente. Un componente dichiara
 quali legge in \cod{required\_external\_data} e ogni quanto vanno aggiornate
 in \cod{maintenance}. La \emph{fonte} è il codice che sa procurare i dati di
 una categoria e li tiene aggiornati: \file{data/fonti/} per quelle di
@@ -39,8 +40,11 @@ vedeva il trimestre nuovo, e nessun messaggio lo diceva.
 \cod{fundamentals} & Polygon, stesso endpoint e stessa regola (la risposta
   si riusa nello stesso giro) & \cod{POLYGON\_API\_KEY} & 90 g \\
 \rigaTenue
-\cod{news} & Polygon; GDELT senza chiave. Riparte dal giorno dell'ultima
-  notizia del file & --- & 1 g \\
+\cod{news} & Polygon; GDELT senza chiave, per rilevanza (le 60 più
+  rilevanti del mese, una richiesta ogni 5,5~s). Riparte dal giorno
+  dell'ultima notizia del file & --- & 1 g \\
+\cod{news\_volume} & GDELT, gli articoli di ogni giorno contati
+  (\cod{TimelineVolRaw}), non campionati: per News-Pressure & --- & 1 g \\
 \cod{rates} & FRED, tasso in vigore per valuta (otto valute) &
   \cod{FRED\_API\_KEY} & 7 g \\
 \rigaTenue
@@ -53,11 +57,19 @@ vedeva il trimestre nuovo, e nessun messaggio lo diceva.
 \end{center}
 
 \noindent
-Le chiavi si leggono dall'\file{.env} dell'app (\simbolo{dashboard.envload}).
-La chiave Polygon della pagina Data resta nel browser e non serve agli
-aggiornamenti automatici. Un \file{\_source.py} in una categoria di sistema
-prende il posto della fonte di sistema: gli utili da un altro provider si
-scrivono lì.
+Le chiavi si inseriscono in \percorso{Profile \freccia Brokers and data keys}: una riga
+per ogni chiave che una fonte nomina in \cod{REQUIRES}, di sistema o
+dell'utente (\file{data/fonti/chiavi\_richieste.py}, che dà anche il nome da
+mostrare: \cod{ALPHA\_VANTAGE\_API\_KEY} diventa «Alpha Vantage API key»).
+Stanno in \file{chiavi\_dati.json} nella cartella di stato
+(\file{core/chiavi\_dati.py}, permessi \cod{0600}) e valgono più
+dell'ambiente; \simbolo{dashboard.envload.load\_env} le applica e le rilegge
+se il file cambia, così un runner già avviato trova la chiave appena inserita.
+Il valore non torna mai alla pagina (l'origine e le ultime quattro cifre), e il
+codice comprato non ne riceve nessuna. La chiave Polygon che il browser teneva
+per \voce{Refresh caches} passa al computer al primo avvio. Un
+\file{\_source.py} in una categoria di sistema prende il posto della fonte di
+sistema: gli utili da un altro provider si scrivono lì.
 
 \subsection{Il contratto}
 
@@ -67,10 +79,11 @@ import pandas as pd
 import requests
 
 DESCRIPTION = "Acme Data - daily sentiment"   # pagina Data e registro del runner
-REQUIRES = ["ACME_API_KEY"]                   # nell'.env dell'app
+REQUIRES = ["ACME_API_KEY"]                   # in Profile > Brokers and data keys
 EVERY_DAYS = 1                                # se la strategia non dichiara la cadenza
 KEY = "index"                                 # o una lista di colonne
 AFTER_ONLY = True                             # serie: solo dopo l'ultima data
+HISTORY = "2015-01-01"                        # dove comincia "Download history"
 
 def fetch(name, since, until, *, base_path, log):
     start = "2015-01-01"
@@ -90,9 +103,11 @@ def fetch(name, since, until, *, base_path, log):
 \noindent
 \cod{fetch} riceve il nome del file senza estensione (un simbolo nelle
 categorie 1:1, un file condiviso nelle 1:N), \cod{since} --- l'ultima data
-che il file ha già, \cod{None} se il file non c'è --- e \cod{until}, la data
-fin dove servono i dati. Restituisce righe: anche righe che il file ha già,
-che non entrano due volte. Tre funzioni facoltative:
+che il file ha già, \cod{None} se il file non c'è; in \voce{Download history}
+con \cod{HISTORY}, il primo giorno di un anno --- e \cod{until}, la data fin
+dove servono i dati. Restituisce righe: anche righe che il file ha già, che
+non entrano due volte. Riceve \cod{params} (i valori di \cod{PARAMETERS}) solo
+se lo chiede. Le funzioni facoltative:
 
 \begin{center}
 \begin{tabular}{@{}L{26mm}L{112mm}@{}}
@@ -103,7 +118,8 @@ che non entrano due volte. Tre funzioni facoltative:
 \cod{files} & \cod{(base\_path, symbols, context)}: quali file aggiornare.
   Senza: i simboli dei componenti nelle 1:1 (tutti i file della cartella da
   \voce{Update now}), i file presenti nelle 1:N. \cod{context} è
-  \cod{live}, \cod{backtest} o \cod{manual}. \\
+  \cod{live}, \cod{backtest}, \cod{manual} o \cod{download} (tutti gli
+  asset di \file{data/assets}). \\
 \cod{due} & \cod{(name, since, info, now)}: se vale la pena chiedere adesso;
   gli utili la usano per non chiedere ogni giorno quattrocento bilanci che
   non sono cambiati. \cod{info["controllato"]} è l'ultimo controllo del
@@ -111,6 +127,17 @@ che non entrano due volte. Tre funzioni facoltative:
 \rigaTenue
 \cod{after\_update} & \cod{(base\_path, result, log)}: ciò che dipende
   dalle righe nuove; la fonte \cod{macro} estende il risk-off macro. \\
+\rigaTenue
+\cod{history} & \cod{(params)}: come \cod{HISTORY}, quando dipende da un
+  parametro (le news dall'anno scelto nei Settings della card). \\
+\cod{annuncia} & \cod{(names)}: una riga per il registro prima di partire,
+  da dove vengono i dati e quanto ci vorrà almeno; anche nella domanda della
+  pagina. \\
+\rigaTenue
+\cod{download} & \cod{(base\_path, *, log, avanzamento, ferma)}: il
+  \voce{Download history} fatto dalla fonte stessa (MMS: \voce{Generate for
+  every asset}). Vuole anche \cod{download\_info(base\_path)}, che dice
+  alla pagina etichetta, aiuto e domanda. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -166,10 +193,145 @@ backtest & all'avvio, \emph{prima} di \cod{prepare\_extra\_data}: ogni
   categoria dichiarata si estende fino alla fine del periodo; se un altro
   lavoro la sta aggiornando, si aspetta che finisca. \\
 \rigaTenue
-pagina Data & \voce{Update now}, un job su tutti i file della categoria. \\
+pagina Data & \voce{Update now}, un lavoro di tipo \cod{data} sui file che
+  la categoria ha già (senza file la card lo dice e spegne il pulsante); e
+  \voce{Download history}, lo storico di tutti gli asset (sotto). \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\subsection{Update e download}\label{sez:fonte-storico}
+
+\voce{Update now} estende i file che ci sono, come il runner: con 0 file non
+c'è niente da estendere. Lo storico di tutti gli asset lo scarica
+\voce{Download history} (\file{data/fonti/\_storico.py}), costruito su ciò
+che la fonte dice già:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Quali file] \cod{files(base\_path, asset, "download")} sugli asset di
+    \file{data/assets}; senza \cod{files()}, uno per asset nelle 1:1, i
+    presenti nelle 1:N.
+  \item[Da quando] \cod{HISTORY} (una data) o \cod{history(params)}. Senza,
+    un file che manca nasce con tutta la storia che \cod{fetch(since=None)}
+    dà, e gli altri si aggiornano.
+  \item[Come] prima l'aggiornamento dei file presenti, con la stessa funzione
+    di \voce{Update now}; poi un anno alla volta per \emph{tutti} i file, dal
+    più recente (\file{data/fonti/\_finestre.py}: dal 1° gennaio al 1°
+    gennaio dopo, così nessun giorno resta fuori comunque la fonte legga i
+    limiti). Un file già coperto chiede solo i giorni prima di dove parte; fin
+    dove arriva ogni file si scrive in \file{.aggiornamenti.json}
+    (\cod{storico\_da}), così Stop e rilancio riprendono senza chiedere nulla
+    due volte. Un file che fallisce si ferma da solo; una fonte che si ferma
+    (chiave rifiutata, provider irraggiungibile) ferma tutto.
+\end{description}
+
+\noindent
+Le righe passano dallo stesso passo dell'update (\file{data/fonti/\_passo.py}:
+\cod{fetch}, il controllo dei parametri, l'estensione), quindi quelle già nei
+file non cambiano mai, anche all'indietro per una serie \cod{AFTER\_ONLY}. Il
+lavoro è \cod{data\_download\_<categoria>}, con la barra e la stima;
+\simbolo{data.estendi.rinnova} tiene valido il blocco di un lavoro che dura ore.
+
+\subsection{I parametri}
+
+Una fonte può lasciare delle scelte a chi la usa. Le dichiara in
+\cod{PARAMETERS} (\file{data/fonti/\_parametri.py}), e la pagina Data le
+mostra nel menu \voce{Settings} della card (\file{dashboard/routes/data\_parametri.py}):
+
+\begin{codiceInterno}{python}{Due parametri}{data/<categoria>/\_source.py}
+PARAMETERS = [
+    {"name": "region", "type": "choice", "choices": ["us", "eu"], "default": "us",
+     "label": "Region", "help": "Which listing of the provider"},
+    {"name": "days", "type": "int", "min": 1, "max": 3650, "default": 365},
+]
+\end{codiceInterno}
+
+\noindent
+Tipi: \cod{int} e \cod{float} (\cod{min}, \cod{max}, \cod{step}),
+\cod{bool}, \cod{choice} (\cod{choices}: valori, o coppie valore ed
+etichetta), \cod{text}. I valori stanno in \file{data/.parametri.json} e sono
+gli stessi per pagina Data, backtest, runner live e View; le funzioni li
+ricevono in \cod{params} solo se lo chiedono, così le fonti di prima
+funzionano come prima.
+
+\begin{perche}{Perché un cambio può ricostruire il deposito}
+Un parametro con \cod{changes\_data} (vero se manca) cambia le righe. Se i
+file nuovi si aggiungessero a quelli vecchi, uno stesso file mescolerebbe righe
+fatte con valori diversi, e backtest e live leggerebbero cose diverse. Così
+ogni aggiornamento fotografa i valori all'inizio e si ferma prima di scrivere
+se cambiano; i valori con \cod{changes\_data} sono registrati con i file come
+firma; quando cambiano, la pagina chiede prima (409 con la domanda) e il
+deposito si ricostruisce in una cartella a parte, che sostituisce i file
+vecchi solo se arrivano tutti (\file{data/fonti/\_ricostruzione.py}). Il live
+toglie le sue copie fatte con i valori di prima, e la versione della categoria
+cambia perché ricarichi.
+\end{perche}
+
+\subsection{Gli eventi}
+
+Le righe che sono fatti con un istante (un dividendo, una riunione, un
+deposito) possono comparire come bollini sull'asse del tempo della View
+(\vediSez{view-eventi}). Una categoria è fatta di eventi solo se lo dichiara:
+
+\begin{codiceInterno}{python}{Una categoria di eventi}{data/<categoria>/\_source.py}
+EVENTS = {"name": "Dividends", "badge": "D", "color": "#2f7ab8",
+          "time": "ex_date", "text": "{amount} per share"}
+\end{codiceInterno}
+
+\noindent
+Ogni chiave è facoltativa: \cod{name} (il nome della categoria se manca),
+\cod{badge} (uno o due caratteri), \cod{color}, \cod{time} (la colonna con
+l'istante; le date del file se manca), \cod{text} (le colonne fra graffe) o
+\cod{columns}. Il pulsante \voce{Events} della card fa lo stesso senza
+toccare il file: scrive nel manifest delle categorie solo ciò che è diverso
+dalla fonte (\rotta{GET/POST}{/api/data/categories/<name>/events}). I lettori
+stanno in \file{data/eventi\_lettori.py} (le categorie del sistema, che
+dichiarano tutte \cod{EVENTS}) e \file{data/eventi\_generico.py} (le altre,
+1:1 e 1:N, al più \num{5000} eventi); le dichiarazioni in
+\file{data/eventi\_dichiarazioni.py}; l'ingresso, con cache e firma, in
+\file{data/eventi\_ausiliari.py}.
+
+\subsection{Scriverla nello Studio, senza riavviare}\label{sez:fonte-studio}
+
+\voce{Studio › Data sources}, quinta famiglia dopo le metriche, elenca le
+categorie con lo stato della loro porta (\file{data/fonti/codice.py}):
+\cod{system} (un modulo di \file{data/fonti/}, in sola lettura),
+\cod{custom} (una copia propria di una di sistema), \cod{yours},
+\cod{no source}, \cod{error}. Le rotte stanno in
+\file{dashboard/ui\_ext\_studio\_fonti.py}, il pannello in
+\file{dashboard/static/js/studio/fonti\_dati.js}; la pagina Data ci porta con
+\voce{Write source}, \voce{View source}, \voce{Edit source} o \voce{Fix
+source} (\cod{/studio?tab=source\&source=<categoria>}).
+
+\begin{itemize}
+  \item \voce{+} crea una categoria con il modello
+        (\file{data/fonti/modello.py}) e il tipo 1:1 o 1:N; prima del Save non
+        si scrive niente.
+  \item \voce{Customize} mette nell'editor una copia della porta di sistema;
+        salvata diventa \file{data/<categoria>/\_source.py}. Il cestino toglie
+        solo \file{\_source.py}: la categoria e i suoi file restano.
+  \item \voce{Check} e \voce{Save} controllano sintassi, caricamento e
+        \textbf{contratto} (\file{data/fonti/contratto.py}): le firme di
+        \cod{fetch}, \cod{files}, \cod{due}, \cod{after\_update},
+        \cod{annuncia}, \cod{history}, \cod{download}, \cod{download\_info};
+        le costanti \cod{KEY}, \cod{SINCE}, \cod{FORMAT}, \cod{AFTER\_ONLY},
+        \cod{EVERY\_DAYS}, \cod{REQUIRES}, \cod{HISTORY}; \cod{PARAMETERS} e
+        \cod{EVENTS}. Ogni problema porta alla sua riga; Save rifiuta un
+        codice con errori. Il file si scrive accanto e si sostituisce in un
+        colpo (\cod{os.replace}, con nuovi tentativi su Windows).
+\end{itemize}
+
+\noindent
+\textbf{Senza riavvio.} Le porte delle categorie si caricano dal testo del
+file (\cod{compile} dei byte: niente \file{.pyc} vecchi), con la cache legata
+a \cod{(mtime\_ns, dimensione)}; il Save la svuota
+(\simbolo{dimentica\_fonte}), e il primo uso dopo legge la porta nuova:
+runner già avviati, backtest, pagina Data. Un runner rilegge \cod{EVERY\_DAYS}
+quando la cadenza veniva dalla porta (\simbolo{fonti.cadenza\_della\_fonte}).
+Una porta scritta nello Studio è codice dell'utente sul suo computer e gira
+senza sandbox, come un \file{\_source.py} scritto a mano. Nell'app
+installata le porte di sistema si leggono perché \file{build/lyra-backend.spec}
+porta il testo di \file{data/fonti/}.
 
 \noindent
 Quando e come è andato ogni aggiornamento sta in
@@ -190,16 +352,16 @@ le 16:30 di New York e le feature MMS solo sulle barre chiuse.
 
 \begin{pratica}{Dare una fonte a una categoria}
 \begin{enumerate}
-  \item Pagina Data, card della categoria: \voce{Create source file}. Crea
-        \file{data/<categoria>/\_source.py} dal modello
-        (\file{data/fonti/modello.py}) e non sovrascrive un file che c'è.
-  \item Scrivere \cod{fetch}; le chiavi nell'\file{.env} dell'app, mai nel
-        file.
-  \item \voce{Update now}: il job dice quante righe sono entrate e quali
-        file sono falliti; la card mostra l'esito.
-  \item Una fonte che non si carica (un errore di sintassi) compare in rosso
-        sulla card e nel piano del runner, e si riprova solo quando il file
-        cambia.
+  \item Pagina Data, riga della categoria: \voce{Write source}. Lo Studio
+        apre il modello (\file{data/fonti/modello.py}) nell'editor.
+  \item Scrivere \cod{fetch}; le chiavi in \cod{REQUIRES}, inserite in
+        \percorso{Profile \freccia Brokers and data keys}, mai nel file.
+  \item \voce{Check}, poi \voce{Save}: il file nasce solo se passa il
+        contratto, e vale subito.
+  \item \voce{Update now} (o \voce{Download history} per lo storico): il
+        lavoro dice quante righe sono entrate e quali file sono falliti; la
+        riga mostra l'esito. Una fonte che non si carica compare in rosso,
+        con \voce{Fix source}, e nel piano del runner.
 \end{enumerate}
 \end{pratica}
 
@@ -215,5 +377,7 @@ fonte avrebbe potuto riempire.
 \end{attenzione}
 
 \noindent
-Il riferimento completo, in inglese, è \file{DATA\_SOURCE\_TEMPLATE.md}. La
-prova \file{tests/prova\_fonti\_dati.py} copre ogni fonte con provider finti.
+Il riferimento completo, in inglese, è \file{DATA\_SOURCE\_TEMPLATE.md}. Le
+prove: \file{tests/prova\_fonti\_dati.py} (ogni fonte con provider finti),
+\file{tests/prova\_parametri\_fonti.py}, \file{tests/prova\_storico\_dati.py},
+\file{tests/prova\_studio\_fonti.py}, \file{tests/prova\_eventi\_ausiliari.py}.

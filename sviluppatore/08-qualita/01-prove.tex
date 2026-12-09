@@ -22,7 +22,7 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
 \file{prova\_normalizzazione\_stream.py} & \num{719}
   & Backtest e live devono produrre lo \emph{stesso libro}, e gli stessi
     pesi barra per barra (\vediSez{live}, \vediSez{ensemble}). \\
-\file{prova\_beta\_accesso.py} & \num{617}
+\file{prova\_beta\_accesso.py} & \num{620}
   & La beta: account creati dal sistema, prima password, iscrizioni chiuse,
     limite e lista d'attesa, \textbf{contro il sito vero}. \\
 \rigaTenue
@@ -37,13 +37,13 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
 \file{prova\_pesi\_dichiarati.py} & \num{484}
   & Il contratto di \cod{Signal.target\_weight} e la modalità
     \cod{explicit}. \\
-\file{prova\_permessi\_marketplace.py} & \num{477}
+\file{prova\_permessi\_marketplace.py} & \num{482}
   & I due strati del permesso di pubblicare, \textbf{contro il sito vero}. \\
 \rigaTenue
-\file{prova\_esportazione.py} & \num{505}
+\file{prova\_esportazione.py} & \num{525}
   & L'esportazione in Excel e CSV: valori, formati, grafici, immagini,
     ordine dei fogli (\vediSez{esportazione}). \\
-\file{prova\_dati\_ausiliari.py} & \num{285}
+\file{prova\_dati\_ausiliari.py} & \num{302}
   & Le categorie di dati che un artefatto legge, e come il marketplace le
     mostra: la card disegnata da \file{mkt\_card.js}, la sezione
     \voce{Data} della scheda (\vediSez{dati-ausiliari}). \\
@@ -56,11 +56,11 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
   & La stessa vetrina in Chrome, nei due temi, con Indietro dalla scheda
     (\vediSez{vetrina}). \\
 \rigaTenue
-\file{prova\_codice\_}\allowbreak\mbox{\file{marketplace.py}} & \num{763}
+\file{prova\_codice\_}\allowbreak\mbox{\file{marketplace.py}} & \num{764}
   & Il codice che arriva dal marketplace: analisi, installazione, verifica
     al caricamento, guardia, motori, backtest vero sotto la guardia,
     pubblicazione (\vediSez{codice-marketplace}). \\
-\file{prova\_avvio\_sicuro.py} & \num{536}
+\file{prova\_avvio\_sicuro.py} & \num{554}
   & Porta libera, gettone, \cod{Host}, identità del server, ingresso dal
     browser, il token del sito solo con l'accesso (\vediSez{accesso-locale}). \\
 \rigaTenue
@@ -78,89 +78,85 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
   & Le unità delle coppie forex negli ordini, nel broker su carta e nello
     specchio (\vediSez{live-valute}). \\
 \rigaTenue
-\file{prova\_autopubblica\_consenso.py} & \num{237}
-  & La pubblicazione automatica solo con il consenso; l'id a caso
-    dell'installazione (\vediSez{pubblicare}). \\
 \file{prova\_broker\_test.py} & \num{187}
   & Il broker TEST sul motore del backtest. \\
-\rigaTenue
-\file{prova\_studio.py} & \num{419}
+\file{prova\_studio.py} & \num{427}
   & Chat con l'agente, Genetics e colori della View: il Markdown delle
     risposte senza HTML che passi, il titolo automatico, l'API dei colori,
     lavori veri con la curva della fitness, metadati completi anche per le
     strategie installate a mano (\vediSez{studio-pagine}). \\
-\file{e2e\_studio.js} & \num{868}
+\rigaTenue
+\file{e2e\_studio.js} & \num{966}
   & Le stesse tre pagine in Chrome, nei due temi, con evoluzioni vere su
     dati sintetici e un Ollama finto (\vediSez{studio-pagine}); i riquadri
     di metriche, indicatori ed ensemble in chat e una chiamata a
     \cod{run\_indicator} dal vivo (\vediSez{agente}); il banco di
     Blueprint \& code: colonna, lavagna, codice nell'iframe, collegamenti,
     finestre strette (\vediSez{studio-banco}). \\
-\rigaTenue
 \file{prova\_agente.py} & \num{797}
   & L'agente con un modello a copione: guide e prompt, esempi delle guide
     nella strada di scrittura, rifiuti e ritorni indietro, blueprint,
     progetti, metriche e indicatori, il fusibile, la chat completa con un
     walk-forward vero (\vediSez{agente}). \\
+\rigaTenue
 \file{prova\_overview.py} & \num{326}
   & La Overview senza browser: dati di prova, id cercati dallo script, le
     colonne direttamente nella pagina, i campi delle API che la pagina legge,
     preferenze, regole tutte dentro \cod{\#ov-root}, il colore dei pannelli
     solo a menu e pop-up (\vediSez{overview-pagina}). \\
-\rigaTenue
 \file{e2e\_overview.js} & \num{521}
   & La Overview in Chrome, con i dati e da utente nuovo: sezioni sul fondo
     della pagina e allineate al titolo, portafoglio, mirino, metriche, schede,
     tabella, finestre strette, il ritorno da un'altra pagina senza ricalcolo
     (\vediSez{overview-pagina}). \\
+\rigaTenue
 \file{prova\_grafici.py} & \num{523}
   & I disegni delle strategie: la libreria non solleva mai e fuori da un
     backtest non fa nulla, il motore dà le stesse operazioni con e senza
     disegni, fold uniti, zip, aggancio alle candele, API (\vediSez{disegni}). \\
-\rigaTenue
 \file{prova\_cartelle.py} & \num{489}
   & Che cosa vede chi apre lo spazio di lavoro: sei cartelle, i file di
     stato in \file{.lyra/}, le cartelle del sistema nascoste, lo spazio di
     una versione di prima, il repository che non cambia, Windows e macOS
     simulati, il server vero e lo spec di PyInstaller
     (\vediSez{cartella-visibile}). \\
+\rigaTenue
 \file{e2e\_cartella.js} & \num{232}
   & \voce{Settings \freccia Lyra folder} in Chrome, nel browser e
     nell'app desktop, e la radice dopo le pagine (\vediSez{cartella-visibile}). \\
-\rigaTenue
-\file{e2e\_grafici.js} & \num{661}
+\file{e2e\_grafici.js} & \num{666}
   & La View su Lightweight Charts 5 con i disegni di una strategia vera:
     riquadri, legende, interruttori, replay, timeframe, indicatori in
     riquadri propri, la finestra della simulazione (\vediSez{disegni}); la
     pagina a tutto grafico, con le barre sopra e l'editor agganciato in basso
     (\vediSez{view-guscio}). \\
 \rigaTenue
-\file{prova\_bypass.py} & \num{409}
+\file{prova\_bypass.py} & \num{421}
   & Le strategie con bypass: il descrittore, il registro, una corsa vera interrotta e ripresa dai passi salvati, il periodo nascosto, la migrazione degli approcci (\vediSez{strategia-bypass}). \\
 \file{prova\_checkpoint\_firma.py} & \num{478}
   & La firma della corsa componente per componente, una cartella per firma, il motivo nel registro, un walk-forward interrotto che riparte con gli stessi numeri (\vediSez{checkpoint-firma}). \\
 \rigaTenue
 \file{prova\_avanzamento.py} & \num{450}
   & Il protocollo dell'avanzamento, la stima con un orologio finto, lo storico delle durate, una catena di backtest, un backtest vero con l'evento \cod{progress} (\vediSez{job-avanzamento}). \\
-\file{e2e\_run\_categorie.js} & \num{333}
+\file{e2e\_run\_categorie.js} & \num{388}
   & \voce{Run backtest} in Chrome: le categorie delle strategie nei due temi, la barra di un backtest vero che non torna indietro, \voce{Stopped} (\vediSez{job-avanzamento}, \vediSez{orderflow-vivo}). \\
 \rigaTenue
-\file{prova\_scaricamenti.py} & \num{284}
+\file{prova\_scaricamenti.py} & \num{288}
   & La barra degli scaricamenti: gli script veri con fonti finte (\file{tests/finti}), il lavoro dalla pagina Data che si muove mentre scarica (\vediSez{job-avanzamento}). \\
 \file{e2e\_scaricamenti.js} & \num{180}
   & La stessa barra in Chrome: percentuale, coppia in corso, tempo che manca, \enquote{finished in}, le animazioni ridotte. \\
 \rigaTenue
-\file{prova\_genetica\_ritraining.py} & \num{723}
+\file{prova\_genetica\_ritraining.py} & \num{777}
   & I ritraining della genetica: finestre e date, primitive punto per punto, la simulazione senza sguardo al futuro, il piano nella strategia, il ritraining dal vivo (\vediSez{genetica-ritraining}). \\
-\file{e2e\_genetica\_ritraining.js} & \num{230}
+\file{e2e\_genetica\_ritraining.js} & \num{234}
   & Il campo \voce{Retrainings} in Chrome: l'anteprima, un'evoluzione con due ritraining, l'interruttore del live; il caricamento della pagina. \\
 \rigaTenue
 \file{prova\_genetica\_veloce.py} & \num{351}
   & Le strategie genetiche del modello~2: gli stessi segnali del modello~1, l'aggiornamento all'avvio e quando non si fa. \\
-\file{prova\_checkpoint\_genetica.py} & \num{574}
+\file{prova\_checkpoint\_genetica.py} & \num{759}
   & La ripresa di un'evoluzione con lo stesso risultato, una cartella per firma, la pagina che riprende con un altro nome. \\
 \rigaTenue
-\file{prova\_datafeed.py} & \num{605}
+\file{prova\_datafeed.py} & \num{1028}
   & Il data feed dell'order flow contro un server dxLink finto, il token che non esce, il cancello del live (\vediSez{orderflow-vivo}). \\
 \file{prova\_heatmap.py} & \num{713}
   & Il proxy MMS corretto, il libro vero e i suoi file, la heatmap per indicatori, strategie e genetica (\vediSez{orderflow-vivo}). \\
@@ -175,7 +171,7 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
 \file{e2e\_editor\_codice.js} & \num{576}
   & L'editor in Chrome: i riquadri, il menu del tasto destro, Optimize e l'annullamento, in Studio e in \percorsoHTTP{/editor}; la colonna dei numeri di riga che si riallinea. \\
 \rigaTenue
-\file{prova\_obiettivo.py} & \num{754}
+\file{prova\_obiettivo.py} & \num{749}
   & L'agente con un obiettivo: il messaggio, la statistica, la regia, il periodo nascosto, il verdetto, una chat completa con un Ollama a copione (\vediSez{agente-obiettivo}). \\
 \file{e2e\_obiettivo.js} & \num{250}
   & Il riquadro dell'obiettivo in chat, il codice dei tentativi, la nota del sistema, nei due temi. \\
@@ -190,38 +186,180 @@ quello è il posto giusto dove cercare prima di modificare l'area che copre.
 \file{prova\_fine\_serie.py} & \num{464}
   & La serie di un titolo che finisce prima del backtest: chiusura all'ultima chiusura con i costi, il margine di sette giorni, le gambe, i segnali che non tolgono spazio, l'uscita da un indice affidata alla strategia, il live che non la applica (\vediSez{barra-fine-serie}). \\
 \rigaTenue
-\file{prova\_risultati\_}\allowbreak\mbox{\file{progetti.py}} & \num{343}
+\file{prova\_risultati\_}\allowbreak\mbox{\file{progetti.py}} & \num{349}
   & I risultati dei progetti tenuti per impronta: che cosa la cambia e che cosa no, la risposta identica, il disco dopo un riavvio, le richieste insieme, gli errori (\vediSez{overview-risultati}). \\
 \file{e2e\_view\_attesa.js} & \num{249}
   & I pallini del caricamento della View in Chrome: all'apertura, al cambio di asset e di timeframe con il grafico trasparente, due cambi di fila, le ricariche degli stessi dati, le animazioni ridotte, i due temi (\vediSez{view-attesa}). \\
 \rigaTenue
 \file{prova\_replay\_barre.py} & \num{436}
   & Il replay a un istante: la fine delle barre, la candela in formazione da un file più fine con livelli e volumi diversi, i casi senza, niente dal futuro (cambiando i dati dopo l'istante nulla cambia), le rotte, gli istanti per l'agente (\vediSez{view-replay-istante}). \\
-\file{e2e\_replay\_multi.js} & \num{399}
+\file{e2e\_replay\_multi.js} & \num{404}
   & Il replay in Chrome su più timeframe e asset: dal minuto all'ora e ritorno, i valori in formazione, avanti, indietro, inizio, le posizioni per asset, il confronto, l'agente, l'uscita. \\
 \rigaTenue
-\file{prova\_velocita\_vista.py} & \num{477}
+\file{prova\_velocita\_vista.py} & \num{484}
   & La View più veloce: le conversioni per colonne contro quelle di prima, il corpo binario, le rotte in binario contro il JSON, la lettura in \file{candele.js} con node, la serie in memoria, i modelli di Ollama a parte, il JSON dell'app (\vediSez{view-velocita}). \\
 \file{prova\_velocita\_dati.py} & \num{503}
   & Gli elenchi degli asset: la lettura delle cartelle contro le domande file per file, l'elenco della View ricordato e rifatto solo dove serve, i riassunti, le righe, i file delle categorie, le rotte di Settings e Genetics (\vediSez{elenchi-veloci}). \\
 \rigaTenue
-\file{e2e\_velocita.js} & \num{255}
+\file{e2e\_velocita.js} & \num{257}
   & Lo stesso in Chrome: candele e linee in binario, legenda, confronto, marker, la tabella dell'universo che si costruisce avvicinandosi, i modelli di Genetics che arrivano dopo. \\
-\rigaTenue
 \file{prova\_profilo\_vp.py} & \num{175}
   & Il volume profile della View: le zone uguali a quelle di prima, il POC, il profilo in automatico, su un intervallo, nel replay, con la gaussiana e senza dati, la rotta (\vediSez{view-volume-profile}). \\
-\file{e2e\_profilo\_vp.js} & \num{198}
-  & Lo stesso disegnato in Chrome nei due temi, letto dai pixel: l'istogramma, il POC come linea e come segmento, la pillola, la pulizia. \\
 \rigaTenue
+\file{e2e\_profilo\_vp.js} & \num{200}
+  & Lo stesso disegnato in Chrome nei due temi, letto dai pixel: l'istogramma, il POC come linea e come segmento, la pillola, la pulizia. \\
 \file{e2e\_agente\_schermo.js} & \num{176}
   & La chat dell'agente a tutto schermo in Chrome: la finestra coperta, Esc che chiude prima il menu, la conferma sopra la chat, le uscite (\vediSez{agente-schermo}). \\
+\rigaTenue
 \file{e2e\_electron\_}\allowbreak\mbox{\file{agente\_schermo.js}} & \num{164}
   & La stessa nell'app desktop vera: la finestra a schermo intero, la barra che trascina sotto la chat senza prenderle i clic, Esc mandato dalla finestra. \\
-\rigaTenue
-\file{prova\_tempo\_reale.py} & \num{651}
+\file{prova\_tempo\_reale.py} & \num{675}
   & La View in tempo reale contro un Finnhub finto (\file{tests/finnhub\_finto.py}): nomi, barre, chiave, REST, WebSocket, elenco, storia e copertura, scala del volume (misurata e provvisoria), mercato (la barra del flusso uguale all'ultima della serie, il replay senza futuro, il limite, l'archivio), footprint, rotte e flusso SSE (\vediSez{tempo-reale}). \\
-\file{e2e\_tempo\_reale.js} & \num{356}
+\rigaTenue
+\file{e2e\_tempo\_reale.js} & \num{490}
   & Lo stesso in Chrome nei due temi: la chiave dalla pagina Data, le candele che si muovono dal secondo in su, indicatori e zone che si ricalcolano, gli strumenti, il confronto, il replay, il ritorno agli asset scaricati. \\
+\file{prova\_sandbox.py} & \num{667}
+  & Il codice degli artefatti nella sandbox: analisi (regole 3), verifica al caricamento, guardia anche sulle porte native, la libreria fidata, Ollama locale, i percorsi (\vediSez{sandbox}). \\
+\rigaTenue
+\file{prova\_blueprint.py} & \num{550}
+  & I blocchi: collegamenti tipizzati, parametri, impostazioni, blocchi scollegati, uscite ATR, dati mancanti come errore, la ricompilazione dei blueprint di prima (\vediSez{studio-banco}). \\
+\file{prova\_live\_sandbox.py} & \num{418}
+  & Il live nella sandbox: le strategie della prova del live sotto la guardia, la porta dei dati nel live, lo stream che ricostruisce e avanza come il backtest, pesi e overlay di un progetto (\vediSez{live-dati}). \\
+\rigaTenue
+\file{prova\_}\allowbreak\mbox{\file{genetica\_fitness.py}} & \num{291}
+  & La fitness della genetica uguale al backtest del motore, le scorciatoie esatte (\vediSez{genetica-fitness}). \\
+\file{prova\_replay\_bersagli.py} & \num{392}
+  & Take-profit e stop-loss del replay: i livelli, il primo tocco sui dati fini, i salti, la barra ambigua, la rotta (\vediSez{view-replay-bersagli}). \\
+\rigaTenue
+\file{e2e\_replay\_bersagli.js} & \num{314}
+  & Lo stesso in Chrome: le linee che si trascinano, pannello e marker. \\
+\file{e2e\_disegni.js} & \num{714}
+  & I disegni della View: scelta, maniglie, Canc e cestino, Esc, l'R:R attraversato, il righello, il volume profile su un intervallo, la scelta ad area, il grafico libero dopo ogni gesto (\vediSez{view-disegni}). \\
+\rigaTenue
+\file{e2e\_view\_apertura.js} & \num{229}
+  & L'apertura del grafico: «Center», «Waiting for data» e «Data not found», il tempo reale che non resta su una candela (\vediSez{view-vuoto}). \\
+\file{e2e\_electron\_testata.js} & \num{169}
+  & La barra in alto dell'app desktop con clic veri (xdotool): i comandi rispondono anche a pagina scorsa. \\
+\rigaTenue
+\file{prova\_reale\_}\allowbreak\mbox{\file{al\_deposito.py}} & \num{430}
+  & Il «Download» del tempo reale nei dati scaricati: concatenazione, vuoto riempito, verifica sulle barre in comune, esito per timeframe. \\
+\file{prova\_tempo\_reale\_dx.py} & \num{770}
+  & Il tempo reale con dxFeed contro un dxLink finto: simboli, storia, scambi, libro, silenzio, ritardo, rotte (\vediSez{tempo-reale-dx}). \\
+\rigaTenue
+\file{prova\_dxfeed\_storia.py} & \num{402}
+  & Le candele di dxFeed nella forma normale del simbolo, la fine della storia senza i segni dell'istantanea. \\
+\file{prova\_reale\_}\allowbreak\mbox{\file{al\_deposito\_dx.py}} & \num{419}
+  & Candele, footprint e libro di dxFeed nei dati scaricati, senza mescolare fornitori. \\
+\rigaTenue
+\file{prova\_scarica\_dxfeed.py} & \num{346}
+  & dxFeed nella pagina Data: candele da M1 a D1 e footprint dagli scambi. \\
+\file{e2e\_tempo\_reale\_dx.js} & \num{525}
+  & Il tempo reale di dxFeed in Chrome: credenziali, market book, mappa della liquidità, footprint, i motivi del silenzio. \\
+\rigaTenue
+\file{prova\_diagnosi\_rete.py} & \num{541}
+  & La diagnosi del collegamento: certificato di un antivirus, risposta trattenuta, stretta muta, DNS fermo, l'invio con un altro thread in lettura (\vediSez{tempo-reale-apertura}). \\
+\file{prova\_}\allowbreak\mbox{\file{eventi\_ausiliari.py}} & \num{412}
+  & Gli eventi sull'asse del tempo: dichiarazioni (\cod{EVENTS} e pagina Data), lettori del sistema e generico, tipi, replay (\vediSez{view-eventi}). \\
+\rigaTenue
+\file{e2e\_eventi\_asse.js} & \num{290}
+  & I bollini in Chrome: corsie, unione, dettagli, il pannello Events, la scelta che arriva alle altre View. \\
+\file{e2e\_data\_eventi.js} & \num{272}
+  & Il pulsante «Events» della pagina Data: nome, sigla, colore, colonne, l'arrivo nelle View aperte. \\
+\rigaTenue
+\file{prova\_schede.py} & \num{219}
+  & Le schede della View lato server: le preferenze delle schede della finestra principale. \\
+\file{e2e\_schede.js} & \num{440}
+  & Le schede in Chrome: «+», al più dieci, iframe che restano, finestre con le loro schede (\vediSez{view-schede}). \\
+\rigaTenue
+\file{e2e\_replay\_condiviso.js} & \num{277}
+  & Il replay fra più View: chi lo fa andare, chi segue, chi entra dopo, i cambi quasi insieme (\vediSez{view-replay-condiviso}). \\
+\file{prova\_mms\_sessioni.py} & \num{327}
+  & Il proxy MMS per sessioni: righe identiche a quelle su tutta la storia, le ultime $K$, il replay (\vediSez{view-mms-sessioni}). \\
+\rigaTenue
+\file{e2e\_mms\_sessioni.js} & \num{344}
+  & Lo stesso in Chrome: tendine che non chiudono il menu, interruttori premuti, i Settings della card MMS. \\
+\file{prova\_parametri\_fonti.py} & \num{418}
+  & I parametri delle fonti: tipi, valori uguali ovunque, la fotografia all'inizio, la ricostruzione del deposito (\vediSez{nuova-fonte}). \\
+\rigaTenue
+\file{prova\_storico\_dati.py} & \num{641}
+  & «Download history»: finestre, un anno per tutti dal più recente, fermato e rilanciato senza chiedere due volte, righe esistenti intatte, MMS (\vediSez{fonte-storico}). \\
+\file{prova\_studio\_fonti.py} & \num{409}
+  & Le porte nello Studio: elenco, contratto (tutte le porte di sistema lo passano), salvataggio, cadenza del runner, ricarica senza riavvio (\vediSez{fonte-studio}). \\
+\rigaTenue
+\file{e2e\_studio\_fonti.js} & \num{406}
+  & Lo stesso in Chrome: «+», Check con la riga, Save rifiutato, Customize e cestino, la pagina Data che legge la porta nuova. \\
+\file{prova\_news\_dal\_vivo.py} & \num{214}
+  & Le news dal vivo con una porta sola: le porte di troppo ritirate, i file dal vivo, il backtest che non scarica. \\
+\rigaTenue
+\file{prova\_news\_volume.py} & \num{350}
+  & La categoria \cod{news\_volume} contro un GDELT finto che conta come quello vero. \\
+\file{prova\_news\_pressure.py} & \num{287}
+  & News-Pressure: il giorno prima, i giorni «non so», la norma dell'archivio uguale in backtest e dal vivo. \\
+\rigaTenue
+\file{prova\_driver\_regimi.py} & \num{180}
+  & I driver dei regimi che si allungano fino a oggi, senza cucire due fonti diverse. \\
+\file{prova\_lavori\_dati.py} & \num{471}
+  & I lavori dei dati: MMS dal deposito, il tipo del lavoro, GDELT al suo ritmo, i blocchi rimasti, Cancel (\vediSez{job-tipo}). \\
+\rigaTenue
+\file{e2e\_lavori\_dati.js} & \num{332}
+  & La lista dei lavori della pagina Data che segue ogni lavoro avviato, senza ricaricare. \\
+\file{prova\_stop\_}\allowbreak\mbox{\file{lavori\_dati.py}} & \num{361}
+  & Lo Stop dentro le attese dei provider e di una richiesta appesa, il lavoro in coda annullato subito. \\
+\rigaTenue
+\file{e2e\_stop\_dati.js} & \num{219}
+  & Lo Stop in Chrome: «Stopping…», fermo in meno di un secondo. \\
+\file{prova\_indicatori\_}\allowbreak\mbox{\file{ogni\_timeframe.py}} & \num{190}
+  & Gli indicatori dal secondo all'anno: \cod{hm} e \cod{fp} vuoti con la nota, genetica, replay, prova di causalità. \\
+\rigaTenue
+\file{e2e\_replay\_}\allowbreak\mbox{\file{asset\_nuovo.js}} & \num{189}
+  & Il replay del tempo reale con uno strumento mai aperto. \\
+\file{prova\_vetrina\_}\allowbreak\mbox{\file{senza\_segreto.py}} & \num{212}
+  & Il canale col token senza il segreto della dashboard: la vetrina e i dati dell'account (\vediSez{ponte}). \\
+\rigaTenue
+\file{prova\_}\allowbreak\mbox{\file{messaggi\_supporto.py}} & \num{238}
+  & Le richieste di assistenza in Messages, \textbf{contro il sito vero}: regole, pallino, cancellazione (\vediSez{assistenza}). \\
+\file{prova\_}\allowbreak\mbox{\file{messaggi\_rimborsi.py}} & \num{579}
+  & Le richieste di rimborso in Messages, \textbf{contro il sito vero}, con uno Stripe finto (\vediSez{rimborsi}). \\
+\rigaTenue
+\file{prova\_}\allowbreak\mbox{\file{feedback\_cancella.py}} & \num{153}
+  & Admin › Feedback: cancellare una riga o tutto, solo per chi amministra. \\
+\file{prova\_}\allowbreak\mbox{\file{pubblica\_contenuto.py}} & \num{354}
+  & Gli stessi controlli alla pubblicazione, gratis o a pagamento (\vediSez{pubblicare}). \\
+\rigaTenue
+\file{prova\_}\allowbreak\mbox{\file{moderazione\_marketplace.py}} & \num{305}
+  & Nascondere, rimostrare e togliere un prodotto, \textbf{contro il sito vero} (\vediSez{vetrina-moderazione}). \\
+\file{prova\_candidature.py} & \num{640}
+  & Le candidature, a mano e in automatico, con le soglie del team. \\
+\rigaTenue
+\file{prova\_}\allowbreak\mbox{\file{raccolta\_artefatti.py}} & \num{626}
+  & La raccolta degli artefatti per chi amministra, con CAGR e Sharpe. \\
+\file{prova\_chiavi\_dati.py} & \num{265}
+  & Le chiavi dei dati in Settings: righe dalle fonti, valore mai alla pagina, precedenza sull'ambiente, niente al codice comprato. \\
+\rigaTenue
+\file{prova\_admin\_token.py} & \num{217}
+  & Chi amministra per il sito, con il token e senza segreto (\vediSez{permessi-ruolo}). \\
+\file{prova\_caricamento.py} & \num{347}
+  & Il caricamento nella bozza contro un GitHub finto con i guasti: reset, stallo, risposta persa, 502, digest (\vediSez{rilascio-caricamento}). \\
+\rigaTenue
+\file{prova\_finestra\_}\allowbreak\mbox{\file{aggiornamento.py}} & \num{345}
+  & La finestra dell'aggiornamento su Windows, sotto Wine: la barra che non torna indietro, la riapertura. \\
+\file{e2e\_impostazioni.js} & \num{422}
+  & Config e Market rules nel nuovo impianto, tema chiaro, finestra stretta (\vediSez{impostazioni}). \\
+\rigaTenue
+\file{e2e\_}\allowbreak\mbox{\file{intestazione\_ricerca.js}} & \num{141}
+  & La voce evidenziata della ricerca in alto, nei due temi. \\
+\file{e2e\_dimensione\_testo.js} & \num{179}
+  & Text size nella pagina. \\
+\rigaTenue
+\file{electron\_}\allowbreak\mbox{\file{dimensione\_testo.js}} & \num{182}
+  & Text size nell'app desktop vera: lo zoom, le finestre nuove, i comandi della finestra. \\
+\file{e2e\_pagine\_accesso.js} & \num{588}
+  & Le pagine di accesso con un sito finto: errori, secondo fattore, prima password, iscrizione, recupero, Google, beta, i due temi. \\
+\rigaTenue
+\file{electron\_}\allowbreak\mbox{\file{pagine\_accesso.js}} & \num{187}
+  & Le pagine di accesso nell'app desktop: i comandi della finestra, i clic veri. \\
+\file{prova\_mt5\_hedging.py} & \num{422}
+  & Gli ordini su un conto MT5 hedging: il piano (FIFO, chiusure parziali, lotto minimo), l'esecuzione che si ferma al primo esito non pieno, un terminale finto con i ticket, il conto netting com'era (\vediSez{live-hedging}). \\
 \bottomrule
 \end{longtable}
 \end{center}

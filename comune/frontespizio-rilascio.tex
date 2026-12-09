@@ -1,76 +1,26 @@
 % ===========================================================================
 %  comune/frontespizio-rilascio.tex
 % ===========================================================================
-\begin{titlepage}
-\thispagestyle{empty}
-\begin{tikzpicture}[remember picture, overlay]
-
-  % La banda in alto è la stessa delle altre due guide: dice «Lyra» a chi
-  % prende il foglio da una pila.
-  \fill[lyraAccento] (current page.north west)
-    rectangle ([yshift = -9mm]current page.north east);
-
-  \node[anchor = north west, inner sep = 0pt]
-    at ([shift = {(28mm, -42mm)}]current page.north west)
-    {\begin{minipage}{125mm}
-       {\sffamily\fontsize{10}{12}\selectfont
-        \color{lyraAccentoScuro}\bfseries
-        LYRA CAPITAL\par}
-       \vspace{3mm}
-       {\sffamily\fontsize{40}{44}\selectfont\color{lyraInchiostro}
-        Dalla build\\al rilascio\par}
-       \vspace{5mm}
-       {\color{lyraAccento}\rule{34mm}{1.6pt}\par}
-       \vspace{6mm}
-       {\sffamily\fontsize{12}{17}\selectfont\color{lyraInchiostro!62}
-        Costruire l'app desktop, distribuirla\\
-        e pubblicarne gli aggiornamenti\\
-        senza errori.\par}
-     \end{minipage}};
-
-  \node[anchor = south west, inner sep = 0pt]
-    at ([shift = {(28mm, 34mm)}]current page.south west)
-    {\begin{minipage}{125mm}
-       \begin{tcolorbox}[enhanced, colback = lyraPannello,
-                         colframe = lyraBordo, boxrule = 0.6pt, arc = 4pt,
-                         left = 10pt, right = 10pt, top = 9pt, bottom = 9pt]
-         {\sffamily\footnotesize\color{lyraInchiostro}%
-          \textbf{A chi serve.} A chi costruisce l'installer di Lyra e
-          pubblica le versioni nuove: dal computer da preparare al primo
-          installer, fino a ogni aggiornamento che arriva da solo alle copie
-          installate.\par
-          \vspace{4pt}
-          \textbf{A chi non serve.} A chi modifica il codice (la
-          \emph{Guida dello sviluppatore}) e a chi usa l'app (la
-          \emph{User guide}): sono documenti separati, nella stessa
-          cartella.\par}
-       \end{tcolorbox}
-     \end{minipage}};
-
-  \node[anchor = south east, inner sep = 0pt, align = right]
-    at ([shift = {(-24mm, 18mm)}]current page.south east)
-    {\sffamily\scriptsize\color{lyraInchiostro!45}
-     Documento generato da sorgente \LaTeX\\
-     \today};
-
-\end{tikzpicture}
-\end{titlepage}
+\lyraCopertina
+  {Dalla build\\al rilascio}
+  {Costruire l'app desktop, distribuirla\\e pubblicarne gli aggiornamenti senza errori.}
+  {\lyraPerChi{A chi serve}{A chi costruisce l'installer di Lyra e pubblica le
+     versioni nuove: dal computer da preparare al primo installer, fino a ogni
+     aggiornamento che arriva da solo alle copie installate.}
+   \lyraPerChi{A chi non serve}{A chi modifica il codice (la \emph{Guida dello
+     sviluppatore}) e a chi usa l'app (la \emph{User guide}): sono documenti
+     separati, nella stessa cartella.}}
+  {Documento composto in \LaTeX\ dalle sorgenti della documentazione}
 
 \cleardoublepage
 
 % --- la pagina che dice come si usa il documento ----------------------------
-\thispagestyle{empty}
-\vspace*{4mm}
-
-{\sffamily\Large\bfseries\color{lyraInchiostro}Come si usa questo documento\par}
-\vspace{3mm}
-{\noindent\color{lyraAccento}\rule{\textwidth}{1pt}\par}
-\vspace{5mm}
+\lyraTitoloPagina{Come si usa questo documento}
 
 \noindent
 Un capitolo per capire come funziona, poi due parti.
 
-\begin{description}[leftmargin = 2.4em, style = nextline, itemsep = 3pt]
+\begin{description}[leftmargin = 2.4em, style = nextline, itemsep = 2pt]
   \item[Il quadro]
     Che cosa si costruisce, come una versione nuova arriva alle copie
     installate, e le poche cose che una volta scelte non si cambiano più.
@@ -85,9 +35,7 @@ Un capitolo per capire come funziona, poi due parti.
     qualcosa si ferma, e un promemoria da tenere accanto al terminale.
 \end{description}
 
-\vspace{4mm}
-{\sffamily\large\bfseries\color{lyraInchiostro}Le convenzioni\par}
-\vspace{2mm}
+\lyraTitolettoPagina{Le convenzioni}
 
 \noindent
 I comandi sono per \textbf{PowerShell} su Windows, il sistema su cui si
@@ -97,21 +45,21 @@ Python del progetto attivo (\vediSez{dipendenze}). Dove macOS cambia qualcosa
 lo dice il testo. I riquadri sono quattro e hanno quattro significati.
 
 \vspace{1mm}
-\begin{nota}{Nota}
+\begin{nota}[compatto]{}
 Un chiarimento utile ma non necessario: saltandolo non si perde niente di
 ciò che serve per rilasciare.
 \end{nota}
 
-\begin{perche}{Perché così}
+\begin{perche}[compatto]{}
 La ragione di un passo che sembrerebbe potersi saltare o fare in un altro
 modo. Serve a non «semplificare» qualcosa che è fatto così per un motivo.
 \end{perche}
 
-\begin{pratica}{In pratica}
+\begin{pratica}[compatto]{}
 Cosa fare, passo per passo. Chi cerca solo l'operazione segue questi.
 \end{pratica}
 
-\begin{attenzione}{Attenzione}
+\begin{attenzione}[compatto]{}
 Qui si rompe qualcosa che non si ripara da qui: copie che non si aggiornano
 più, codice privato finito in pubblico, una versione sbagliata già scaricata
 dagli utenti.

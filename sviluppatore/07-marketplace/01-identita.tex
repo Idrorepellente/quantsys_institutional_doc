@@ -82,11 +82,36 @@ con un generico «errore del server» cancella l'informazione. La dashboard fa
 da ponte, e un ponte non riscrive ciò che trasporta.
 \end{perche}
 
+\subsection{Il token basta}
+
+Il canale dei dati verso il sito (le query del manifest, \vediSez{permessi})
+lo autorizza il token di chi ha fatto l'accesso. \simbolo{web\_db.use\_central\_api}
+decide la strada: con l'indirizzo del sito e senza \cod{DATABASE\_URL} le
+query passano dal sito con il token; con il segreto della dashboard (lo
+sviluppo) come prima; con \cod{DATABASE\_URL} e senza segreto il database si
+legge direttamente. Prima serviva anche \cod{DASHBOARD\_API\_SECRET}, un resto
+del vecchio canale che mandava SQL libero: il segreto non si distribuisce
+(\file{build/build\_app.py} lo toglie, il \file{.env} non viaggia), e senza
+di lui la vetrina, i dati dell'account, i messaggi e le chat salvate
+dell'agente dicevano «database not configured» con qualunque account, mentre
+l'accesso funzionava. \file{tests/prova\_vetrina\_senza\_segreto.py} prova i
+cinque casi.
+
+\paragraph{Ogni token si revoca.} Ogni token porta la versione dell'account
+(\file{src/lib/appToken.ts} del sito); \voce{Sign out everywhere} in
+Security e il cambio di password la alzano, e ogni token emesso prima smette
+di valere su tutte le rotte del sito (\cod{tokenValido}). Un token senza
+versione vale come versione~1: resta buono finché l'account non revoca niente.
+Dopo la revoca questa copia torna all'accesso (\file{dashboard/routes/account.py}
+dimentica token e sessione) e, accedendo, riceve un token nuovo. Il cambio di
+password con il solo token (\percorsoHTTP{/api/app/account},
+\cod{action: "password"}) risponde 410: non chiedeva la password di adesso.
+
 \subsection{La regola del token giusto}
 
-C'è un secondo segreto, oltre al token dell'utente: quello della dashboard.
-Servono a cose diverse, e scambiarli produce il più insidioso dei difetti
-di questo capitolo.
+C'è un secondo segreto, oltre al token dell'utente: quello della dashboard,
+ormai solo per lo sviluppo. Servono a cose diverse, e scambiarli produce il
+più insidioso dei difetti di questo capitolo.
 
 \begin{commento}{dashboard/community.py:65 $\cdot$ \cod{stato\_abbonamento()}}
 SI CHIAMA CON IL TOKEN DELL'UTENTE, non col segreto della dashboard.

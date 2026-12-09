@@ -50,7 +50,7 @@ si adatta a come il marketplace impacchetta.
 
 \subsection{Il registro si costruisce all'import}
 
-\begin{codiceInterno}{python}{La costruzione del registro}{weights/\_\_init\_\_.py:132}
+\begin{codiceInterno}{python}{La costruzione del registro}{weights/\_\_init\_\_.py:134}
 for _nome in _nomi_disponibili():
     if not _ammesso(_nome):
         continue
@@ -137,15 +137,15 @@ def compute(eng, stream_pnls: dict[str, pd.Series]) -> dict[str, float]:
 E uno che dichiara dati esterni e una scadenza (la categoria la tiene
 aggiornata la sua fonte, \vediSez{nuova-fonte}):
 
-\begin{codiceInterno}{python}{Quando l'artefatto ha bisogno di dati freschi}{overlays/news\_pressure/overlay.py:38}
+\begin{codiceInterno}{python}{Quando l'artefatto ha bisogno di dati freschi}{overlays/news\_pressure/overlay.py:52}
     # QUALI dati servono e OGNI QUANTO vanno rinfrescati. Il sistema legge di
     # qui quale categoria tenere aggiornata, e ogni quanto: senza, la
     # scadenza non esisterebbe e in live i dati resterebbero fermi al giorno
     # dell'installazione.
-    "required_external_data": ["news"],
+    "required_external_data": ["news_volume"],
     "maintenance": {
         "data_refresh_every_days": 1,
-        "notes": "news goes stale in hours: it is refreshed every day",
+        "notes": "the articles of a day are counted when the day is over: refreshed every day",
     },
 \end{codiceInterno}
 

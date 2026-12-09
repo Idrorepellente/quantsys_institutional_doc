@@ -148,27 +148,51 @@ verifica stanno in \vediSez{fedelta}.
 \subsection{Il codice della pagina, un file per responsabilità}
 
 Il grafico era un file solo, \file{static/js/visual.js}, quattromila righe
-in un'unica IIFE. Ora sono trenta file in \file{static/js/visual/}, che
-\file{templates/visual.html} carica in ordine: \file{stato.js} (lo stato e
-la creazione del grafico), \file{attesa.js} (i pallini del caricamento),
-\file{riquadri.js}, \file{legenda.js},
-\file{strumenti.js} (la barra in alto e i timeframe), \file{candele.js} (le
-candele dal server, \vediSez{view-velocita}), \file{caricamento.js},
-\file{bande\_vp.js}, \file{profilo\_vp.js} (l'istogramma del volume profile,
-\vediSez{view-volume-profile}), \file{disegno.js}, \file{righello.js},
-\file{volume\_profile.js}, \file{liquidita.js} (la heatmap),
-\file{controlli.js}, i sei del replay (\file{replay\_tempo.js},
-\file{replay.js}, \file{replay\_in\_corso.js}, \file{replay\_posizioni.js},
-\file{replay\_operazioni.js}, \file{replay\_agente.js},
-\vediSez{view-replay-istante}), \file{editor\_indicatori.js}, \file{confronto.js},
-\file{colori.js}, \file{footprint.js}, i cinque del tempo reale
-(\file{vivo\_sovrapposizioni.js}, \file{vivo\_barre.js},
-\file{tempo\_reale.js}, \file{simboli\_reali.js}, \file{sorgente.js},
-\vediSez{tempo-reale}) e \file{avvio.js}. Il codice è quello di prima, nello
-stesso ordine; ciò che i file condividono passa da \simbolo{window.LyraView}
-(qui \cod{LV}): ogni file esporta lì le sue funzioni, e le poche variabili
-riassegnate vivono solo nel file che le riassegna. \cod{window.\_\_lyraView}
-resta l'accesso delle prove.
+in un'unica IIFE. Ora sono cinquantasette file in \file{static/js/visual/},
+che \file{templates/visual.html} carica in ordine, per famiglie:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Lo stato e il guscio] \file{pannello.js} (la View dentro una scheda,
+    \vediSez{view-schede}), \file{stato.js} (lo stato e la creazione del
+    grafico), \file{attesa.js} (i pallini del caricamento), \file{vuoto.js}
+    (il grafico vuoto, \vediSez{view-vuoto}), \file{riquadri.js},
+    \file{legenda.js}, \file{strumenti.js} (la barra in alto e i timeframe).
+  \item[Le candele] \file{serie.js}, \file{candele.js} (dal server,
+    \vediSez{view-velocita}), \file{finestra.js} e \file{finestra\_vista.js}
+    (la finestra delle barre e la vista che la sposta), \file{centra.js}
+    (\voce{Center}), \file{caricamento.js}.
+  \item[Volume profile e disegni] \file{bande\_vp.js}, \file{profilo\_vp.js}
+    (\vediSez{view-volume-profile}), \file{blocco\_grafico.js},
+    \file{disegno.js}, \file{righello.js}, \file{trascina.js},
+    \file{disegni\_geometria.js}, \file{disegni\_scelta.js},
+    \file{disegni\_area.js}, \file{volume\_profile.js}, \file{clic\_strumenti.js}
+    (\vediSez{view-disegni}).
+  \item[La liquidità] \file{heatmap\_disegno.js}, \file{liquidita.js},
+    \file{liquidita\_stato.js}, \file{liquidita\_sessioni.js}
+    (\vediSez{view-mms-sessioni}), \file{controlli.js}.
+  \item[Il replay] \file{replay\_tempo.js}, \file{replay.js},
+    \file{replay\_in\_corso.js}, \file{replay\_bersagli.js},
+    \file{replay\_posizioni.js}, \file{replay\_operazioni.js},
+    \file{replay\_condiviso.js}, \file{replay\_agente.js}
+    (\vediSez{view-replay-istante}, \vediSez{view-replay-bersagli},
+    \vediSez{view-replay-condiviso}).
+  \item[Il resto del grafico] \file{editor\_indicatori.js},
+    \file{confronto.js}, \file{colori.js}, \file{footprint.js},
+    \file{eventi\_asse.js}, \file{eventi\_scelta.js} (\vediSez{view-eventi}).
+  \item[Il tempo reale e l'order flow] \file{vivo\_sovrapposizioni.js},
+    \file{vivo\_barre.js}, \file{conto\_alla\_rovescia.js},
+    \file{flusso\_comune.js}, \file{libro\_dom.js}, \file{mappa\_dati.js},
+    \file{mappa\_liquidita.js}, \file{tipi\_flusso.js},
+    \file{credenziali\_dx.js}, \file{tempo\_reale.js}, \file{simboli\_reali.js},
+    \file{scarica\_reale.js}, \file{sorgente.js} (\vediSez{tempo-reale}); e
+    \file{avvio.js}.
+\end{description}
+
+\noindent
+Ciò che i file condividono passa da \simbolo{window.LyraView} (qui \cod{LV}):
+ogni file esporta lì le sue funzioni, e le poche variabili riassegnate vivono
+solo nel file che le riassegna. \cod{window.\_\_lyraView} resta l'accesso
+delle prove.
 
 \subsection{Il replay a un istante}\label{sez:view-replay-istante}
 
@@ -435,6 +459,163 @@ primitiva non ridisegna il grafico: alla fine \simbolo{loadZones} chiama
 POC comparivano solo al primo spostamento della vista. La pillola in basso a
 destra e la riga di stato dicono anche il POC.
 
+\subsection{Le schede e le finestre}\label{sez:view-schede}
+
+\percorsoHTTP{/visual} è un guscio di schede (\file{templates/visual\_schede.html},
+\file{static/js/visual\_schede/}: \file{schede.js} che cosa mostrano e quale è
+a vista, \file{pannelli.js} la View di ogni scheda in un iframe,
+\file{barra.js} la barra con il «+», \file{finestre.js} le altre finestre,
+\file{avvio.js}). Ogni scheda è un grafico --- strumento, timeframe, sorgente,
+tipo, strategia ---, il «+» copia quella a vista, al più dieci schede. Ogni
+scheda è la View intera in un iframe (\cod{?pannello=1},
+\file{visual/pannello.js}): tornare a una scheda è immediato, senza
+ricaricare; restano aperte al più cinque View, le altre si riaprono com'erano.
+Una scheda nascosta chiude il suo flusso del tempo reale (il browser tiene sei
+collegamenti per sito) e lo riapre tornando a vista.
+
+Ogni finestra ha le sue schede, che restano ricaricando (sessionStorage).
+Quelle della finestra principale, la prima aperta, si ricordano per le volte
+dopo accanto alle preferenze della View (\file{dashboard/preferenze\_schede.py},
+nel file delle preferenze: la memoria del browser è legata alla porta del
+server locale, che cambia); un'altra finestra parte da una scheda sola, copia
+di ciò che la principale ha a vista, e non le scrive addosso. Le preferenze
+della View si scrivono sotto un lucchetto e sostituendo il file. Non c'è la
+divisione in più grafici nella stessa pagina: per vederne più d'uno si stacca
+la View dalla barra laterale dell'app desktop. Su una finestra stretta la barra
+in alto si compatta per gradi (le sole icone, poi i timeframe in un menu:
+\file{visual\_chrome.js}, \file{visual\_compatta.css}).
+\percorsoHTTP{/visual/<strategia>?source=live} apre la scheda della strategia,
+o porta a quella che c'è già.
+
+\subsection{Il replay condiviso}\label{sez:view-replay-condiviso}
+
+\file{visual/replay\_condiviso.js}: avviare, spostare (passi, inizio, un clic
+su una barra), far andare, fermare e chiudere il replay in una View lo fa in
+tutte le altre aperte --- finestre staccate, schede del browser, schede della
+View. Ognuna segue lo stesso istante $T$ sul suo asset e timeframe (la barra
+che contiene $T$ è in formazione, \vediSez{view-replay-istante}); le
+operazioni del replay restano di ciascuna. Lo fa andare una View sola: le
+altre seguono e mostrano ⏸, il loro ⏸ ferma chi lo fa andare, e un passo in
+un'altra prende il comando. Una View senza dati a $T$ resta fuori e ci entra
+quando $T$ ci arriva (o cambiando asset); una aperta durante il replay ci
+entra subito; una scheda nascosta lo raggiunge tornando a vista.
+
+\begin{perche}{Perché ogni stato ha una versione}
+Fra le View passa un BroadcastChannel, e due cambi quasi insieme in due View
+arriverebbero in ordini diversi alle altre. Ogni stato porta la sua versione
+(l'ora del cambio e chi l'ha fatto) e vince la più recente: tutte finiscono
+uguali. Nel replay del tempo reale uno strumento senza barre finite a $T$ si
+ricarica tagliato a $T$ (\simbolo{loadChart}); con barre già a video non si
+tocca niente, così i disegni restano.
+\end{perche}
+
+\subsection{Take-profit e stop-loss nel replay}\label{sez:view-replay-bersagli}
+
+Ogni posizione aperta a mano nel replay nasce con un take-profit e uno
+stop-loss a 2 e 1 volte l'ATR a 14 barre della sua serie, o ai multipli
+dell'ultima volta che li si è spostati (\file{visual/replay\_bersagli.js}):
+due linee che si trascinano, sempre dalla parte giusta del prezzo. A ogni
+passo avanti \rotta{POST}{/api/visual/<s>/uscite}
+(\file{dashboard/replay\_bersagli.py}) cerca il primo tocco sui dati più fini
+(il minuto, il secondo del tempo reale), con i salti all'apertura; una barra
+che tocca tutti e due i livelli è segnata ambigua. Anche le posizioni degli
+asset non a grafico escono ai loro livelli. Pannello e marker dicono TP o SL;
+all'agente le uscite per livello arrivano sulla barra che le contiene, al
+prezzo del livello, con le distanze in percentuale e in ATR
+(\file{dashboard/fedelta\_manuale.py}, \vediSez{fedelta}).
+
+\subsection{Gli eventi sull'asse del tempo}\label{sez:view-eventi}
+
+\percorsoHTTP{/api/visual/events/<simbolo>} dà gli eventi delle categorie che
+si dichiarano fatte di eventi (\cod{EVENTS} nella fonte o il pulsante
+\voce{Events} della pagina Data, \vediSez{nuova-fonte}) e i loro tipi
+(\cod{\{tipo, sigla, nome, colore, qui\}}). \file{visual/eventi\_asse.js} li
+disegna come bollini in fondo al grafico, una corsia per tipo, uniti se troppo
+vicini, con i dettagli passando sopra; anche sulla mappa della liquidità; nel
+replay solo quelli noti all'istante (i dati macro alla data in cui diventano
+pubblici, col ritardo della strategia macro). Il gruppo \voce{Events} del
+pannello delle impostazioni (\file{visual/eventi\_scelta.js}) li nasconde
+tutti o per tipo, mostra le sole categorie dichiarate con dati (attenuate
+quelle senza eventi sull'asset: la scelta vale anche per gli altri) e prende i
+colori dal server; la scelta si salva con le preferenze della View e arriva
+subito agli altri grafici aperti, come un salvataggio della pagina Data
+(BroadcastChannel \cod{lyra-eventi-tipi}).
+
+\subsection{I disegni: scelta, area, il grafico mai bloccato}\label{sez:view-disegni}
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Uno alla volta] Un clic sceglie un disegno e ne mostra le maniglie
+    (\file{visual/disegni\_scelta.js}); lo si sposta dal corpo o da una
+    maniglia (\file{visual/trascina.js}); Canc, Backspace o il cestino lo
+    cancellano; Esc lo lascia (nel replay non esce più dal replay se un disegno
+    è scelto). Trendline, orizzontali, verticali, pennello, Fibonacci,
+    righello, R:R. L'R:R mostra la zona attraversata dal prezzo, più opaca, e
+    una linea dall'entrata all'ultimo prezzo (o al livello toccato), con le
+    sole barre rivelate nel replay.
+  \item[Ad area] Il tasto destro premuto nel riquadro dei prezzi e trascinato
+    sceglie i disegni che il rettangolo tocca (\file{visual/disegni\_area.js}),
+    già mentre lo si tira; Esc a metà rimette la scelta di prima. «Toccare» lo
+    decide \file{visual/disegni\_geometria.js}: la linea passa nel rettangolo
+    (trendline, pennello, livelli di Fibonacci, orizzontali e verticali per
+    tutto il riquadro) o l'area si sovrappone (R:R, righello). Più disegni
+    scelti si spostano insieme dal corpo di uno di loro, ognuno con le sue
+    regole, e si cancellano insieme. Sul grafico il menu del tasto destro non
+    si apre più.
+  \item[Il blocco del grafico] \file{visual/blocco\_grafico.js}: chi ha
+    bisogno del grafico fermo (trascina, pennello, righello tirato, scelta ad
+    area) lo prende con un nome e lo lascia; il grafico torna libero quando lo
+    lascia l'ultimo. Un gesto interrotto (\cod{pointercancel}, cattura persa,
+    finestra senza fuoco) si chiude e libera il grafico.
+  \item[I clic degli strumenti] \file{visual/clic\_strumenti.js} riconosce il
+    clic dai gesti del mouse; un doppio clic vero (entro 500~ms e 6~px) conta
+    una volta; sulle scale e nei riquadri degli indicatori non si piazzano
+    punti. Il righello, dopo il primo clic, segue il mouse con riquadro,
+    freccia e misure, e si può anche tirare; il volume profile su un
+    intervallo resta premuto mentre si sceglie, con «Range start» sulla barra
+    sotto il mouse.
+\end{description}
+
+\begin{attenzione}{Le opzioni del grafico sono riferimenti}
+\file{trascina.js} metteva da parte \cod{handleScroll} e \cod{handleScale}
+da \cod{chart.options()} prima di fermare il grafico, e li rimetteva alla fine
+del gesto. Lightweight Charts~5.3 restituisce quegli oggetti per riferimento e
+\cod{applyOptions} li cambia sul posto: alla fine si «rimettevano» opzioni già
+spente, e un clic su un disegno fermava il grafico fino al ricaricamento. Il
+blocco copia le opzioni per valore. Lo stesso vale per i clic: il clic della
+libreria (\cod{subscribeClick}) fa di due clic rapidi un doppio clic e perde
+il secondo punto.
+\end{attenzione}
+
+\subsection{Il proxy MMS per sessioni}\label{sez:view-mms-sessioni}
+
+Il proxy MMS della View si disegna per \emph{sessioni} di $N$ candele contate
+dalla prima della storia (i bordi non si spostano quando arrivano candele
+nuove; l'ultima si riempie), solo sulle ultime $K$: le righe vengono dalla
+finestra di riscaldamento di \simbolo{heatmap\_serie.finestra\_proxy}
+(\simbolo{proxy\_tratto}) e sono identiche a quelle calcolate su tutta la
+storia, in 0,1--0,2~s anche con 120 mila candele M5. $N$ e $K$ sono parametri
+della porta MMS (\vediSez{nuova-fonte}), con un tetto di \num{200000}
+candele calcolate. Il server è il pacchetto \file{dashboard/mms\_vista/}
+(\file{sessioni.py}, \file{griglia.py}, \file{celle.py}, \file{livelli.py},
+\file{risposte.py}); la View non legge né scrive più \file{data/mms/*.parquet}.
+Centri di massa e medie usano l'ATR della griglia, come le celle. Nel replay si
+calcolano le $K$ sessioni finite prima del cursore, quella del cursore e la
+seguente; una sessione compare quando la sua ultima candela è finita. Gli
+interruttori della liquidità (\file{visual/liquidita\_stato.js}) restano
+premuti mentre caricano, con una barra che corre sul bordo, e senza dati si
+spengono con il perché nella riga di stato.
+
+\subsection{Il grafico vuoto e «Center»}\label{sez:view-vuoto}
+
+\file{visual/vuoto.js} distingue i dati in arrivo («Waiting for data», con i
+pallini) da quelli che non ci sono («Data not found», un segno fermo e il
+motivo); tiene anche la riga di stato del tempo reale. Il server dice se la
+storia sta arrivando (\simbolo{Storia.in\_corso\_per}, \simbolo{Mercato.attesa},
+\cod{attesa} nella risposta del grafico). \voce{Center}, accanto a
+\voce{Fit} (\file{visual/centra.js}), mette le ultime barre e l'ultimo prezzo a
+metà altezza, con la scala automatica attorno a lui finché chi guarda non
+sposta la vista; si applica anche a ogni apertura e ricaricamento.
+
 \subsection{Le prove}
 
 La sezione H di \file{tests/e2e\_grafici.js}: il grafico che riempie l'area e
@@ -454,6 +635,15 @@ nel browser (il mese di SPY, il minuto di EURUSD).
 \file{tests/prova\_velocita\_vista.py} e \file{tests/e2e\_velocita.js}
 provano le candele e le linee in binario contro il JSON di sempre, la legenda,
 il confronto e i marker (\vediSez{view-velocita}).
+\file{tests/e2e\_schede.js} e \file{tests/prova\_schede.py} provano le schede,
+\file{tests/e2e\_replay\_condiviso.js} il replay fra più View,
+\file{tests/prova\_replay\_bersagli.py} ed \file{tests/e2e\_replay\_bersagli.js}
+i livelli di uscita, \file{tests/e2e\_eventi\_asse.js} e
+\file{tests/e2e\_data\_eventi.js} gli eventi, \file{tests/e2e\_disegni.js} i
+disegni (le sezioni G--J la scelta ad area e il grafico libero dopo ogni
+gesto), \file{tests/prova\_mms\_sessioni.py} ed \file{tests/e2e\_mms\_sessioni.js}
+il proxy per sessioni, \file{tests/e2e\_view\_apertura.js} il grafico vuoto e
+\voce{Center}.
 \file{tests/prova\_profilo\_vp.py} prova il volume profile senza browser: le
 zone uguali a quelle di prima, il POC (anche a parità e senza dati), la View
 in automatico, su un intervallo, nel replay a $T$, con la gaussiana e senza

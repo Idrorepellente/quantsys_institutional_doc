@@ -12,7 +12,7 @@ vogliono quattro programmi.
 \textbf{Programma} & \textbf{Versione} & \textbf{A che cosa serve} \\
 \midrule
 \rigaTenue
-Python & 3.13 (dalla 3.11 funziona) &
+Python & 3.13, dalla 3.13.7 (non la 3.13.6) &
   Il backend, PyInstaller e gli script di \file{build/}. \\
 Node.js & una LTS, dalla 18 & electron-builder ed Electron. Le prove di questa
   guida usano la 22. \\
@@ -27,7 +27,8 @@ PowerShell & quella di Windows & I comandi di questa guida. \\
 \begin{pratica}{Installarli}
 \begin{enumerate}
   \item \textbf{Python}: da \url{https://www.python.org/downloads/windows/},
-        l'ultima 3.13 nella versione \voce{Windows installer (64-bit)}. Nella
+        l'ultima 3.13 (dalla 3.13.7) nella versione
+        \voce{Windows installer (64-bit)}. Nella
         prima schermata spunta \voce{Add python.exe to PATH}, poi
         \voce{Install Now}.
   \item \textbf{Node.js}: l'installer della versione LTS da
@@ -53,6 +54,16 @@ Windows, e \cod{pip} prova a compilarle, senza riuscirci. La 3.13 è quella con
 cui sono state fatte le prove di questa guida; dalla 3.11 in su il codice
 funziona.
 \end{nota}
+
+\begin{attenzione}{Non la 3.13.6}
+Nella 3.13.6 un difetto di Python (\cod{cpython\#137583}) blocca i
+collegamenti WebSocket sicuri quando un altro thread sta leggendo dallo stesso
+socket: un'app costruita con lei non si collega mai a dxFeed né a Finnhub, su
+nessun computer. La build lo riconosce e si ferma
+(\file{data/datafeed/python\_tls.py}, \cod{check\_python\_tls} in
+\file{build/build\_app.py}); il rimedio è una 3.13 più recente e l'ambiente
+del progetto ricreato (\vediSez{dipendenze}).
+\end{attenzione}
 
 \begin{nota}{Se \cod{python} apre il Microsoft Store}
 Windows ha due «alias» che, quando Python non c'è, mandano \cod{python} e

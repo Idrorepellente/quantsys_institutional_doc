@@ -24,13 +24,15 @@
 
 % --- stile comune ----------------------------------------------------------
 \lstdefinestyle{lyraBase}{
-  basicstyle      = \ttfamily\footnotesize\color{lyraInchiostro},
+  basicstyle      = \ttfamily\fontsize{8.6}{11.8}\selectfont\color{lyraInchiostro},
   keywordstyle    = \color{codParola}\bfseries,
   commentstyle    = \color{codCommento}\itshape,
   stringstyle     = \color{codStringa},
-  numberstyle     = \ttfamily\scriptsize\color{codRiga},
+  numberstyle     = \ttfamily\fontsize{6.5}{11.8}\selectfont\color{codRiga},
   numbers         = left,
   numbersep       = 9pt,
+  aboveskip       = 0pt,
+  belowskip       = 0pt,
   stepnumber      = 1,
   showstringspaces= false,
   breaklines      = true,
@@ -78,7 +80,7 @@
   keywordstyle = \color{codParola}\bfseries,
   ndkeywords = {true, false, null, undefined, document, window, console,
     fetch, JSON, Promise, Array, Object, Math},
-  ndkeywordstyle = \color{lyraInchiostro!75}\bfseries,
+  ndkeywordstyle = \color{lyraInchiostro!80}\bfseries,
   sensitive = true,
   comment = [l]{//},
   morecomment = [s]{/*}{*/},
@@ -106,9 +108,34 @@
 }
 
 \lstdefinelanguage{Console}{
-  basicstyle = \ttfamily\footnotesize,
+  basicstyle = \ttfamily\fontsize{8.6}{11.8}\selectfont,
   morecomment = [l]{\#},
   sensitive = false,
+}
+
+% --- la cornice dei blocchi --------------------------------------------------
+%  Fondo grigio azzurro come i pannelli dell'app, un filetto sottile, la testa
+%  separata da un filetto: a sinistra che cosa mostra il blocco, a destra il
+%  file da cui viene. Si usa per tutti i blocchi, anche quelli delle guide
+%  degli artefatti (stile-md.tex).
+\newcommand{\lyraTestaCodice}[2]{%
+  {\sffamily\bfseries\fontsize{8}{10}\selectfont\color{lyraInchiostro}#1}%
+  \ifstrempty{#2}{}{\hfill{\ttfamily\fontsize{7.3}{10}\selectfont\color{lyraGrigio}#2}}}
+\tcbset{
+  lyra codice/.style = {
+    breakable, enhanced,
+    colback   = codFondo,
+    colframe  = codBordo,
+    boxrule   = 0.4pt,
+    arc       = 1.5pt,
+    % a sinistra lo spazio per i numeri di riga, dentro la cornice
+    left      = 22pt, right = 6pt, top = 5pt, bottom = 5pt,
+    toptitle  = 3pt, bottomtitle = 3pt,
+    colbacktitle = codFondo,
+    coltitle  = lyraInchiostro,
+    titlerule = 0.4pt,
+    before skip = 11pt, after skip = 11pt,
+  },
 }
 
 % --- l'ambiente principale --------------------------------------------------
@@ -124,22 +151,8 @@
   % meta' delle impostazioni (breaklines, numeri di riga) sparisce senza
   % dirlo. Le righe lunghe escono dal riquadro, ed e' l'unico segno.
   listing options = {style = lyraBase, language = #1},
-  breakable,
-  enhanced,
-  colback   = codFondo,
-  colframe  = codBordo,
-  boxrule   = 0.5pt,
-  arc       = 3pt,
-  left      = 3pt, right = 3pt, top = 4pt, bottom = 4pt,
-  toptitle  = 2pt, bottomtitle = 2pt,
-  title     = {\footnotesize\sffamily\bfseries\color{lyraInchiostro}#2%
-               \ifstrempty{#3}{}{\hfill\normalfont\ttfamily\scriptsize
-                 \color{lyraInchiostro!60}#3}},
-  colbacktitle = lyraPannello!60!white,
-  coltitle  = lyraInchiostro,
-  fonttitle = \footnotesize,
-  titlerule = 0pt,
-  before skip = 10pt, after skip = 10pt,
+  lyra codice,
+  title     = {\lyraTestaCodice{#2}{#3}},
 }
 
 % Nomi corti per i linguaggi, cosi' chi scrive non deve ricordare i nomi
@@ -164,14 +177,7 @@
 %  #1 linguaggio  #2 didascalia  #3 percorso del file su disco  #4 percorso da
 %  mostrare. Si usa per gli estratti lunghi tenuti fuori dal testo.
 \newcommand{\inputcodice}[4]{%
-  \begin{tcolorbox}[
-    breakable, enhanced,
-    colback = codFondo, colframe = codBordo, boxrule = 0.5pt, arc = 3pt,
-    left = 3pt, right = 3pt, top = 4pt, bottom = 4pt,
-    title = {\footnotesize\sffamily\bfseries\color{lyraInchiostro}#2%
-             \hfill\normalfont\ttfamily\scriptsize\color{lyraInchiostro!60}#4},
-    colbacktitle = lyraPannello!60!white, coltitle = lyraInchiostro,
-    fonttitle = \footnotesize, titlerule = 0pt]
+  \begin{tcolorbox}[lyra codice, title = {\lyraTestaCodice{#2}{#4}}]
     \lstinputlisting[style=lyraBase, language=#1]{#3}
   \end{tcolorbox}}
 
@@ -204,10 +210,10 @@
 \makeatletter
 \DeclareRobustCommand{\cod}[1]{%
   \leavevmode\penalty50
-  \tcbox[on line, boxsep = 0.6pt, left = 1.4pt, right = 1.4pt, top = 0pt,
-         bottom = 0pt, arc = 2pt, boxrule = 0pt,
-         colback = lyraPannello, colframe = lyraPannello]
-        {\ttfamily\small #1}%
+  \tcbox[on line, boxsep = 0.6pt, left = 1.6pt, right = 1.6pt, top = 0pt,
+         bottom = 0pt, arc = 1.5pt, boxrule = 0pt,
+         colback = lyraCampo, colframe = lyraCampo]
+        {\ttfamily\small\color{lyraInchiostro}#1}%
   \futurelet\lyra@dopoCod\lyra@codFine}
 \def\lyra@codFine{%
   \def\lyra@codPen{\penalty5000 }%
@@ -250,12 +256,11 @@
 %  scritto il codice, non chi ha scritto la guida».
 \newtcolorbox{commento}[1]{
   enhanced, breakable,
-  colback   = codFondo, colframe = lyraInchiostro!30,
-  boxrule   = 0pt, leftrule = 2.2pt, arc = 2pt,
-  left = 9pt, right = 9pt, top = 6pt, bottom = 6pt,
+  colback   = codFondo, colframe = lyraGrigio,
+  boxrule   = 0pt, leftrule = 1.6pt, arc = 0pt, outer arc = 0pt,
+  left = 11pt, right = 11pt, top = 7pt, bottom = 7pt,
   fontupper = \small\itshape,
-  title     = {\normalfont\ttfamily\scriptsize\color{lyraInchiostro!60}#1},
-  colbacktitle = codFondo, coltitle = lyraInchiostro,
-  titlerule = 0pt, toptitle = 2pt, bottomtitle = 0pt,
-  before skip = 10pt, after skip = 10pt,
+  title     = {\normalfont\ttfamily\fontsize{7.3}{10}\selectfont\color{lyraGrigio}#1},
+  attach title to upper = {\par\vspace{4pt}},
+  before skip = 11pt, after skip = 11pt,
 }

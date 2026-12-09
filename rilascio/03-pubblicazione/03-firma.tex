@@ -7,7 +7,8 @@ Senza firma:
 
 \begin{itemize}
   \item su \textbf{Windows} chi apre l'installer vede «Windows ha protetto il
-        PC», e gli antivirus guardano con sospetto \file{lyra-backend.exe};
+        PC» con «Autore sconosciuto», e gli antivirus guardano con sospetto
+        \file{lyra-backend.exe};
   \item su \textbf{macOS} l'app scaricata non si apre, e l'aggiornamento
         automatico non installa nulla;
   \item una copia installata accetta qualunque versione nuova trovi nel
@@ -16,19 +17,27 @@ Senza firma:
 \end{itemize}
 
 \noindent
-Con la firma gli avvisi mostrano il nome dell'editore, la reputazione presso
+Con la firma gli avvisi mostrano il nome dell'autore, la reputazione presso
 Windows cresce con i download, e una copia firmata installa solo versioni
 firmate con lo stesso nome. Le credenziali la build le legge da variabili
 d'ambiente (\file{build/firma.py}): nel progetto non si scrive nessun
-segreto.
+segreto. Il certificato e l'iscrizione ad Apple li chiede chi pubblica: servono
+i suoi documenti e un pagamento.
 
 \begin{attenzione}{Si può firmare dopo, ma non smettere}
 Una copia non firmata accetta qualunque versione nuova: si può cominciare
 senza firma e firmare da una versione in poi. Da quando esce la prima
 versione firmata, invece, il nome del certificato (il CN) è scritto dentro
-ogni copia: tutte le versioni dopo vanno firmate con un certificato con lo
-stesso nome. Un rinnovo con lo stesso nome va bene; un nome diverso no, e le
-copie firmate scaricano la versione nuova e la rifiutano.
+ogni copia per Windows: tutte le versioni dopo vanno firmate con un
+certificato con lo stesso nome. Un rinnovo con lo stesso nome va bene; con un
+nome diverso le copie firmate scaricano la versione nuova e la rifiutano.
+
+Il nome si può cambiare solo passando da una versione «ponte», firmata con il
+certificato vecchio, che accetti anche il nome nuovo (electron-updater accetta
+un elenco di nomi). Oggi la build ne passa uno solo (\cod{LYRA\_WIN\_PUBLISHER},
+o il nome letto dal certificato): il secondo va aggiunto quando servirà, per
+esempio quando i certificati passeranno da una ditta individuale a una
+società.
 \end{attenzione}
 
 \noindent
@@ -37,22 +46,24 @@ prove sul tuo computer. \cod{release.py --publish} invece non pubblica una
 build non firmata, se non con \cod{--allow-unsigned}, che serve solo a un
 canale di prova interno.
 
-\subsection{Windows: tre modi}
+\subsection{Windows: quale certificato}
 
 \begin{center}
-\begin{tabular}{@{}L{44mm}L{100mm}@{}}
+\begin{tabular}{@{}L{42mm}L{100mm}@{}}
 \toprule
-\textbf{Modo} & \textbf{Quando conviene} \\
+\textbf{Modo} & \textbf{Quando si può e quando conviene} \\
 \midrule
 \rigaTenue
+certificato OV in un servizio di firma nel cloud o su chiavetta &
+  Va bene ovunque, per una persona o per un'organizzazione. Certum,
+  SSL.com, Sectigo, DigiCert e simili, dai \num{150} ai \num{300} dollari
+  l'anno. È il modo consigliato (sotto, Certum). \\
 Azure Artifact Signing (prima «Trusted Signing») &
-  Il più semplice da tenere: circa \num{10} dollari al mese, chiavi custodite
-  da Microsoft, niente chiavette. È per le organizzazioni con sede in UE,
-  Regno Unito, Stati Uniti o Canada (e per i singoli negli ultimi due):
-  controlla i requisiti attuali sulla pagina del servizio. \\
-certificato OV su chiavetta o in un servizio di firma &
-  Certum, SSL.com eSigner, DigiCert KeyLocker e simili. Va bene ovunque; il
-  certificato si rinnova ogni uno-tre anni. \\
+  Circa \num{10} dollari al mese, chiavi custodite da Microsoft. Solo per
+  le organizzazioni di Unione Europea, Regno Unito, Stati Uniti e Canada, e
+  per i singoli di Stati Uniti e Canada; nella pratica la verifica di
+  Microsoft rifiuta le organizzazioni con meno di tre anni di storia
+  fiscale. \\
 \rigaTenue
 file \mbox{\file{.pfx}} &
   Solo per un certificato che hai già: dal giugno 2023 le autorità rilasciano
@@ -66,38 +77,72 @@ file \mbox{\file{.pfx}} &
 Dal 2024 un certificato EV non dà più la fiducia immediata di SmartScreen:
 EV e OV si comportano allo stesso modo, e anche un installer firmato può
 mostrare l'avviso finché il nome non ha accumulato reputazione. Conviene il
-modo più comodo, non il più caro.
+modo più comodo, non il più caro. E dal 1° marzo 2026 un certificato dura al
+più \num{460} giorni: si riemette all'incirca ogni quindici mesi (i pacchetti
+da due o tre anni comprendono le riemissioni). A ogni riemissione cambia
+l'impronta; il nome resta.
 
-\begin{codiceInterno}{console}{1. Azure Artifact Signing: il comando che firma un file}{build/firma.py}
+\subsection{Il certificato consigliato: Certum, nel cloud}\label{sez:firma-certum}
+
+Certum (Asseco) è un'autorità europea. Il suo «Standard Code Signing in the
+Cloud» tiene la chiave in una carta crittografica virtuale (SimplySign): non
+c'è nessuna chiavetta da farsi spedire, e su Windows il certificato compare
+nell'archivio dei certificati come quello di una chiavetta, quindi la build lo
+usa per impronta.
+
+\begin{pratica}{Dall'acquisto alla prima build firmata}
+\begin{enumerate}
+  \item Prima di comprare, chiedi all'assistenza di Certum come intestarlo.
+        Si può intestare a una persona, a una persona con la sua
+        organizzazione o alla sola organizzazione; per una ditta individuale
+        la pagina dei documenti non dice quale delle due strade vale. Il nome
+        nel certificato è quello che Windows mostra come autore, ed è quello
+        che le copie firmate pretenderanno per sempre (sopra): sceglilo
+        pensando a come vuoi comparire.
+  \item Compra il certificato (da \num{209} euro l'anno, IVA compresa, a
+        dicembre 2026) e completa la verifica dei documenti dal pannello di
+        Certum.
+  \item Dopo l'emissione installa l'app \emph{SimplySign} sul telefono, che
+        genera i codici d'accesso, e \emph{SimplySign Desktop} sul computer che
+        costruisce, che collega la carta virtuale.
+  \item Collegati da SimplySign Desktop, poi in PowerShell leggi l'impronta e
+        impostala (riquadro qui sotto).
+  \item Lancia la build o il rilascio come sempre, senza
+        \cod{--allow-unsigned}. SimplySign deve restare collegato fino alla
+        fine; se la carta ha un PIN, potrebbe chiederlo più volte, perché si
+        firma un file alla volta.
+\end{enumerate}
+\end{pratica}
+
+\begin{codiceInterno}{console}{Il certificato nell'archivio di Windows, per impronta}{build/firma.py}
+Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
+    Format-List Subject, Thumbprint, NotAfter
+$env:LYRA_WIN_CERT_SHA1 = "impronta-letta-qui-sopra"   # 40 caratteri, senza spazi
+python build\release.py 1.0.1 --publish
+\end{codiceInterno}
+
+\noindent
+L'impronta va copiata dall'uscita di PowerShell: quella copiata dalla
+finestra dei dettagli del certificato porta davanti un carattere invisibile, e
+\file{signtool} risponde che il certificato non c'è. Lo stesso vale per un
+certificato OV su chiavetta (Sectigo, SSL.com con la chiavetta): con la
+chiavetta collegata il certificato è nell'archivio, e basta l'impronta.
+
+\begin{nota}{Gli altri modi, nella build}
+Un servizio che firma con un comando proprio (Azure Artifact Signing, SSL.com
+eSigner, DigiCert KeyLocker) si usa con \cod{LYRA\_WIN\_SIGN\_COMMAND}, il
+comando con \cod{\{file\}} al posto del file da firmare, e con
+\cod{LYRA\_WIN\_PUBLISHER}, il CN del certificato (riquadro qui sotto, per
+Azure). Un file \mbox{\file{.pfx}} con \cod{WIN\_CSC\_LINK} e
+\cod{WIN\_CSC\_KEY\_PASSWORD}. L'appendice~\ref{cap:variabili} le elenca tutte.
+\end{nota}
+
+\begin{codiceInterno}{console}{Un servizio di firma: il comando che firma un file (Azure)}{build/firma.py}
 $env:LYRA_WIN_SIGN_COMMAND = 'signtool sign /v /fd SHA256 /td SHA256 ' +
     '/tr http://timestamp.acs.microsoft.com ' +
     '/dlib "C:\percorso\Azure.CodeSigning.Dlib.dll" ' +
     '/dmdf "C:\percorso\metadata.json" {file}'
-$env:LYRA_WIN_PUBLISHER = "Lyra Capital S.r.l."    # il CN del certificato
-\end{codiceInterno}
-
-\noindent
-\cod{\{file\}} è il posto del file da firmare. Servono \file{signtool} (dal
-Windows SDK) e gli strumenti client di Artifact Signing, che portano la
-libreria indicata con \cod{/dlib}; \file{metadata.json} dice l'indirizzo del
-servizio, l'account e il profilo del certificato. L'accesso ad Azure si fa
-prima, con \cod{az login} o con le variabili \cod{AZURE\_*}.
-\cod{LYRA\_WIN\_PUBLISHER} è il nome che le copie confronteranno con quello
-delle versioni nuove: deve essere esattamente il CN del certificato.
-
-\begin{codiceInterno}{console}{2. Un certificato nell'archivio di Windows (chiavetta collegata)}{build/firma.py}
-Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
-    Format-List Subject, Thumbprint
-$env:LYRA_WIN_CERT_SHA1 = "impronta-letta-qui-sopra"
-\end{codiceInterno}
-
-\noindent
-Con un servizio di firma nel cloud si usa invece il suo comando, come al
-punto~1, con \cod{LYRA\_WIN\_SIGN\_COMMAND} e \cod{LYRA\_WIN\_PUBLISHER}.
-
-\begin{codiceInterno}{console}{3. Un file .pfx}{build/firma.py}
-$env:WIN_CSC_LINK = "C:\percorso\certificato.pfx"
-$env:WIN_CSC_KEY_PASSWORD = "..."
+$env:LYRA_WIN_PUBLISHER = "Nome esatto del certificato"
 \end{codiceInterno}
 
 \noindent
@@ -112,8 +157,9 @@ DigiCert, o l'indirizzo in \cod{LYRA\_WIN\_TIMESTAMP\_URL}.
 \subsection{Controllare che la firma ci sia}
 
 La build lo dice due volte: all'inizio come firmerà
-(«Firma: Windows, certificato in un file .pfx»), alla fine il controllo di
-ogni file. Lo stesso esito resta in \file{dashboard/electron/dist/firma.json}.
+(«Firma: Windows, certificato nell'archivio di Windows, per impronta»), alla
+fine il controllo di ogni file. Lo stesso esito resta in
+\file{dashboard/electron/dist/firma.json}.
 
 \begin{codiceInterno}{console}{La fine di una build firmata}{build/firma.py}
 Verifica della firma:
@@ -126,25 +172,65 @@ Verifica della firma:
 \noindent
 A mano, su qualunque file:
 \cod{Get-AuthenticodeSignature "percorso\textbackslash del\textbackslash file.exe"},
-che deve rispondere \cod{Valid}.
+che deve rispondere \cod{Valid}. Per chi installa cambia questo: al posto di
+«Autore sconosciuto» compare il nome del certificato. SmartScreen all'inizio
+avvisa lo stesso, finché la reputazione non cresce con i download.
 
 \subsection{macOS}
 
-Serve l'Apple Developer Program (\num{99} dollari l'anno) e un certificato
-\emph{Developer ID Application} nel portachiavi del Mac che costruisce (o
-\cod{CSC\_LINK} e \cod{CSC\_KEY\_PASSWORD} con il file \mbox{\file{.p12}}). Per la
-\emph{notarizzazione}, il controllo di Apple senza il quale macOS non apre
-l'app, la via consigliata è una chiave API di App Store Connect:
+La build per Mac si fa su un Mac: firma e notarizzazione usano gli strumenti
+di Apple.
+
+\begin{pratica}{L'iscrizione, il certificato, la chiave}
+\begin{enumerate}
+  \item Iscriviti all'Apple Developer Program come persona o ditta
+        individuale: \num{99} dollari l'anno, nella valuta locale dove c'è.
+        Una società si iscrive come organizzazione, con il suo numero D-U-N-S.
+  \item Crea il certificato: Xcode \freccia Settings \freccia Accounts \freccia
+        il tuo team \freccia Manage Certificates \freccia \pulsantesec{+}
+        \freccia \emph{Developer ID Application}. Lo può creare solo
+        l'Account Holder (con un'iscrizione individuale, tu). Finisce nel
+        portachiavi, e la build lo trova da sola. Esportane una copia
+        \mbox{\file{.p12}} e conservala.
+  \item Crea la chiave per la notarizzazione, il controllo di Apple senza il
+        quale macOS non apre l'app: App Store Connect \freccia Utenti e
+        accesso \freccia Integrazioni \freccia Chiavi del team, con il ruolo
+        \emph{Developer}. Serve una chiave del team: quelle individuali non
+        possono usare il servizio di notarizzazione. La prima volta l'Account
+        Holder abilita l'accesso all'API. Il file \mbox{\file{.p8}} si scarica
+        una volta sola.
+\end{enumerate}
+\end{pratica}
 
 \begin{codiceInterno}{console}{Nel Terminale del Mac}{build/firma.py}
-export APPLE_API_KEY=/percorso/AuthKey_ABC123.p8
+export APPLE_API_KEY="$HOME/chiavi/AuthKey_ABC123.p8"
 export APPLE_API_KEY_ID=ABC123
 export APPLE_API_ISSUER=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+python3 build/release.py 1.0.1 --publish
 \end{codiceInterno}
 
 \noindent
 In alternativa \cod{APPLE\_ID}, \cod{APPLE\_APP\_SPECIFIC\_PASSWORD} e
 \cod{APPLE\_TEAM\_ID}, oppure un profilo del portachiavi
-(\cod{APPLE\_KEYCHAIN\_PROFILE}). La build produce il \mbox{\file{.dmg}}, che si
-distribuisce, e lo \mbox{\file{.zip}}, che è quello che le copie scaricano per
-aggiornarsi: senza, le copie per macOS non si aggiornano.
+(\cod{APPLE\_KEYCHAIN\_PROFILE}); oppure il certificato da un file con
+\cod{CSC\_LINK} e \cod{CSC\_KEY\_PASSWORD}. La build produce il
+\mbox{\file{.dmg}}, che si distribuisce, e lo \mbox{\file{.zip}}, che è quello
+che le copie scaricano per aggiornarsi: senza, le copie per macOS non si
+aggiornano. Con Windows nella stessa versione vale \vediSez{sistemi}.
+
+\begin{nota}{Da persona a società, su macOS}
+Su macOS le copie controllano il Team ID dell'iscrizione e l'identificativo
+dell'app, non il nome del certificato. Un'iscrizione individuale si converte
+in una di organizzazione con una richiesta ad Apple, e il Team ID resta lo
+stesso (secondo le risposte di Apple sui suoi forum): le copie continuano ad
+aggiornarsi senza una versione ponte.
+\end{nota}
+
+\begin{nota}{Verificato il 9 dicembre 2026}
+Prezzi, requisiti e durate cambiano. Le fonti:
+\url{https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options}
+(i modi di firmare e SmartScreen),
+\url{https://shop.certum.eu/standard-code-signing-in-the-cloud.html},
+\url{https://cabforum.org/working-groups/code-signing/requirements/} (i
+\num{460} giorni), \url{https://developer.apple.com/support/enrollment/}.
+\end{nota}

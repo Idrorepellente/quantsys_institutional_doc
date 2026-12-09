@@ -36,7 +36,7 @@ serializzato in JSON è direttamente la stringa minuscola.
 
 \subsection{Il registro in diretta}
 
-\begin{codiceInterno}{python}{Lo stream SSE}{dashboard/routes/jobs.py:341}
+\begin{codiceInterno}{python}{Lo stream SSE}{dashboard/routes/jobs.py:348}
     def api_job_stream(job_id):
         """Server-Sent Events stream of log lines."""
         job = job_manager.get(job_id)
@@ -155,6 +155,52 @@ un passo solo restava a zero fino alla fine, perché si contavano i passi
 della sequenza (il vecchio \cod{Job.set\_progress}, che non c'è più).
 \end{perche}
 
+\subsection{Il tipo, lo Stop, i blocchi}\label{sez:job-tipo}
+
+Ogni lavoro ha un tipo (\cod{TIPI\_LAVORO} in \file{execution/job\_manager.py}):
+\cod{backtest}, \cod{data} (scaricamenti, aggiornamenti, calcoli dei dati) o
+\cod{other}; \cod{to\_dict} lo dà come \cod{kind}. Un lavoro \cod{data} è
+«Data update» nella campanella e nella notifica del desktop, porta alla
+pagina Data e sta fra i suoi lavori recenti, non in Run backtest. La pagina Data
+segue ogni lavoro che avvia (\simbolo{window.qsLavoroDatiAvviato} con il suo
+id), anche se una risposta vecchia arriva dopo.
+
+\textbf{Lo Stop.} \simbolo{JobManager.cancel} annulla subito un lavoro in
+coda (\cod{cancelled}, non parte mai); uno in corso risulta \cod{stopping}
+finché il lavoro non guarda il suo \cod{\_cancel\_event}. Un lavoro dei dati
+lo guardava fra un file e l'altro, ma un file solo può chiedere minuti (GDELT
+vuole una richiesta ogni 5,5~s, Polygon gratuito una ogni 13, e dopo un rifiuto
+si riprova aspettando di più). \file{core/fermata.py} porta lo Stop dentro le
+attese: \simbolo{attendi} e \simbolo{controlla} al posto di \cod{time.sleep}
+si interrompono appena lo Stop è chiesto (lo porta un \cod{contextvars}, che
+vale per il lavoro che lo ha chiesto); \simbolo{esegui} fa girare in un filo a
+parte una chiamata che può restare ferma (una risposta che tarda, una porta
+scritta dall'utente) e allo Stop la abbandona. \simbolo{Fermato} deriva da
+\cod{BaseException}, così un \cod{except Exception} di una porta non lo
+trattiene. Lo usano il passo comune di \voce{Update now} e \voce{Download
+history} (stato \cod{FERMATO}), il ritmo di GDELT e di Polygon e l'attesa del
+blocco di un'altra categoria. La pagina mostra «Stopping…» al clic e segue il
+lavoro ogni 400~ms (\file{static/js/data\_jobs.js}).
+
+\textbf{I blocchi delle categorie} (\file{data/<categoria>/.lock/}) contano
+solo se il loro processo c'è ancora e non è partito dopo il blocco: lo dice
+\file{core/processo.py}, che su Windows guarda il codice d'uscita (un processo
+finito si apre ancora finché l'app desktop ne tiene un handle). Prima un blocco
+rimasto da un'app chiusa a metà valeva sei ore: la scheda diceva «Updating
+now…» e i runner saltavano l'aggiornamento. Il blocco dice per chi è (Update
+now, un runner, un backtest), e la scheda lo scrive («A live runner is updating
+it now…»); \simbolo{data.estendi.rinnova} lo tiene valido durante un lavoro
+lungo.
+
+\textbf{Il registro a video} (\file{static/js/registro\_a\_video.js}): le
+righe arrivano in coda e si scrivono una volta per fotogramma in un blocco
+nuovo in fondo. Prima ogni riga faceva \cod{textContent += riga} e rimisurava
+l'altezza, cioè ricopiava tutto il testo a ogni riga: un registro di
+\num{3000} righe fermava la pagina per minuti (mentre il lavoro finiva da
+solo). Ora \num{3000} righe vanno a video in 0,2~s, con testo, copia e
+posizione in fondo come prima. Lo usano Run backtest, la pagina Data e la
+prova del codice.
+
 \subsection{Un lavoro per volta}
 
 Il \simbolo{JobManager} nasce con \cod{max\_workers=1}. È il default
@@ -175,4 +221,7 @@ calcolo e mezzo dell'altro, e il risultato non dà errore --- è un
 \rotta{GET}{/api/notifications} alimenta la campanella, e mette insieme due
 sorgenti: i job reali del \simbolo{JobManager} e i messaggi che arrivano dal
 sito. È il motivo per cui la campanella mostra sia «backtest finito» sia
-«hai una risposta su una contestazione»: una rotta, due origini.
+«hai una risposta» del sito: una rotta, due origini. Un lavoro di tipo
+\cod{data} è «Data update» e porta alla pagina Data (\vediSez{job-tipo}). Le
+richieste in Messages hanno invece il loro pallino rosso
+(\vediSez{assistenza}).

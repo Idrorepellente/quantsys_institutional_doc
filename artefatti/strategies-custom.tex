@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/strategies-custom.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 cebc4e025efe).
+%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 dccf2f8e092f).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -150,21 +150,32 @@ DESCRIPTOR = StrategyDescriptor(
 \section*{5. \cod{run\_backtest.py}}\phantomsection
 \addcontentsline{toc}{section}{\protect\numberline{}5. \cod{run\_backtest.py}}\label{custom:5-runbacktestpy}
 
-The script that \guillemotleft{}Run backtest\guillemotright{} launches. It only delegates to the generic
-walk-forward runner, which reads the DESCRIPTOR:
+The script that \guillemotleft{}Run backtest\guillemotright{} launches. \textbf{Lyra writes it} --- do not write
+it: the system creates it with the strategy, and rewrites it before every
+backtest (a changed one is replaced, and the log says so). It installs Lyra's
+guard and delegates to the generic walk-forward runner, which reads the
+DESCRIPTOR:
 
 \begin{mdCodice}{python}{Python}
-"""Walk-forward launch: delegates to the generic runner."""
+"""run_backtest.py (*@\textemdash{}@*) written by Lyra: it starts the walk-forward of this strategy.
+Lyra rewrites it before every backtest: edits are not kept."""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from execution.run_walkforward import run_walkforward
+from core import guardia  # noqa: E402
+guardia.installa()
+
+from execution.run_walkforward import run_walkforward  # noqa: E402
 
 if __name__ == "__main__":
-    sys.exit(run_walkforward("my_strategy"))
+    sys.exit(run_walkforward('my_strategy'))
 \end{mdCodice}
+
+The backtest always starts from this file in the strategy's own folder,
+whatever \cod{backtest\_script} says: the field still has to be there (it is what
+puts the strategy in \guillemotleft{}Run backtest\guillemotright{}), with this path.
 
 \textbf{Done.} The registry scans \cod{strategies/} every time it is asked: the
 strategy appears in \guillemotleft{}Run backtest\guillemotright{} without restarting, and after its first
@@ -235,7 +246,7 @@ field (although it is recommended that they match). So:
 
 \begin{itemize}
 \item \cod{strategies/momentum/} \textrightarrow{} strategy ``momentum''
-\item \cod{strategies/my\_cool\_strategy/} \textrightarrow{} strategy ``my\_cool\_strategy''
+\item \mdCodiceLungo{strategies/\allowbreak{}my\_\allowbreak{}cool\_\allowbreak{}strategy/\allowbreak{}} \textrightarrow{} strategy ``my\_cool\_strategy''
 \end{itemize}
 
 Convention: lowercase, snake\_case, no spaces.
@@ -441,7 +452,7 @@ your weights and the mode is not \cod{explicit}, you will not get them;
 \item \textbf{whoever does not declare the weight counts as zero}, in that mode. Mixing
 ``I decide'' and ``you decide'' in one book would mean that neither controls the
 total risk. The allocator flags it once per run;
-\item \textbf{no vol-targeting, and \cod{portfolio\_target\_vol\_annual} has NO effect here.}
+\item \textbf{no vol-targeting, and \mdCodiceLungo{portfolio\_\allowbreak{}target\_\allowbreak{}vol\_\allowbreak{}annual} has NO effect here.}
 The key stays in the YAML but does nothing: the allocator tells you once per
 run. A fixed vector does not have a fixed risk --- the same weights that make
 the account swing by 11\% in a calm market make it swing by 41\% in a crisis,
@@ -830,7 +841,7 @@ mechanism exists to prevent.
 While a live runner is on, what a port (or a category source) downloads does
 not go into the files of \cod{data/} that the backtests read, but into
 \cod{data/live/}, with the same folders (\cod{data/news/AAPL.parquet} \textrightarrow{}
-\cod{data/live/news/AAPL.parquet}), and the runner reads the two together. The
+\mdCodiceLungo{data/\allowbreak{}live/\allowbreak{}news/\allowbreak{}AAPL.\allowbreak{}parquet}), and the runner reads the two together. The
 strategy does not need to know: inside the runner \cod{pd.read\_parquet},
 \cod{pd.read\_csv} and \cod{pd.read\_feather} on a file of \cod{data/} return the rows of
 \cod{data/} followed by those of \cod{data/live}. The user merges them into \cod{data/}
@@ -858,7 +869,7 @@ A port that writes on its own with pandas --- \cod{df.to\_parquet(path)},
 \mdCodiceLungo{df.\allowbreak{}to\_\allowbreak{}csv(\allowbreak{}path,\allowbreak{} mode=\allowbreak{}\textquotedbl{}a\textquotedbl{})}, a temporary file then \cod{os.replace} --- is
 intercepted live: the new rows go into \cod{data/live} with the format of the
 file, never into \cod{data/}. A write with \cod{open()} (a JSON, a text file) cannot
-be intercepted: ask where to write with \cod{data.vivo.destinazione(path)} --- the
+be intercepted: ask where to write with \mdCodiceLungo{data.\allowbreak{}vivo.\allowbreak{}destinazione(\allowbreak{}path)} --- the
 path itself outside the live, its copy in \cod{data/live} inside.
 
 \subsection{Critical points}\label{custom:critical-points}
@@ -973,7 +984,7 @@ read it with \cod{.loc[:t\_decision]} afterwards.
 
 \section{The indicator pool and \cod{required\_indicators}}\label{custom:the-indicator-pool-and-requiredindicators}
 
-\cod{core/indicator\_pool.py} names indicators with strings, \cod{\textless{}base\textgreater{}\_\textless{}param1\textgreater{}\_\textless{}param2\textgreater{}...}:
+\cod{core/indicator\_pool.py} names indicators with strings, \mdCodiceLungo{\textless{}base\textgreater{}\_\allowbreak{}\textless{}param1\textgreater{}\_\allowbreak{}\textless{}param2\textgreater{}.\allowbreak{}.\allowbreak{}.\allowbreak{}}:
 
 \begingroup\small
 \begin{longtable}{@{}L{\dimexpr 0.277\linewidth-2\tabcolsep\relax}L{\dimexpr 0.348\linewidth-2\tabcolsep\relax}L{\dimexpr 0.375\linewidth-2\tabcolsep\relax}@{}}
@@ -1031,7 +1042,7 @@ DESCRIPTOR = StrategyDescriptor(
 )
 \end{mdCodice}
 
-\cod{list\_available\_strategies()} lists only the strategies whose descriptor
+\mdCodiceLungo{list\_\allowbreak{}available\_\allowbreak{}strategies(\allowbreak{})} lists only the strategies whose descriptor
 declares the script: it is how the system tells a runnable strategy from a
 support library. Without that field the strategy is still discovered by the
 registry --- it appears in the startup logs with \cod{[OK]} --- but it is not in the
@@ -1064,7 +1075,7 @@ DESCRIPTOR = StrategyDescriptor(
 
 The stream registry skips with \cod{continue} every descriptor lacking
 \cod{output\_path\_pattern}: without it, it would not know where to look for the
-result. \cod{run\_walkforward} writes the file as \cod{wf\_\textless{}name\textgreater{}\_oos\_equity.parquet},
+result. \cod{run\_walkforward} writes the file as \mdCodiceLungo{wf\_\allowbreak{}\textless{}name\textgreater{}\_\allowbreak{}oos\_\allowbreak{}equity.\allowbreak{}parquet},
 so the pattern must be written with the strategy's name.
 
 Quick check:
@@ -1388,15 +1399,15 @@ PortfolioConfig(
 
 An intraday strategy that does not handle the problem explicitly will receive daily data and fail silently: hourly kill zones never fire (a daily timestamp is not inside London 07:00-09:00 UTC), the warm-up on an M5 EMA(200) needs 800 bars but daily gives you \textasciitilde{}250 a year, intra-bar sweep \& reclaim makes no sense. The diagnosis is treacherous: the backtest runs without errors, but makes 0 trades over 0 folds.
 
-\textbf{The solution}: a \cod{prepare\_extra\_data(cfg)} hook that loads the real intraday TF, plus the \cod{\_\_replace\_data\_for\_symbols\_\_} key in the return. Documented in:
+\textbf{The solution}: a \cod{prepare\_extra\_data(cfg)} hook that loads the real intraday TF, plus the \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}} key in the return. Documented in:
 
 \begin{itemize}
-\item \textbf{``Intraday FX strategies''} just below (loader: \cod{load\_fx\_pair(interval=\textquotedbl{}M5\textquotedbl{})})
+\item \textbf{``Intraday FX strategies''} just below (loader: \mdCodiceLungo{load\_\allowbreak{}fx\_\allowbreak{}pair(\allowbreak{}interval=\allowbreak{}\textquotedbl{}M5\textquotedbl{})})
 \item \textbf{``Intraday equity strategies''} (loader: \mdCodiceLungo{load\_\allowbreak{}equity\_\allowbreak{}intraday(\allowbreak{}interval=\allowbreak{}\textquotedbl{}M5\textquotedbl{})})
 \item \textbf{``Internal multi-timeframe''} (the \cod{resample\_to\_tf} utility to derive H1/H4/D1 from M5)
 \end{itemize}
 
-The pattern is asset-agnostic: the fix in the runner (\cod{run\_walkforward.py} section 5b, \cod{\_\_replace\_data\_for\_symbols\_\_}) replaces \textbf{any} symbol in the \cod{data} dict, and the engine natively supports heterogeneous TFs (\mdCodiceLungo{backtest/\allowbreak{}engine.\allowbreak{}py:\_\allowbreak{}build\_\allowbreak{}trading\_\allowbreak{}calendar} takes the \cod{union} of the indices; the main loop and mark-to-market skip symbols missing at a given \cod{t}).
+The pattern is asset-agnostic: the fix in the runner (\cod{run\_walkforward.py} section 5b, \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}}) replaces \textbf{any} symbol in the \cod{data} dict, and the engine natively supports heterogeneous TFs (\mdCodiceLungo{backtest/\allowbreak{}engine.\allowbreak{}py:\_\allowbreak{}build\_\allowbreak{}trading\_\allowbreak{}calendar} takes the \cod{union} of the indices; the main loop and mark-to-market skip symbols missing at a given \cod{t}).
 \end{mdAttenzione}
 
 \section{Intraday FX strategies: the M5 pattern with \cod{prepare\_extra\_data}}\label{custom:intraday-fx-strategies-the-m5-pattern-with-prepareextradata}
@@ -1544,7 +1555,7 @@ For a complete reference implementation see \mdCodiceLungo{strategies/\allowbrea
 
 \section{Intraday equity strategies: the M5 pattern with \cod{load\_equity\_intraday}}\label{custom:intraday-equity-strategies-the-m5-pattern-with-loadequityintraday}
 
-The same \cod{prepare\_extra\_data} + \cod{\_\_replace\_data\_for\_symbols\_\_} pattern applies to intraday \textbf{equity} strategies. The symmetric loader is \cod{load\_equity\_intraday} (a clean alias over \cod{polygon\_loader.load\_minute}, with the same signature as \cod{load\_fx\_pair}):
+The same \cod{prepare\_extra\_data} + \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}} pattern applies to intraday \textbf{equity} strategies. The symmetric loader is \cod{load\_equity\_intraday} (a clean alias over \cod{polygon\_loader.load\_minute}, with the same signature as \cod{load\_fx\_pair}):
 
 \begin{mdCodice}{python}{Python}
 from data.loader import load_equity_intraday
@@ -1659,7 +1670,7 @@ A strategy can declare \mdCodiceLungo{allowed\_\allowbreak{}asset\_\allowbreak{}
 
 \section{Policy rates (FRED) for FX carry strategies}\label{custom:policy-rates-fred-for-fx-carry-strategies}
 
-For strategies needing central bank rates (e.g. \cod{fx\_carry}), the framework provides a dedicated loader reading from the \cod{data/cache\_rates/} cache. Downloading is handled by the \mdCodiceLungo{scripts/\allowbreak{}download\_\allowbreak{}fred\_\allowbreak{}rates.\allowbreak{}py} script (requires \cod{FRED\_API\_KEY} in \cod{.env}).
+For strategies needing central bank rates (e.g. \cod{fx\_carry}), the framework provides a dedicated loader reading from the \cod{data/cache\_rates/} cache. Downloading is handled by the \mdCodiceLungo{scripts/\allowbreak{}download\_\allowbreak{}fred\_\allowbreak{}rates.\allowbreak{}py} script (requires the FRED API key, set by the user in Settings \guilsinglright{} Brokers and data keys).
 
 \subsection{Loader API}\label{custom:loader-api}
 
@@ -2036,7 +2047,7 @@ instead; \cod{\textquotedbl{}pnl\_daily\textquotedbl{}} is the default.
 the return of \cod{t}. Shift the weights (\mdCodiceLungo{weights.\allowbreak{}shift(\allowbreak{}1) * returns}), never the
 returns.
 \item \textbf{Data only from the loaders}: \cod{data.loader.load\_universe} (and the other
-loaders of the \hyperref[custom:code-for-the-marketplace]{marketplace SDK}) return
+loaders of the \hyperref[custom:loader-api]{loader API}) return
 \mdCodiceLungo{\{symbol: DataFrame\}} with lowercase \mdCodiceLungo{open,\allowbreak{} high,\allowbreak{} low,\allowbreak{} close,\allowbreak{} volume}. Through
 them the system cuts the data at the hidden boundary of an agent objective
 and records which symbols the strategy read (the coverage shown on the
@@ -2135,7 +2146,7 @@ Exit policies solve this by adding \textbf{intra-bar triggers} (checked on the h
 
 \section{Catastrophic SL floor (universal, always on)}\label{custom:catastrophic-sl-floor-universal-always-on}
 
-\textbf{Every exit policy} has a \textbf{catastrophic floor} applied by default at \textbf{-20\% per position}. That means that, whatever policy type you choose, no position will lose more than 20\% intra-rebalance --- unless it is explicitly disabled. It is an \textbf{opt-out} default: it applies even if the strategy does not declare it (see \cod{DEFAULT\_CATASTROPHIC\_SL\_PCT} in \cod{core/exit\_policy.py}).
+\textbf{Every exit policy} has a \textbf{catastrophic floor} applied by default at \textbf{-20\% per position}. That means that, whatever policy type you choose, no position will lose more than 20\% intra-rebalance --- unless it is explicitly disabled. It is an \textbf{opt-out} default: it applies even if the strategy does not declare it (see \mdCodiceLungo{DEFAULT\_\allowbreak{}CATASTROPHIC\_\allowbreak{}SL\_\allowbreak{}PCT} in \cod{core/exit\_policy.py}).
 
 Rationale (valid for CONCENTRATED / single-name / FX bets):
 
@@ -2555,7 +2566,7 @@ The real test is the walk-forward. With \cod{backtest\_script} and
 \begin{enumerate}
 \item \textbf{Run backtest} in the dashboard (or the agent's \cod{run\_backtest}) starts
 \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py}, which delegates to the generic runner
-(\cod{execution/run\_walkforward.py});
+(\mdCodiceLungo{execution/\allowbreak{}run\_\allowbreak{}walkforward.\allowbreak{}py});
 \item the runner loads the universe's data, builds the strategy from the
 descriptor, runs the train/test folds and applies allocator, costs and exit
 policy;
@@ -2564,7 +2575,7 @@ policy;
 dashboard shows it as a stream.
 \end{enumerate}
 
-The legacy strategies keep their own scripts in \cod{tests/walk\_forward\_\textless{}name\textgreater{}.py}
+The legacy strategies keep their own scripts in \mdCodiceLungo{tests/\allowbreak{}walk\_\allowbreak{}forward\_\allowbreak{}\textless{}name\textgreater{}.\allowbreak{}py}
 (see \hyperref[custom:self-contained-pattern-for-dashboard-integration]{Self-contained pattern}).
 
 \chapter{Drawing on the chart: \cod{core.chart}}\label{custom:drawing-on-the-chart-corechart}
@@ -2823,8 +2834,8 @@ Buys names near their 52W low with SMA200 still positive (no falling knife).
 \item Sharpe OOS: 0.49
 \end{itemize}
 
-\section*{4. \cod{strategies/\_custom\_example/} --- RSI Mean Reversion (for teaching)}\phantomsection
-\addcontentsline{toc}{section}{\protect\numberline{}4. \cod{strategies/\_custom\_example/} --- RSI Mean Reversion (for teaching)}\label{custom:4-strategiescustomexample--rsi-mean-reversion-for-teaching}
+\section*{4. \mdCodiceLungo{strategies/\allowbreak{}\_\allowbreak{}custom\_\allowbreak{}example/\allowbreak{}} --- RSI Mean Reversion (for teaching)}\phantomsection
+\addcontentsline{toc}{section}{\protect\numberline{}4. \mdCodiceLungo{strategies/\allowbreak{}\_\allowbreak{}custom\_\allowbreak{}example/\allowbreak{}} --- RSI Mean Reversion (for teaching)}\label{custom:4-strategiescustomexample--rsi-mean-reversion-for-teaching}
 
 \textbf{Example for documentation}, disabled by default. It shows:
 
@@ -3068,27 +3079,13 @@ No duplicated boilerplate. No 280-line \cod{run\_backtest.py} in every folder.
 \section{What it takes}\label{custom:what-it-takes}
 
 \begin{enumerate}
-\item \textbf{Minimal backtest script} --- a 23-line \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py} that delegates to the generic runner
+\item \textbf{The backtest script} --- \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py}, which Lyra writes and keeps (see step 5 of the Quick start): it delegates to the generic runner
 \item \textbf{Descriptor with 4 extra fields} --- \cod{backtest\_script}, \cod{output\_path\_pattern}, \cod{stream\_type}, \cod{stream\_category}
 \end{enumerate}
 
 \section{The backtest script reduces to a delegation}\label{custom:the-backtest-script-reduces-to-a-delegation}
 
-The framework offers a \textbf{generic TradingView-style runner} in \cod{execution/run\_walkforward.py} that does all the walk-forward work reading directly from the \cod{DESCRIPTOR}:
-
-\begin{mdCodice}{python}{Python}
-# strategies/<name>/run_backtest.py
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from execution.run_walkforward import run_walkforward
-
-if __name__ == "__main__":
-    sys.exit(run_walkforward("<name>"))
-\end{mdCodice}
-
-\textbf{23 lines in total}, and only 1 of them has specific content (the strategy's name). Everything else is inferred from the descriptor.
+The framework offers a \textbf{generic TradingView-style runner} in \mdCodiceLungo{execution/\allowbreak{}run\_\allowbreak{}walkforward.\allowbreak{}py} that does all the walk-forward work reading directly from the \cod{DESCRIPTOR}. Lyra's \cod{run\_backtest.py} only calls \cod{run\_walkforward(\textquotedbl{}\textless{}name\textgreater{}\textquotedbl{})}: everything else is inferred from the descriptor.
 
 \section{Example of a self-contained descriptor}\label{custom:example-of-a-self-contained-descriptor}
 
@@ -3139,7 +3136,7 @@ exactly as the backtest does. It is computed again on a new decision day (on a
 new bar for intraday strategies) and whenever one of the categories in
 \cod{required\_external\_data} receives new rows; if it fails, the strategy keeps
 the data of the previous cycle and the journal says so. The
-\cod{\_\_replace\_data\_for\_symbols\_\_} key is ignored live: the bars come from the feed.
+\mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}} key is ignored live: the bars come from the feed.
 
 Two consequences for whoever writes a strategy:
 
@@ -3163,8 +3160,8 @@ Similarly there is \mdCodiceLungo{post\_\allowbreak{}run\_\allowbreak{}hook(\all
 At this point, \textbf{with no change outside the folder}:
 
 \begin{itemize}
-\item \cod{execution/run\_walkforward.py} runs the generic walk-forward reading from the descriptor
-\item \cod{execution/backtest\_runner.py} routes the dashboard's ``Run Backtest'' button to your \cod{run\_backtest.py} (which in turn delegates to the generic one)
+\item \mdCodiceLungo{execution/\allowbreak{}run\_\allowbreak{}walkforward.\allowbreak{}py} runs the generic walk-forward reading from the descriptor
+\item \mdCodiceLungo{execution/\allowbreak{}backtest\_\allowbreak{}runner.\allowbreak{}py} routes the dashboard's ``Run Backtest'' button to the strategy's \cod{run\_backtest.py}, Lyra's launcher (which delegates to the generic one)
 \item \mdCodiceLungo{dashboard/\allowbreak{}config.\allowbreak{}py::\_\allowbreak{}build\_\allowbreak{}streams\_\allowbreak{}config(\allowbreak{})} discovers the stream through \cod{discover\_strategies()} and adds it to \cod{STREAMS\_CONFIG}
 \item On restart the dashboard shows the strategy both among the Run options and among the viewable streams
 \end{itemize}
@@ -3176,7 +3173,7 @@ No \cod{STRATEGY\_SCRIPTS} to edit, no entry in \cod{\_STREAM\_TYPE\_MAP}, no du
 The classic strategies (\cod{momentum}, \cod{quality\_lv}, \cod{value}, \cod{bear\_overlay}, \cod{avellaneda}) use a legacy pattern:
 
 \begin{itemize}
-\item a script in \cod{tests/walk\_forward\_\textless{}name\textgreater{}.py} (\textasciitilde{}280 lines of boilerplate each)
+\item a script in \mdCodiceLungo{tests/\allowbreak{}walk\_\allowbreak{}forward\_\allowbreak{}\textless{}name\textgreater{}.\allowbreak{}py} (\textasciitilde{}280 lines of boilerplate each)
 \item an entry in \mdCodiceLungo{execution/\allowbreak{}backtest\_\allowbreak{}runner.\allowbreak{}py::STRATEGY\_\allowbreak{}SCRIPTS} (hardcoded)
 \item an entry in \mdCodiceLungo{dashboard/\allowbreak{}config.\allowbreak{}py::\_\allowbreak{}STREAM\_\allowbreak{}TYPE\_\allowbreak{}MAP} (hardcoded)
 \end{itemize}
@@ -3184,7 +3181,7 @@ The classic strategies (\cod{momentum}, \cod{quality\_lv}, \cod{value}, \cod{bea
 The self-contained pattern replaces all of it with:
 
 \begin{itemize}
-\item 23 lines in \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py}
+\item Lyra's launcher in \mdCodiceLungo{strategies/\allowbreak{}\textless{}name\textgreater{}/\allowbreak{}run\_\allowbreak{}backtest.\allowbreak{}py} (written by the system)
 \item 4 extra fields in the descriptor
 \item zero changes to the framework
 \end{itemize}
@@ -3197,12 +3194,12 @@ The classic strategies keep working (automatic fallback in \cod{backtest\_runner
 strategies/<name>/
 (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) __init__.py            # exposes DESCRIPTOR + the class
 (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) strategy.py            # logic + DESCRIPTOR + optional hooks (prepare_extra_data, post_run_hook)
-(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) run_backtest.py        # 23 lines delegating to the generic runner
+(*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) run_backtest.py        # Lyra's launcher, written by the system
 (*@\mdAlberoT{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) <logic_module>.py      # support code if needed (cross_sectional, thermodynamics, etc.)
 (*@\mdAlberoL{}@*)(*@\mdAlberoO{}@*)(*@\mdAlberoO{}@*) README.md              # rationale + OOS results (post-merge)
 \end{mdCodiceSemplice}
 
-Outputs produced by the generic runner (in \cod{execution/run\_walkforward.py}):
+Outputs produced by the generic runner (in \mdCodiceLungo{execution/\allowbreak{}run\_\allowbreak{}walkforward.\allowbreak{}py}):
 
 \begin{mdCodiceSemplice}{testo}
 output/strategies/
@@ -3212,7 +3209,9 @@ output/strategies/
 
 No file in \cod{tests/}, no circular imports, no dependency outside the strategy's folder (except the framework primitives: \cod{core/}, \cod{data/}, \cod{validation/}, \cod{execution/}).
 
-\chapter{\emph{Document version: 2.3 (catastrophic floor carve-out for diversified long-only baskets: \mdCodiceLungo{exit\_\allowbreak{}catastrophic\_\allowbreak{}sl\_\allowbreak{}pct=\allowbreak{}None} mandatory; applied to momentum, quality\_lv, value, ising\_inverse)}}\label{custom:document-version-23-catastrophic-floor-carve-out-for-diversified-long-only-baskets-exitcatastrophicslpctnone-mandatory-applied-to-momentum-qualitylv-value-isinginverse}
+\mdSeparatore
+
+\emph{Document version: 2.3 (catastrophic floor carve-out for diversified long-only baskets: \mdCodiceLungo{exit\_\allowbreak{}catastrophic\_\allowbreak{}sl\_\allowbreak{}pct=\allowbreak{}None} mandatory; applied to momentum, quality\_lv, value, ising\_inverse)}
 
 \chapter{Live: context, state and exits}\label{custom:live-context-state-and-exits}
 
@@ -3333,82 +3332,188 @@ def fetch(base_path, *, symbols=None, start=None, end=None,
 is all, identical in both worlds. It is the only way for what you measure to be
 what you run.
 
-\chapter{Code for the marketplace}\label{custom:code-for-the-marketplace}
+\chapter{Artifact code runs in a sandbox}\label{custom:artifact-code-runs-in-a-sandbox}
 
-A strategy (with or without bypass), an overlay, a weight mode or a regime rule
-that goes on the marketplace runs on the buyer's computer, next to their broker
-credentials. For this reason its code must \textbf{compute on the data Lyra passes
-to it}, and nothing else. \cod{core/analisi\_codice.py} checks it twice: when you
-publish it (the \emph{Sell} page shows \guillemotleft{}Code check\guillemotright{} with the lines to fix) and on
-the buyer's computer, before installing. Your own strategies, the ones you do
-not publish, have none of these constraints.
+Every artifact --- a strategy (with or without bypass), an overlay, a weight
+mode, a metric, an indicator, a regime rule or market --- is \textbf{artifact code},
+wherever it comes from: written in Studio, built with blocks, written by you
+(the agent), imported, bought on the marketplace or changed by hand. Its code
+\textbf{computes on the data Lyra passes to it}, and nothing else: no files, no
+network, no programs, no access to the rest of the system. The same rules hold
+on the buyer's computer and when it is published.
+
+Lyra checks it three times:
+
+\begin{enumerate}
+\item \textbf{before it is saved} (write\_artifact, Studio, the import): the analysis
+(\cod{core/analisi\_codice}) lists every line to fix --- \mdCodiceLungo{strategies/\allowbreak{}x/\allowbreak{}strategy.\allowbreak{}py:12 --- \textquotesingle{}open\textquotesingle{} is not available in artifact code}. Nothing is written until it
+passes;
+\item \textbf{when it is loaded}: a file changed by hand is checked again with the same
+rules; one that does not pass does not load, and the error says the line;
+\item \textbf{while it runs}: a guard (\cod{core/guardia.py}) blocks files, network,
+processes and introspection requested anyway --- even through a Python or Lyra
+function --- with a \cod{PermissionError} that names the artifact: \guillemotleft{}Lyra blocked
+the strategy `x': it tried to \dots{}\guillemotright{}.
+\end{enumerate}
 
 \textbf{Allowed imports}
 
 \begin{itemize}
 \item the computational standard library: \cod{math}, \cod{statistics}, \cod{random},
-\cod{datetime}, \cod{zoneinfo}, \cod{collections}, \cod{itertools}, \cod{functools},
-\cod{dataclasses}, \cod{enum}, \cod{typing}, \cod{json}, \cod{re}, \cod{logging} (without
-\cod{handlers}/\cod{config}), \dots{};
-\item \cod{numpy}, \cod{pandas}, \cod{scipy}, \cod{sklearn}, \cod{statsmodels}, \cod{lightgbm}, without
-the submodules that read or write files or go on the network (\cod{pandas.io},
-\cod{numpy.lib.npyio}, \cod{sklearn.datasets}, \cod{scipy.io}, \dots{});
+\cod{datetime}, \cod{time}, \cod{zoneinfo}, \cod{calendar}, \cod{collections}, \cod{itertools},
+\cod{functools}, \cod{operator}, \cod{heapq}, \cod{bisect}, \cod{copy}, \cod{dataclasses}, \cod{enum},
+\cod{abc}, \cod{typing}, \cod{numbers}, \cod{decimal}, \cod{fractions}, \cod{cmath}, \cod{array},
+\cod{struct}, \cod{hashlib}, \cod{base64}, \cod{json}, \cod{re}, \cod{string}, \cod{textwrap},
+\cod{contextlib}, \cod{warnings}, \cod{logging} (without \cod{handlers}/\cod{config});
+\item \cod{numpy}, \cod{pandas}, \cod{scipy}, \cod{sklearn}, \cod{statsmodels} without the submodules
+that read or write files or go on the network (\cod{pandas.io},
+\cod{numpy.lib.npyio}, \cod{sklearn.datasets}, \cod{scipy.io}, \cod{statsmodels.iolib}, \dots{});
+\cod{lightgbm} only through its scikit-learn estimators (\cod{LGBMRegressor},
+\cod{LGBMClassifier}, \cod{LGBMRanker}, \cod{LGBMModel}) and the training callbacks
+(\cod{early\_stopping}, \cod{log\_evaluation}, \cod{record\_evaluation});
 \item from Lyra only the SDK: \cod{core.types}, \cod{core.indicators}, \cod{core.portfolio},
-\cod{core.volume\_profile}, \cod{core.exit\_policy}, \cod{core.chart} (\cod{chart}: the
-drawings for the View), \cod{core.custom\_indicators} (\cod{indicator},
+\cod{core.volume\_profile}, \cod{core.exit\_policy}, \cod{strategies.base},
+\cod{strategies.descriptor}, \cod{data.universe}, \cod{features.feature\_engine},
+\cod{features.panel\_features}, \cod{reporting.metrics}; and, by name,
+\cod{core.chart} (\cod{chart}), \cod{core.custom\_indicators} (\cod{indicator},
 \cod{indicator\_series}, \cod{exports\_of}, \cod{serie\_da\_codice}, \cod{valori\_pit},
-\cod{IndicatorError}: the values of the indicators), \cod{strategies.base},
-\cod{strategies.descriptor}, \cod{data.universe},
-\cod{data.loader} (\cod{load\_universe}, \cod{load\_fx\_pair}, \cod{decompose\_fx\_pair},
-\cod{load\_policy\_rates\_universe}, without \cod{cache\_dir=}), \cod{core.node\_data}
-(\cod{data\_series}, \cod{custom\_series}: the auxiliary data by category),
-\cod{features.feature\_engine},
-\cod{features.panel\_features}, \cod{reporting.metrics}, \cod{regime.logics.\_base}
-(\cod{\_hysteresis}, \cod{\_realized\_vol}, \cod{\_expanding\_median}), \cod{volume\_profile}
-(\cod{get\_zones\_at});
+\cod{IndicatorError}, \cod{native\_indicator}, \cod{NativeIndicator}),
+\cod{core.indicator\_pool} (\cod{IndicatorPool}, \cod{INDICATOR\_REGISTRY}),
+\cod{core.node\_data} (\cod{data\_series}, \cod{custom\_series}, \cod{custom\_rows},
+\cod{daily\_counts}, \cod{data\_available}, \cod{FIELDS}), \cod{core.llm\_locale} (\cod{ask},
+\cod{models}: the local models, see below), \cod{data.loader} (\cod{load\_universe},
+\cod{load\_fx\_pair}, \cod{decompose\_fx\_pair}, \cod{load\_policy\_rates},
+\cod{load\_policy\_rates\_universe}, \cod{compute\_pair\_carry}, \cod{load\_equity\_intraday},
+\mdCodiceLungo{load\_\allowbreak{}equity\_\allowbreak{}intraday\_\allowbreak{}universe}, \cod{resample\_to\_tf}; never \cod{cache\_dir=}),
+\cod{data.heatmap\_serie} (\cod{heatmap}), \cod{data.footprint\_serie} (\cod{footprint}),
+\cod{core.blueprint} (\cod{BlueprintStrategy}, what the block compiler uses),
+\cod{regime.logics.\_base} (\cod{\_hysteresis}, \cod{\_realized\_vol},
+\cod{\_expanding\_median}), \cod{volume\_profile} (\cod{get\_zones\_at});
 \item the files of \textbf{its own} folder with a relative import
 (\mdCodiceLungo{from .\allowbreak{}rules import sign}): never its own folder by name
-(\cod{strategies.mine.rules}), because the buyer can install it under another
-name, and never another artifact.
+(\cod{strategies.mine.rules}), because it can be installed under another name,
+and never another artifact.
 \end{itemize}
 
 \textbf{What is not allowed}
 
 \begin{itemize}
 \item files: \cod{open}, \cod{pathlib}, \cod{os}, \cod{pd.read\_*}, \cod{df.to\_csv}, \cod{np.load},
-\cod{np.save}, arguments such as \cod{cache\_dir=}, \cod{path=}, \cod{filename=};
+\cod{np.save}, \cod{arr.dump}, \cod{fig.savefig}, arguments such as \cod{cache\_dir=},
+\cod{path=}, \cod{filename=};
+\item LightGBM parameters that name files or machines (\cod{machines},
+\cod{forcedsplits\_filename}, \cod{input\_model}, \cod{output\_model}, \cod{init\_model}, \dots{}
+and their aliases): they are refused when the code is checked and, if the
+name is built at run time, when the model is created;
 \item network, programs, system threads: \cod{socket}, \cod{requests}, \cod{urllib},
-\cod{subprocess}, \cod{multiprocessing};
+\cod{subprocess}, \cod{multiprocessing}, \cod{threading};
 \item code built at run time: \cod{eval}, \cod{exec}, \cod{compile}, \cod{\_\_import\_\_},
-\cod{df.eval}, \cod{df.query}, \cod{typing.get\_type\_hints};
+\cod{df.eval}, \cod{df.query} (also by name, \cod{df.agg(\textquotedbl{}eval\textquotedbl{})}), \cod{pickle},
+\cod{typing.get\_type\_hints};
 \item introspection: \cod{globals}, \cod{locals}, \cod{vars}, the \cod{\_\_dunder\_\_} attributes
 (except the protocols: \cod{\_\_init\_\_}, \cod{\_\_call\_\_}, \cod{\_\_getitem\_\_}, \cod{\_\_name\_\_},
-\cod{\_\_class\_\_}, \dots{}), frames and tracebacks (\cod{tb\_frame}, \cod{f\_globals}), \cod{gc},
-\cod{inspect}, \cod{sys};
+\cod{\_\_class\_\_}, \dots{}) and strings that name them (\cod{d[\textquotedbl{}\_\_builtins\_\_\textquotedbl{}]}), frames
+and tracebacks (\cod{tb\_frame}, \cod{f\_globals}), \cod{gc}, \cod{inspect}, \cod{sys}, \cod{ctypes};
+\item a format string built at run time: \cod{template.format(x)} and
+\mdCodiceLungo{str.\allowbreak{}format(\allowbreak{}template,\allowbreak{} x)} read any attribute through \cod{\{0.attr\}}. Write the
+string out (\cod{\textquotedbl{}\{:.2f\}\textquotedbl{}.format(x)}) or use an f-string;
+\item classes that decide what counts as their instance: metaclasses (except
+\cod{abc.ABCMeta}), \mdCodiceLungo{type(\allowbreak{}name,\allowbreak{} bases,\allowbreak{} namespace)}, \cod{ABC.register(...)},
+\cod{\_\_subclasshook\_\_}, \cod{\_\_instancecheck\_\_}, \cod{dataclasses.make\_dataclass}; and
+\cod{\_\_fspath\_\_}. Write the class out (\cod{@dataclass} and \cod{class\ X(ABC)} are fine);
+\item in \cod{match}, a class pattern reads sub-patterns by position only for the
+built-in types (\mdCodiceLungo{case int(\allowbreak{}n) \textbar{} float(\allowbreak{}n)}): for any other class write the
+attributes by name (\mdCodiceLungo{case Signal(\allowbreak{}direction=\allowbreak{}1)});
 \item \cod{getattr} with a computed name: write the attribute (\cod{ind.rsi\_14}) or use
 \mdCodiceLungo{core.\allowbreak{}types.\allowbreak{}by\_\allowbreak{}name(\allowbreak{}ind,\allowbreak{} f\textquotedbl{}rsi\_\allowbreak{}\{n\}\textquotedbl{})}, which runs the same checks at the
 moment of the call;
 \item changing Lyra's or the libraries' objects: \cod{UNIVERSE.clear()},
-\cod{np.mean\ =\ \dots{}}, \cod{pd.set\_option(\dots{})}.
+\cod{np.mean\ =\ \dots{}}, \cod{pd.set\_option(\dots{})};
+\item process-wide settings, shared with Lyra and with the other artifacts:
+\cod{np.random.seed}, \cod{random.seed}, \cod{set\_state}/\cod{setstate}, \cod{np.seterr},
+\cod{np.set\_printoptions}, \cod{decimal.getcontext()}/\cod{setcontext},
+\cod{logging.disable}, logging handlers and filters (\cod{addHandler},
+\cod{addFilter}), \cod{contextlib.redirect\_stdout}. Use the local forms:
+\mdCodiceLungo{np.\allowbreak{}random.\allowbreak{}default\_\allowbreak{}rng(\allowbreak{}seed)}, \cod{random.Random(seed)},
+\mdCodiceLungo{with np.\allowbreak{}errstate(\allowbreak{}divide=\allowbreak{}\textquotedbl{}ignore\textquotedbl{}):}, \mdCodiceLungo{with decimal.\allowbreak{}localcontext(\allowbreak{}) as c:},
+\mdCodiceLungo{logging.\allowbreak{}getLogger(\allowbreak{}\_\allowbreak{}\_\allowbreak{}name\_\allowbreak{}\_\allowbreak{})}.
 \end{itemize}
 
-\textbf{What Lyra does at installation}
+\textbf{Data it needs} that the engine does not pass (earnings, news,
+fundamentals, macro series, categories created on the Data page) are declared
+in the descriptor (\mdCodiceLungo{required\_\allowbreak{}external\_\allowbreak{}data=\allowbreak{}[.\allowbreak{}.\allowbreak{}.\allowbreak{}]}) and read with
+\cod{core.node\_data.data\_series} / \cod{custom\_series} / \cod{daily\_counts}, by category
+and never by path: the system downloads them, and the product page lists them
+for a buyer. \mdCodiceLungo{custom\_\allowbreak{}rows(\allowbreak{}category,\allowbreak{} field,\allowbreak{} file)} gives a column of a category
+file at \textbf{its own} timestamps, not aligned to the strategy's bars: for a
+series computed at its own frequency (the averages of an hourly index under an
+M15 strategy, a median over the last five days of hourly bars), where
+\cod{custom\_series} would count every hour four times and add the hours in which
+the index does not trade. Inside a runner it includes the rows that arrived
+live (\cod{data/live}); the strategy uses at a decision only the rows already
+known then. \mdCodiceLungo{data\_\allowbreak{}available(\allowbreak{}kind,\allowbreak{} field,\allowbreak{} symbol)} says whether a source has
+values (\cod{data\_series} never fails: without data it returns zeros). A feed of
+its own comes from a \textbf{data port} (\cod{data\_port.py}, see above): the only file
+allowed to use the network and Lyra's \cod{data.*} modules, and to write --- only
+under \cod{data/}. A data port is not published on the marketplace.
+
+\textbf{Local models (Ollama).} Artifact code may ask a model running on the
+user's computer --- read a headline, classify a text, give a view --- through
+\cod{core.llm\_locale}, the one door to the network it has:
+
+\begin{mdCodice}{python}{Python}
+import json
+from core.llm_locale import ask, models
+
+view = ask(f"Headline: {title}\nIs it good news for the euro?",
+           model="llama3.1:8b",
+           system='Answer in JSON: {"view": "bullish" | "bearish" | "neutral"}',
+           json_format=True)
+if view is not None:                     # None: Ollama off, model not installed
+    view = json.loads(view)["view"]
+\end{mdCodice}
 
 \begin{itemize}
-\item it writes \textbf{its own} \cod{run\_backtest.py} (the one in the package is not used)
-and pins script and results to the artifact's folder, whatever the
-descriptor says;
-\item it records the fingerprint of every file: if the buyer changes a file, it is
-checked again with the same rules when it is loaded;
-\item when the code runs, a guard (\cod{core/guardia.py}) blocks files, network,
-processes and introspection requested by it anyway --- even through a Python
-or Lyra function --- and the engine passes it the portfolio read-only and the
-indicators as a copy. A block is a \cod{PermissionError} with the artifact's
-name.
+\item \mdCodiceLungo{ask(\allowbreak{}prompt,\allowbreak{} *,\allowbreak{} model,\allowbreak{} system=\allowbreak{}\textquotedbl{}\textquotedbl{},\allowbreak{} json\_\allowbreak{}format=\allowbreak{}False,\allowbreak{} temperature=\allowbreak{}0.\allowbreak{}0,\allowbreak{} seed=\allowbreak{}0,\allowbreak{} max\_\allowbreak{}tokens=\allowbreak{}512,\allowbreak{} timeout=\allowbreak{}300.\allowbreak{}0,\allowbreak{} cache=\allowbreak{}True)} returns the model's
+text or \cod{None}; it never raises because Ollama is off, the model is missing
+or the answer is late (wrong arguments do raise). \cod{prompt}, \cod{model} and
+\cod{system} must be plain \cod{str}.
+\item \cod{models()} lists the installed models (\cod{[]} when Ollama does not answer).
+\item Lyra talks to its own Ollama (\cod{QUANTSYS\_OLLAMA\_HOST} or \cod{OLLAMA\_HOST},
+otherwise \cod{127.0.0.1:11434}), only to generate and to list the models:
+never pull, push, create or delete.
+\item \textbf{Every answer is remembered} by content (model, prompt, system, format and
+options) in \cod{output/cache\_llm/}: a backtest run again gets the same answers
+without asking the model, even with Ollama off, and the live, replaying the
+history, finds the backtest's answers. \cod{cache=False} asks again. With
+\cod{temperature=0} and a fixed \cod{seed} the model itself answers the same way to
+the same question.
+\item A backtest asks once per question: ask on events (a new headline, a
+release), not on every bar, and build the prompt from data known at the
+decision.
 \end{itemize}
 
-Data it needs that the engine does not pass (earnings, news, fundamentals,
-macro series, categories created on the Data page) are declared in the
-descriptor (\cod{required\_external\_data=[...]}) and read with
-\cod{core.node\_data.data\_series} / \cod{custom\_series}, by category and never by path:
-the system downloads them, and the product page lists them for the buyer.
+\textbf{A strategy with bypass} receives in \mdCodiceLungo{build(\allowbreak{}params,\allowbreak{} checkpoint)} an object
+with \mdCodiceLungo{checkpoint.\allowbreak{}step(\allowbreak{}key,\allowbreak{} compute)} and \mdCodiceLungo{checkpoint.\allowbreak{}progress(\allowbreak{}done,\allowbreak{} total,\allowbreak{} note)} only. Lyra writes and reads the checkpoint files itself; a saved step
+is read back only if it contains what artifact code could build itself
+(numbers, pandas and numpy objects, models of the allowed libraries, classes
+of its own folder): otherwise the step is computed again.
+
+\textbf{What Lyra does for every strategy}
+
+\begin{itemize}
+\item the backtest always starts from \textbf{Lyra's} \cod{run\_backtest.py} in the
+strategy's folder, rewritten before every run (yours is not used), and the
+results go to the strategy's own files, whatever the descriptor declares;
+\item the compiled \cod{.pyc} of artifact code is never used: the code always runs
+from the checked source;
+\item the engine passes the strategy the portfolio read-only and the indicators as
+a copy;
+\item code bought on the marketplace also runs without keys, tokens or passwords
+in its environment, and Lyra records the fingerprint of every file: a file
+changed after the purchase is checked again before it loads.
+\end{itemize}
+
+Lyra's own library (the strategies, overlays and weight modes it ships)
+runs as part of the app while it stays exactly as it was installed; a copy you
+change becomes artifact code like any other, with these rules.

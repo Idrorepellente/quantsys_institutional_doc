@@ -46,5 +46,21 @@ python build/build_app.py --app-only
 
 \noindent
 Per un rilascio, invece, si rilancia sempre lo stesso comando di
-\file{release.py}: rifà anche il backend, ma la versione che esce è
-costruita e provata tutta insieme.
+\file{release.py}: riusa il backend e i pacchetti già costruiti per quella
+versione dallo stesso codice, e la versione che esce è comunque costruita e
+provata tutta insieme (\vediSez{riprendere}).
+
+\subsection{«Costruisci con Python 3.13.7 o successivo»}
+
+La build si ferma prima di PyInstaller se il Python dell'ambiente è la
+3.13.6: con quella versione l'app non si collegherebbe mai a dxFeed né a
+Finnhub (\vediSez{strumenti}). Si installa una 3.13 più recente e si ricrea
+l'ambiente:
+
+\begin{codiceInterno}{console}{Un ambiente nuovo con il Python giusto}{}
+Remove-Item -Recurse -Force .venv
+python --version                  # 3.13.7 o successiva
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt pyinstaller
+\end{codiceInterno}

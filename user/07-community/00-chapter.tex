@@ -16,11 +16,13 @@ tabs:
 \voce{Marketplace} & Buying and selling strategies, projects, overlays,
   weighting methods and the other building blocks. It is the subject of this
   chapter. \\
-\voce{Messages} & Conversations with other users, for example with the
-  author of a strategy. \\
+\voce{Messages} & Conversations with other users --- for example with the
+  author of a strategy --- and your requests to the Lyra team: support
+  (\vediSez{support}) and refunds (\vediSez{dispute}). \\
 \rigaTenue
 \voce{Feedback} & The reports and suggestions sent to the Lyra team. \\
-\voce{My account} & Profile, security and subscription
+\voce{My account} & Your purchases and refund requests, what you have
+  published, and the way to profile, messages and subscription
   (\vediCap{account}). \\
 \bottomrule
 \end{tabular}
@@ -30,6 +32,29 @@ tabs:
   {The \voce{Community} without an account. The rest of the application keeps
    working: the page says so.}
   {community-signed-out}
+
+\noindent
+A red dot on \voce{Community}, in the menu, and on the \voce{Messages} tab
+means a message is waiting to be read: an answer from the team, or from
+another user. It is checked each time a page opens and when you come back to
+the window.
+
+\section{Messages}\label{sez:messages}
+
+On the left the conversations, the most recent first, each with the initials
+of who is on the other side, its state and how many messages you have not
+read; on the right the one you opened. Its header says what it is about and
+its state --- \voce{Open}, \voce{Under review}, \voce{Resolved},
+\voce{Refunded}, \voce{Rejected}, \voce{Withdrawn}. The messages are
+grouped by day; the lines between two thin rules are the events of the
+conversation, such as a request marked resolved.
+
+Requests to the team follow the rules of the site: you write again once the
+team has answered, and a request that is closed takes no more messages ---
+the box at the bottom says so. A support request is closed when the team
+marks it \voce{Resolved} (\vediSez{support}); a refund request when it is
+refunded, rejected or withdrawn (\vediSez{dispute}). Only an administrator
+can delete a conversation, and it is then gone for both sides.
 
 \section{Why an account is needed here and not elsewhere}\label{sez:why-account}
 
@@ -196,43 +221,51 @@ author's results.
 The categories are read from the artifact's own code, not declared by the
 author: for a project they are those of all its strategies.
 
-\subsection{What bought code can do on your computer}\label{sez:bought-code}
+\subsection{What an artifact's code can do on your computer}\label{sez:bought-code}
 
-An artifact is code written by someone else, and it runs on the computer
-where your broker credentials, your account and your own strategies are. So
-the marketplace allows code that \textbf{computes on the data Lyra gives it},
-and nothing else: no files, no network, no programs, no looking inside
-Python, no changes to the rest of the system. Three checks make sure of it.
+An artifact is code, and one bought in the marketplace is code written by
+someone else, running on the computer where your broker credentials, your
+account and your own strategies are. So the code of every artifact
+\textbf{computes on the data Lyra gives it}, and nothing else: no files, no
+network, no programs, no looking inside Python, no changes to the rest of the
+system. The rule is the same whatever the code comes from --- the
+marketplace, the Studio, the blocks, the agent, an import, a file changed by
+hand --- and three checks make sure of it.
 
 \begin{enumerate}
-  \item \textbf{Before installing}, Lyra reads the code on \emph{your}
-        computer --- whatever the site did before --- and installs nothing if
-        it does not pass. The page says why, file by file: \enquote{Not
-        installed: this artifact's code does things that marketplace code may
-        not do\ldots{} strategy.py:12 --- 'open' is not available in
-        marketplace code}.
+  \item \textbf{Before it is installed or saved}, Lyra reads the code ---
+        on \emph{your} computer, whatever the site did before --- and does not
+        install or save it if it does not pass. The message says why, file by
+        file: \enquote{Not installed: this artifact's code does things that
+        marketplace code may not do\ldots{} strategy.py:12 --- 'open' is not
+        available in artifact code}. The Studio checks the same way before
+        saving (\vediSez{studio-modes}).
   \item \textbf{Every time it is loaded}, if one of its files has changed
-        since it was installed, the file is checked again. A change of yours
-        that stays within the rules is kept; one that does not stops that file
-        from running.
+        since it was checked, the file is checked again. A change that stays
+        within the rules is kept; one that does not stops that file from
+        running.
   \item \textbf{While it runs}, a guard stops anything it tries outside the
         rules, even through a function of Python or of Lyra: reading your
         files and keys, writing to disk, the network, starting programs. The
-        backtest says which artifact tried what: \enquote{Lyra blocked
+        backtest says which artifact tried what: \enquote{Lyra blocked the
         strategy \ldots{} from the marketplace: it tried to use the
         network}.
 \end{enumerate}
 
 \noindent
-The backtest of a bought artifact starts from Lyra's own launcher and without
-your keys in its environment. In a runner, a bought strategy reads the
-portfolio but cannot change it, and works on a copy of the data the orders
-are computed from.
+Every backtest starts from Lyra's own launcher. A bought artifact runs
+without your keys: the keys of the data providers (\vediSez{data-keys}) are
+never given to it. In a runner, a bought strategy reads the portfolio but
+cannot change it, and works on a copy of the data the orders are computed
+from. The one address a strategy may reach is a language model running on
+your own computer, through Ollama, if you have it: the answers are kept, so
+that the backtest and the live read the same ones.
 
 \begin{nota}{Bought is not yours to sell}
 What you installed from the marketplace is someone else's work: it does not
 appear among the things you can publish, a project that contains it cannot
-be published, and automatic publishing leaves it alone.
+be published, and it cannot be submitted as a candidate
+(\vediSez{candidates}).
 \end{nota}
 
 \subsection{If a purchase does not show up}
@@ -268,9 +301,33 @@ put things in the storefront.
 \end{perche}
 
 \noindent
+The page that publishes lists what is checked, with a mark for each line: the
+artifact from your system, no empty streams, the code check, the performance
+from the backtest, the description and the video, the price, the payout
+account, the plan. The checks on what you publish are the same \emph{for
+free and for a price}, in the same order and with the same words: no empty
+streams, code that only computes, a backtest --- for strategies and projects
+---, and data that reach close to today. The price decides only how you are
+paid: a price needs a payout account, verified, with two-step verification
+(\vediSez{security}), and for now one-off purchases --- recurring payments are
+not active yet.
+
+\begin{attenzione}{The data must reach close to today}
+Whoever installs an artifact reads its backtest as a promise about what
+happens from tomorrow. If the data of the backtest stopped years ago, the
+promise is about a market that is gone: \pulsante{Publish} answers
+\enquote{the backtest data is too old to publish} and names the instruments.
+The limit depends on how often the data change --- about a year for prices,
+more for series that move slowly. Download the recent data, run the backtest
+again, then publish.
+\end{attenzione}
+
+\noindent
 A published artifact goes online at once: there is no approval queue. The
 description and the video can be corrected later; the bundle of files
-cannot.
+cannot. An administrator can hide an artifact from everyone, show it again,
+or remove it from the marketplace; under \voce{Published by you}, in
+\voce{My account}, it then reads \enquote{hidden by an administrator}.
 
 \begin{attenzione}{Empty streams do not go in the storefront}
 A strategy with an empty stream (\vediSez{run-empty}) has no backtest results
@@ -290,9 +347,9 @@ cannot be made of empty streams: in «Live test», «live\_test\_rules» and
 
 \begin{attenzione}{The code must only compute}
 Buyers check the code before installing it (\vediSez{bought-code}), and the
-page that publishes runs the same check first: the \voce{Code check} row
-reads \enquote{Passed: computation only} with the libraries the code uses,
-or lists the lines to fix, with file and line. Until it passes,
+page that publishes runs the same check first: the \voce{Code check} line
+reads \enquote{Computation only: buyers can install it}, or lists the lines
+to fix, with file and line. Until it passes,
 \pulsante{Publish} is refused --- an artifact nobody could install is not
 worth putting in the storefront. What marketplace code may use: the standard
 library for computation, numpy, pandas, scipy, scikit-learn, statsmodels and
@@ -308,26 +365,57 @@ developer's guide has the full list.
 
 \section{If an artifact does not perform as declared}\label{sez:dispute}
 
-You open a dispute from the artifact's page. It is not a discussion: the
-system runs two automatic checks.
+A paid artifact that does not perform as its author declared can be
+refunded. The request starts from the artifact's page --- \pulsantesec{Not
+working as declared?}, at the bottom of the purchase card --- or from
+\voce{Purchases} in \voce{My account}. Before you write anything, Lyra
+checks that the request can be made:
+
+\begin{itemize}[itemsep = 1pt]
+  \item the artifact is among your purchases, and you paid for it: a free
+        artifact has nothing to refund;
+  \item there is no other open request on it: if there is, you are taken to
+        it, in \voce{Messages};
+  \item for a strategy, you have run it on your system: the request rests on
+        comparing the declared performance with yours, and without a backtest
+        there is nothing to compare. Run it from \voce{Run backtest}, then
+        come back.
+\end{itemize}
+
+\noindent
+The window then shows the measurements that will be sent, read from your
+backtest --- Sharpe, CAGR, drawdown, the instruments --- and asks what went
+wrong: what you expected, what you got, over which period.
+\pulsante{Send the request} opens the conversation in \voce{Messages}. The
+site sets the remaining rules: one open request per purchase, within the
+refund window --- 30 days from the purchase.
 
 \begin{center}
 \begin{tabular}{@{}L{44mm}L{94mm}@{}}
 \toprule
-\textbf{Check} & \textbf{What it compares} \\
+\textbf{At the top of the conversation} & \textbf{What it says} \\
 \midrule
 \rigaTenue
-\voce{Integrity} & The installed files with those sold, one by one. \\
-\voce{Performance} & The metrics declared by the seller with those obtained
-  by running the calculation again on your own system. \\
+\voce{Artifact}, \voce{Paid} & What you bought, and how much. \\
+\voce{Declared by the author} & The metrics on the artifact's page. \\
+\rigaTenue
+\voce{Obtained by the buyer} & The metrics of your backtest. \\
+\voce{File comparison} & The installed files compared with those sold, one
+  by one. \\
+\rigaTenue
+\voce{Check on our data} & The calculation run again on the data of the
+  system. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \noindent
-The case is a conversation between buyer, seller and the administration,
-with the results of the two checks attached. It can be withdrawn at any
-time.
+A person on the team reviews the request and answers in the conversation;
+you write again once the team has answered. The team refunds it or rejects
+it, with the reason; until then \pulsantesec{Withdraw the request} closes it
+from your side. A refund goes through Stripe: the whole amount comes back to
+the card you paid with, and the purchase ends. A closed request takes no more
+messages, and an email tells you how it ended, with the reason.
 
 \begin{nota}{Two different results do not mean a deception}
 A strategy can perform differently because the data are different: a

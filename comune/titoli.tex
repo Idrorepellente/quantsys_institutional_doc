@@ -1,0 +1,120 @@
+% ===========================================================================
+%  comune/titoli.tex — parti, capitoli, sezioni, indice
+% ===========================================================================
+%
+%  La gerarchia si legge dalla forma, non dal colore:
+%
+%    parte          una pagina sola, il titolo grande e leggero
+%    capitolo       il numero in blu, il titolo in Inter Display, un filetto
+%    sezione        Inter semigrassetto, il numero appeso nel margine
+%    sottosezione   più piccola, il numero appeso in grigio
+%    paragrafo      in linea con il testo
+%
+%  I numeri appesi tengono i titoli allineati al testo: si scorre la colonna
+%  dei titoli senza che i numeri, lunghi o corti, la spostino.
+% ===========================================================================
+%  newparttoc: la parte entra nell'indice con \numberline, come i capitoli
+%  (di serie titlesec scrive «I\hspace{1em}Titolo» tutto in un pezzo, e
+%  l'etichetta non si può comporre a parte).
+\usepackage[newparttoc]{titlesec}
+\usepackage{titletoc}
+
+% --- parte ----------------------------------------------------------------------
+\titleformat{\part}[display]
+  {\normalfont\sffamily\raggedright}
+  {\vspace*{52mm}%
+   {\medio\fontsize{9.5}{12}\selectfont\color{lyraAccento}%
+    \spaziato{\MakeUppercase{\partname\ \thepart}}}}
+  {12pt}
+  {\lyraTitolo\fontsize{40}{46}\selectfont\color{lyraInchiostro}}
+  [\vspace{16pt}{\color{lyraAccento}\rule{22mm}{1pt}}]
+\assignpagestyle{\part}{empty}
+
+% --- capitolo -------------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily\raggedright}
+  {\lyraTitolo\fontsize{58}{58}\selectfont\color{lyraAccento}\thechapter}
+  {10pt}
+  {\lyraTitolo\fontseries{mb}\selectfont\fontsize{27}{32}\selectfont\color{lyraInchiostro}}
+  [\vspace{12pt}{\color{lyraFiletto}\titlerule[0.5pt]}]
+\titleformat{name = \chapter, numberless}[display]
+  {\normalfont\sffamily\raggedright}
+  {}
+  {0pt}
+  {\lyraTitolo\fontseries{mb}\selectfont\fontsize{27}{32}\selectfont\color{lyraInchiostro}}
+  [\vspace{12pt}{\color{lyraFiletto}\titlerule[0.5pt]}]
+\titlespacing*{\chapter}{0pt}{-6pt}{30pt}
+
+% --- sezioni ----------------------------------------------------------------------
+\titleformat{\section}
+  {\normalfont\sffamily\bfseries\fontsize{13.5}{17}\selectfont\color{lyraInchiostro}}
+  {\llap{{\medio\color{lyraAccento}\thesection}\hspace{10pt}}}
+  {0pt}{}
+\titlespacing*{\section}{0pt}{22pt plus 5pt minus 2pt}{8pt plus 2pt}
+
+\titleformat{\subsection}
+  {\normalfont\sffamily\bfseries\fontsize{11}{14}\selectfont\color{lyraInchiostro}}
+  {\llap{{\medio\color{lyraGrigio}\thesubsection}\hspace{9pt}}}
+  {0pt}{}
+\titlespacing*{\subsection}{0pt}{16pt plus 4pt minus 2pt}{5pt plus 1pt}
+
+\titleformat{\subsubsection}[runin]
+  {\normalfont\sffamily\bfseries\small\color{lyraInchiostro}}
+  {}{0pt}{}[\hspace{0.6em}{\color{lyraGrigio}\textendash}\hspace{0.5em}]
+\titlespacing*{\subsubsection}{0pt}{10pt plus 2pt}{0pt}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ===========================================================================
+%  L'indice
+% ===========================================================================
+%  Composto con titletoc, non con tocloft: i due pacchetti si contendono le
+%  stesse macro e caricarli insieme rompe l'indice in modi che si vedono solo
+%  a documento finito.
+%
+%  I capitoli senza puntini, con il numero di pagina in fondo alla riga; le
+%  sezioni con i puntini tenui. I numeri di pagina sono in cifre tabellari:
+%  in colonna si allineano.
+\makeatletter
+\renewcommand{\@pnumwidth}{2.2em}
+\renewcommand{\@tocrmarg}{3.2em}
+\makeatother
+
+\newcommand{\lyraPaginaIndice}{%
+  {\sffamily\addfontfeatures{Numbers = Tabular}\contentspage}}
+
+\titlecontents{part}[0pt]
+  {\addvspace{20pt}\sffamily\bfseries\fontsize{10}{12}\selectfont\color{lyraInchiostro}}
+  {{\medio\fontsize{8.5}{11}\selectfont\color{lyraAccento}%
+    \spaziato{\MakeUppercase{\partname}~\thecontentslabel}}\hspace{0.9em}}
+  {}
+  {\hfill\lyraPaginaIndice}
+  [\addvspace{4pt}]
+
+\titlecontents{chapter}[2.4em]
+  {\addvspace{9pt}\sffamily\bfseries\fontsize{10.5}{13}\selectfont\color{lyraInchiostro}}
+  {\contentslabel[{\color{lyraAccento}\thecontentslabel}]{2.4em}}
+  {\hspace*{-2.4em}}
+  {\hfill\lyraPaginaIndice}
+
+\titlecontents{section}[5.1em]
+  {\fontsize{9.8}{12.8}\selectfont\color{lyraInchiostro}}
+  {\contentslabel[{\sffamily\fontsize{8.5}{12}\selectfont\color{lyraGrigio}\thecontentslabel}]{2.7em}}
+  {}
+  {{\color{lyraFiletto}\titlerule*[0.75pc]{.}}\lyraPaginaIndice}
+
+\titlecontents{subsection}[8.4em]
+  {\fontsize{9.3}{12.2}\selectfont\color{lyraInchiostro!82}}
+  {\contentslabel[{\sffamily\fontsize{8}{11}\selectfont\color{lyraGrigio}\thecontentslabel}]{3.3em}}
+  {}
+  {{\color{lyraFiletto}\titlerule*[0.75pc]{.}}\lyraPaginaIndice}
+
+%  Nell'indice i rimandi restano neri: il blu dice «collegamento», e un
+%  indice tutto blu si legge come una pagina web.
+\let\lyraTableOfContents\tableofcontents
+\renewcommand{\tableofcontents}{%
+  \begingroup
+  \hypersetup{linkcolor = lyraInchiostro}%
+  \lyraTableOfContents
+  \endgroup}

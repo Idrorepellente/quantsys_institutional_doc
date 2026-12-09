@@ -1,30 +1,64 @@
 % ===========================================================================
 %  sviluppatore/07-marketplace/06-codice.tex
 % ===========================================================================
-\section{Il codice che arriva da un altro}\label{sez:codice-marketplace}
+\section{Il codice degli artefatti: la sandbox}\label{sez:codice-marketplace}\label{sez:sandbox}
 
-Un acquisto installa codice Python scritto da un altro, sul computer dove
-stanno le credenziali del broker, il token del sito e le strategie della
-persona. La regola, in una riga: \textbf{il codice del marketplace fa conti
-sui dati che il sistema gli passa}. Niente file, rete, programmi,
-introspezione dell'interprete, codice costruito a runtime, modifiche al
-sistema. La fanno rispettare tre strati indipendenti, perché nessuno basta da
-solo.
+Nato per il codice comprato, questo perimetro vale per \textbf{tutto il codice
+degli artefatti}: strategie (con o senza bypass), overlay, weight mode,
+metriche, indicatori, regole e mercati di regime, da dovunque vengano ---
+Studio, blocchi, agente, import, marketplace, un file cambiato a mano. Un
+acquisto installa codice Python scritto da un altro sul computer dove stanno
+le credenziali del broker, il token del sito e le strategie della persona; ma
+anche un artefatto proprio, scritto da un agente o copiato da un esempio, non
+deve poter fare di più. La regola, in una riga: \textbf{il codice degli
+artefatti fa conti sui dati che il sistema gli passa}. Niente file, rete,
+programmi, introspezione dell'interprete, codice costruito a runtime,
+modifiche al sistema. La fanno rispettare tre strati indipendenti, perché
+nessuno basta da solo.
 
 \figuraTikz{codice-marketplace}
-  {I tre strati. L'analisi gira due volte, alla pubblicazione e
-   sul computer di chi compra; la verifica a ogni caricamento; la guardia
-   per tutto il tempo in cui il codice gira.}
+  {I tre strati sulla strada del marketplace. L'analisi gira quando il codice
+   si scrive, si pubblica (nell'app e sul sito) e si installa sul computer di
+   chi compra; la verifica a ogni caricamento; la guardia per tutto il tempo
+   in cui il codice gira.}
   {codice-marketplace}
+
+\begin{description}[leftmargin = 0pt, style = nextline, itemsep = 6pt]
+\item[Che cosa è codice degli artefatti]
+  Ogni \file{.py} nelle cartelle degli artefatti, nello spazio di lavoro e, per
+  le copie di libreria dell'app installata, nel codice: \pkg{strategies/<nome>/}
+  (i \file{.py} alla radice di \pkg{strategies/} sono del sistema),
+  \pkgOverlay, \pkgPesi, \pkg{metrics/}, \pkg{indicators/},
+  \pkg{regime/logics/}, \pkg{regime/markets/} (\file{\_\_init\_\_.py} e ciò
+  che comincia con «\_» sono del sistema). Metriche e indicatori eseguiti come
+  testo girano con un nome virtuale (\cod{<lyra-sandbox:metric:nome>}): la
+  guardia li riconosce anche senza un file (\file{core/sandbox.py}).
+\item[La libreria di Lyra resta codice dell'app]
+  finché è identica a una sua versione: \file{core/libreria\_fidata.json}
+  tiene le impronte di ogni versione che la libreria ha avuto, generate dalla
+  storia git con \file{scripts/genera\_libreria\_fidata.py}. Una copia
+  cambiata diventa codice degli artefatti. La pubblicazione non usa mai
+  questa eccezione.
+\item[Le porte sui dati]
+  (\file{data\_port.py}) hanno un profilo loro: possono procurare dati e
+  scriverli in \pkg{data/}, e nient'altro (\vediSez{nuova-fonte}). Nel marketplace
+  non entrano: un artefatto con una porta che va in rete non si vende.
+\end{description}
 
 \subsection{Primo strato: l'analisi statica}
 
-\file{core/analisi\_codice.py} gira alla pubblicazione (rotta, pagina
-\voce{Sell}, pubblicazione automatica: chi vende vede subito cosa non va) e,
-soprattutto, \textbf{all'installazione sul computer di chi compra}, prima di
-scrivere un solo file. Chi compra non dipende dal fatto che il sito abbia
-controllato: il segreto con cui l'app parla al sito è nell'app distribuita, e
-chiunque potrebbe pubblicare scavalcandola.
+Il pacchetto \file{core/analisi\_codice/} (\file{regole.py} le liste e i
+giudizi, \file{mappa.py} la mappa dei moduli e il passo di una catena,
+\file{analisi.py} un file, \file{artefatto.py} un artefatto intero; regole
+versione~3) gira quando il codice si scrive (Studio, agente, blocchi,
+import), quando si pubblica (rotta e pagina \voce{Sell}: chi vende vede
+subito cosa non va) e, soprattutto, \textbf{all'installazione sul computer di
+chi compra}, prima di scrivere un solo file. Lo stesso pacchetto gira nel
+sito con Pyodide, con la stessa mappa dei moduli
+(\file{core/analisi\_codice/mappa\_moduli.json}, generata da
+\file{scripts/genera\_mappa\_moduli.py}): se non può girare, il sito risponde
+503, mai «passa». Chi compra non dipende comunque dal fatto che il sito abbia
+controllato.
 
 \begin{description}[leftmargin = 0pt, style = nextline, itemsep = 6pt]
 \item[Gli import]
@@ -34,12 +68,16 @@ chiunque potrebbe pubblicare scavalcandola.
   \ldots), \pkg{numpy}, \pkg{pandas}, \pkg{scipy}, \pkg{sklearn},
   \pkg{statsmodels}, \pkg{lightgbm} meno i sottomoduli che fanno I/O o
   eseguono codice (\cod{SOTTOMODULI\_VIETATI}), e delle parti di Lyra solo
-  l'\term{SDK} (\cod{SDK} in \file{core/analisi\_codice.py}):
+  l'\term{SDK} (\cod{SDK} in \file{core/analisi\_codice/regole.py}):
   \cod{core.types}, \cod{core.indicators}, \cod{core.portfolio},
   \cod{core.volume\_profile}, \cod{core.exit\_policy}, \cod{strategies.base},
-  \cod{strategies.descriptor}, \cod{data.universe}, quattro funzioni di
-  \cod{data.loader} (senza \cod{cache\_dir=}), \cod{data\_series},
-  \cod{custom\_series} e \cod{FIELDS} di \cod{core.node\_data},
+  \cod{strategies.descriptor}, \cod{data.universe}, le funzioni di lettura di
+  \cod{data.loader} (senza \cod{cache\_dir=}), \cod{IndicatorPool} di
+  \cod{core.indicator\_pool}, \cod{data\_series}, \cod{custom\_series},
+  \cod{custom\_rows}, \cod{daily\_counts}, \cod{daily\_total},
+  \cod{data\_available} e \cod{FIELDS} di \cod{core.node\_data},
+  \cod{ask} e \cod{models} di \cod{core.llm\_locale} (sotto),
+  \cod{BlueprintStrategy} di \cod{core.blueprint},
   \cod{chart} di \cod{core.chart}, gli indicatori dell'utente di
   \cod{core.custom\_indicators} (anche \cod{valori\_pit}, che la genetica
   usa, e \cod{native\_indicator}, il decoratore delle copie che Optimize
@@ -67,6 +105,21 @@ chiunque potrebbe pubblicare scavalcandola.
   riservati (\cod{"\{0.\_\_globals\_\_\}"}); nomi di metodi passati come
   stringa (\cod{df.agg("to\_csv")}); assegnazioni e metodi che cambiano oggetti
   condivisi di Lyra (\cod{UNIVERSE.clear()}, \cod{np.mean = \ldots}).
+\item[Le regole della versione 3]
+  Gli attributi letti dai \cod{case} di un \cod{match} (per nome e per
+  posizione: per posizione solo i tipi predefiniti), le metaclassi (tranne
+  \cod{ABCMeta}), \cod{type()} a tre argomenti, \cod{ABC.register},
+  \cod{\_\_subclasshook\_\_}, \cod{\_\_instancecheck\_\_}, \cod{\_\_fspath\_\_},
+  \cod{make\_dataclass}, le stringhe che nominano dunder
+  (\cod{d["\_\_builtins\_\_"]}), \cod{.format} su un modello costruito a
+  runtime; lo stato globale del processo (\cod{np.random.seed},
+  \cod{random.seed}, \cod{np.seterr}, \cod{np.set\_printoptions},
+  \cod{decimal.getcontext()}, \cod{logging.disable}, handler e filtri del
+  logging, \cod{redirect\_stdout}; restano \cod{default\_rng},
+  \cod{random.Random}, \cod{np.errstate}, \cod{decimal.localcontext});
+  \cod{ndarray.dump}, \cod{savefig}; i parametri di LightGBM che nominano file
+  o macchine. Un import del pacchetto di un altro artefatto dice come si
+  importano i propri file.
 \end{description}
 
 \noindent
@@ -87,7 +140,10 @@ nome deve scegliere l'elenco giusto, o l'analisi rifiuterà mezza libreria.
 
 \subsection{Secondo strato: provenienza e verifica al caricamento}
 
-L'installatore (\file{dashboard/marketplace\_install.py}) è l'unico punto
+\file{core/sandbox.py} decide quale codice è degli artefatti e lo controlla
+prima che giri: un file cambiato si ricontrolla, e l'esito è ricordato su
+disco per impronta e versione delle regole. Per il codice comprato c'è anche
+il registro della provenienza. L'installatore (\file{dashboard/marketplace\_install.py}) è l'unico punto
 d'ingresso: pagina dell'artefatto, client del marketplace
 (\rotta{POST}{/api/market/install/<id>}, che prima scriveva i file in una
 cartella il cui nome veniva dalla richiesta), installazione per
@@ -127,7 +183,7 @@ registro, una che ne esce non gira (\cod{ImportError} con il motivo).
 \subsection{Terzo strato: la guardia}
 
 \file{core/guardia.py} è un audit hook (\simbolo{PEP~578}). Quando nel filo
-che chiede un'operazione sensibile c'è un frame del codice del marketplace ---
+che chiede un'operazione sensibile c'è un frame del codice di un artefatto ---
 riconosciuto dal \cod{\_\_file\_\_} dei globali del frame, anche sotto
 funzioni di Python, di una libreria o di Lyra che lui ha chiamato --- valgono
 le sue regole:
@@ -156,14 +212,47 @@ ctypes, frame, marshal & mai \emph{chiesti da lui}: threadpoolctl dentro
 \noindent
 Ogni blocco alza \cod{PermissionError} con il nome dell'artefatto e finisce in
 \cod{ultimi\_blocchi()}, visibile in \rotta{GET}{/api/marketplace/diagnostica}.
-L'hook si accende solo se nello spazio di lavoro c'è codice del marketplace
-(gli hook non si tolgono, e senza nulla da sorvegliare non serve), e si
-installa prima di qualunque artefatto: dall'avvio dell'app, dai pacchetti
+L'hook si installa prima di qualunque artefatto: dall'avvio dell'app, dai pacchetti
 degli artefatti (\pkgStrategie, \pkgOverlay, \pkgPesi, \pkg{metrics/},
 \pkg{regime/}), dai runtime degli indicatori e delle metriche, dal
 lanciatore, dall'installazione dal marketplace e da \cod{run\_walkforward},
 che esegue anche le strategie con bypass. Su un carico pandas pesante il costo è nel rumore della
 misura.
+
+\begin{description}[leftmargin = 0pt, style = nextline, itemsep = 6pt]
+\item[Le porte native]
+  Alcune librerie scrivono e leggono dal codice nativo, dove l'audit hook non
+  arriva: LightGBM apre la rete (\cod{machines}) e i file dal C++, pandas
+  scrive i parquet a cartelle con pyarrow. \file{core/guardia\_native.py}
+  ferma i metodi di \cod{lightgbm.basic} e \cod{DataFrame.to\_parquet},
+  \cod{to\_hdf}, \cod{to\_sql} quando li chiede un artefatto, anche con un
+  nome costruito.
+\item[I servizi di Lyra]
+  Ciò che Lyra fa per un artefatto passa da \cod{guardia.come\_lyra()}: i
+  checkpoint dei build, le letture dei dati delle metriche
+  (\file{dashboard/metric\_data.py}). Ciò che gira dentro e viene da un
+  artefatto resta sorvegliato. I build con bypass ricevono solo \cod{step} e
+  \cod{progress}, e i passi salvati si rileggono con
+  \file{core/pickle\_sicuro.py} solo se contengono ciò che l'artefatto
+  potrebbe costruire. Il primo import di una libreria ammessa lo fa Lyra
+  (scikit-learn, importandosi, imposta una variabile d'ambiente: al secondo
+  avvio falliva). Le letture delle voci di \cod{sys.path} che
+  \cod{importlib.metadata} fa per gli entry point non si bloccano.
+\item[Ciò che Lyra fa sempre]
+  Ogni backtest parte dal lanciatore di Lyra nella cartella della strategia
+  (scritto se manca) e scrive solo i file della sua cartella, qualunque cosa
+  dichiari il descrittore; i \file{.pyc} degli artefatti non si usano.
+\item[La sola rete concessa al calcolo]
+  è l'Ollama locale, con \simbolo{core.llm\_locale.ask} (la domanda, il
+  modello, e \cod{system}, \cod{json\_format}, \cod{temperature} a 0,
+  \cod{seed} a 0, \cod{max\_tokens} a 512, \cod{timeout} a 300~s,
+  \cod{cache} acceso) e \simbolo{models}: solo \cod{/api/generate} e
+  \cod{/api/tags}, con l'host da \cod{QUANTSYS\_OLLAMA\_HOST} o
+  \cod{OLLAMA\_HOST} e localhost riscritto in 127.0.0.1, senza proxy. Le
+  risposte stanno in cache per contenuto (\file{output/cache\_llm/}): con
+  temperatura 0 e seme fisso backtest e live rifanno le stesse domande e
+  leggono le stesse risposte. \cod{None} se Ollama non risponde.
+\end{description}
 
 \begin{nota}{Il resto del confine}
 \begin{itemize}
@@ -177,12 +266,25 @@ misura.
         un file del marketplace si compila con il suo percorso e la guardia
         li riconosce.
   \item Ciò che è stato comprato non si ripubblica: fuori dall'elenco di
-        \voce{Sell}, rifiutato dalla rotta (anche dentro un progetto) e dalla
-        pubblicazione automatica.
+        \voce{Sell}, rifiutato dalla rotta (anche dentro un progetto); la
+        raccolta e le candidature non lo prendono.
   \item \voce{Studio › Import\ldots}, codice portato dentro a mano: la stessa
         analisi produce un avviso, non un blocco. È una scelta di chi importa.
 \end{itemize}
 \end{nota}
+
+\begin{pratica}{Quando cambiano le regole o la libreria}
+\begin{itemize}
+  \item Regole dell'analisi cambiate: alzare \cod{VERSIONE} in
+        \file{core/analisi\_codice/regole.py} (i controlli ricordati si
+        rifanno), rigenerare la mappa con \file{scripts/genera\_mappa\_moduli.py},
+        copiare l'analisi nel sito (\cod{node scripts/copia-analisi.mjs <app>})
+        e ridistribuirlo.
+  \item Un file della libreria cambiato: \file{scripts/genera\_libreria\_fidata.py}
+        dopo il commit, altrimenti le copie nello spazio di lavoro diventano
+        codice degli artefatti.
+\end{itemize}
+\end{pratica}
 
 \begin{attenzione}{Che cosa resta fuori}
 Uno strato dentro il processo non ferma un bug di memoria nativo di
@@ -191,5 +293,8 @@ primitive di memoria grezza e il processo del backtest non ha segreti
 nell'ambiente. Le letture di \cod{os.environ} non passano per l'audit hook:
 le blocca solo l'analisi statica. Chi aggiunge una funzione all'SDK deve
 chiedersi se prende un percorso, un indirizzo o un oggetto con dentro il
-broker: se sì, non va nell'SDK.
+broker: se sì, non va nell'SDK. Il passo successivo è l'isolamento del
+sistema operativo per i processi dei backtest (AppContainer su Windows, la
+sandbox di macOS, Landlock e seccomp su Linux), che chiude anche le porte
+native non ancora note.
 \end{attenzione}

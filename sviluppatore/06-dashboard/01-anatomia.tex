@@ -3,10 +3,12 @@
 % ===========================================================================
 \section{Anatomia di \pkgDashboard}\label{sez:anatomia-dashboard}
 
-Centosette file Python --- cinquantotto nella cartella, gli altri in tre
-pacchetti: \file{routes/}, \file{metric\_runtime/} e \file{obiettivo/} ---,
-\num{35} template Jinja, \num{145} file JavaScript e CSS. È l'oggetto più
-grande del progetto, e il modo più rapido per orientarsi è guardare le
+Centocinquantacinque file Python --- settantacinque nella cartella, gli
+altri in otto pacchetti: \file{routes/}, \file{metric\_runtime/},
+\file{obiettivo/}, \file{mms\_vista/}, \file{candidature/},
+\file{raccolta/}, \file{supporto/} e \file{rimborsi/} ---, \num{44}
+template Jinja, \num{237} file JavaScript e CSS. È l'oggetto più grande del
+progetto, e il modo più rapido per orientarsi è guardare le
 dimensioni: dicono dove sta il peso.
 
 \begin{center}
@@ -15,45 +17,46 @@ dimensioni: dicono dove sta il peso.
 \textbf{File} & \textbf{KB} & \textbf{Di che cosa si occupa} \\
 \midrule
 \rigaTenue
-\file{app.py}            & \num{8}   & Il solo montaggio, in sei fasi
+\file{app.py}            & \num{9}   & Il solo montaggio, in sei fasi
                                        (\vediSez{montaggio}). \\
-\file{routes/} (\num{22} file) & \num{296} & Le rotte delle pagine, un
+\file{routes/} (\num{37} file) & \num{322} & Le rotte delle pagine, un
                                        modulo per area (\vediSez{aree-rotte}). \\
 \rigaTenue
-\file{community.py}      & \num{149} & Marketplace, contestazioni, account,
-                                       messaggi, abbonamento. \\
-\file{metric\_runtime/} (\num{15} file) & \num{120} & L'esecuzione delle
+\file{community.py}      & \num{141} & Marketplace, pubblicazione, controlli
+                                       delle richieste di rimborso, account,
+                                       abbonamento. \\
+\file{agent.py}          & \num{110} & L'assistente che scrive artefatti
+                                       (\vediSez{agente}). \\
+\rigaTenue
+\file{agent\_tools\_sistema.py} & \num{109} & Gli strumenti con cui l'agente
+                                       agisce sul sistema vivo. \\
+\file{live\_runners.py}  & \num{109} & I runner live: avvio, conto legato,
+                                       kill-switch del conto, registro. \\
+\rigaTenue
+\file{web\_db.py}        & \num{85}  & Le query verso il sito (o il Postgres
+                                       in sviluppo). \\
+\file{metric\_runtime/} (\num{15} file) & \num{83} & L'esecuzione delle
                                        metriche e di \pulsante{Run} in Studio
                                        (\vediSez{nuova-metrica}). \\
 \rigaTenue
-\file{obiettivo/} (\num{12} file) & \num{112} & L'agente con un obiettivo:
+\file{obiettivo/} (\num{12} file) & \num{81} & L'agente con un obiettivo:
                                        tentativi e verdetto
                                        (\vediSez{agente-obiettivo}). \\
-\file{agent\_tools\_sistema.py} & \num{110} & Gli strumenti con cui l'agente
-                                       agisce sul sistema vivo. \\
-\rigaTenue
-\file{live\_runners.py}  & \num{109} & I runner live: avvio, conto legato,
-                                       kill-switch del conto, registro. \\
-\file{agent.py}          & \num{108} & L'assistente che scrive artefatti
-                                       (\vediSez{agente}). \\
-\rigaTenue
-\file{web\_db.py}        & \num{98}  & L'accesso al Postgres del sito. \\
-\file{auth.py}           & \num{75}  & Accesso, registrazione, guardia
-                                       globale, pagine HTML in linea. \\
-\rigaTenue
 \file{esporta\_risultati.py} & \num{75} & L'esportazione dei risultati
                                        (\vediSez{esportazione}). \\
-\file{genetic.py}        & \num{67}  & Strategie per programmazione genetica
-                                       (\vediSez{genetica-ritraining}). \\
 \rigaTenue
+\file{genetic.py}        & \num{70}  & Strategie per programmazione genetica
+                                       (\vediSez{genetica-ritraining}). \\
 \file{ottimizza.py}      & \num{66}  & \pulsante{Optimize} nell'editor di
                                        Studio (\vediSez{studio-editor-codice}). \\
-\file{visual\_debug.py}  & \num{64}  & I dati dei grafici della View, i
+\rigaTenue
+\file{auth.py}           & \num{60}  & Accesso, registrazione, guardia
+                                       globale; le pagine in
+                                       \file{templates/auth/} (\vediSez{impostazioni}). \\
+\file{visual\_debug.py}  & \num{60}  & I dati dei grafici della View, i
                                        timeframe di ogni asset. \\
 \rigaTenue
-\file{autopubblica.py}   & \num{53}  & Pubblicazione automatica degli
-                                       artefatti, in un thread. \\
-\file{studio.py}         & \num{41}  & Editor, grafo a nodi, generazione. \\
+\file{studio.py}         & \num{44}  & Editor, grafo a nodi, generazione. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -78,8 +81,8 @@ quale stile seguire per estenderla.
   & \cod{Blueprint(...)}, nessun \cod{url\_prefix}. \\
 \rigaTenue
 3 --- estensioni v2
-  & \file{ui\_ext\_*.py} & \simbolo{register(app, data\_layer, base\_path)},
-    caricate da sole. \\
+  & \file{ui\_ext\_*.py} & \simbolo{register} con \cod{app},
+    \cod{data\_layer} e \cod{base\_path}, caricate da sole. \\
 4 --- il guscio
   & \pkgApi{} + \pkgApplicazione & Non è nella dashboard: è l'altra
     applicazione (\vediSez{strangler}). \\

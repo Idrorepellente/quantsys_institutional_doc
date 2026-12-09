@@ -86,6 +86,49 @@ punto del periodo) e \simbolo{disegnaMo}. Le tacche della scala coperte da
 un'etichetta non si scrivono. Un \cod{ResizeObserver} li ridisegna quando
 cambia la larghezza, un \cod{MutationObserver} quando cambia il tema.
 
+\paragraph{Larga quanto la tela.} \cod{.mkt-item} arriva a 1800~px con
+\cod{margin-inline: auto}: fino a uno schermo di 1920~px riempie la tela ed è
+allineata al titolo della pagina, oltre si centra; la colonna d'acquisto va da
+340 a 400~px. Sotto la barra delle sezioni non compare la barra di
+scorrimento: con \cod{overflow-x: auto} anche l'asse verticale diventava
+scorrevole e la sottolineatura della voce attiva sporgeva di un pixel, e la
+regola generale \cod{html \#qs-canvas *\{scrollbar-width:thin\}} di
+\file{ui-v2.css} batteva \cod{scrollbar-width:none}. Ora \cod{overflow-y:
+hidden}, il filetto è un'ombra interna e \cod{html \#qs-canvas .mkt-snav}
+toglie la barra.
+
+\subsection{La moderazione}\label{sez:vetrina-moderazione}
+
+Chi amministra può nascondere un prodotto a tutti gli altri, rimostrarlo o
+toglierlo dal marketplace (\file{dashboard/routes/marketplace\_moderazione.py}:
+\rotta{POST}{/api/admin/marketplace/<id>/hide}, \cod{/show},
+\rotta{DELETE}{/api/admin/marketplace/<id>}; a chi non amministra rispondono
+404, e le query sono segnate \cod{@solo-admin}, \vediSez{permessi}).
+L'interfaccia (\file{static/js/marketplace\_moderazione.js} e il pannello
+\voce{Moderation} della scheda) si carica solo per chi amministra.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Nascondere] spegne \cod{isPublic} e scrive \cod{hiddenAt}. Ogni
+    lettura filtra già su \cod{isPublic}, quindi per chi non amministra il
+    prodotto non c'è, autore compreso: scheda 404, vetrina, installazione,
+    catalogo e acquisto del sito (il checkout del sito rifiuta ai non
+    amministratori ciò che non è in vetrina). \cod{hiddenAt} distingue il
+    nascosto dal ritirato dall'autore. Chi amministra lo vede in vetrina con
+    l'etichetta «Hidden» e il bordo tratteggiato; l'autore legge «hidden by an
+    administrator» in My products. Licenze e acquisti non si toccano.
+  \item[Togliere] (\simbolo{togli\_dal\_marketplace}) elimina se nessuno l'ha
+    preso --- nessuna licenza, nessun acquisto in qualunque stato: la
+    condizione sta dentro la \cod{DELETE}, e un acquisto solo avviato basta a
+    non cancellare --- altrimenti ritira. La risposta dice quante persone lo
+    hanno.
+\end{description}
+
+\begin{attenzione}{La moderazione si aggira}
+Un autore può togliere il proprio prodotto nascosto e ripubblicarlo, anche con
+un altro nome. Per fermare un autore servirebbe un blocco sull'account, che non
+c'è.
+\end{attenzione}
+
 \subsection{Il segno «Verified»}
 
 Accanto all'autore, su card, riga e scheda, quando il suo conto incassi è

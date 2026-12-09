@@ -34,8 +34,8 @@ Il guscio, cioè barra di sistema e barra laterale, non si nasconde mai: si
 disegna dal primo fotogramma già completo, in qualunque momento arrivi,
 perché tutti i fogli di stile stanno nel \cod{<head>} e lo stato del guscio
 ricordato fra le pagine lo rimettono \file{base.js} e
-\file{claim\_badge.js}, che girano subito dopo la barra laterale, prima di
-ogni script della pagina. Il contenuto invece compare solo quando è pronto,
+\file{avviso\_messaggi.js} (il pallino rosso di Messages), che girano subito
+dopo la barra laterale, prima di ogni script della pagina. Il contenuto invece compare solo quando è pronto,
 e fino ad allora resta quello della pagina lasciata: una transizione fra
 documenti ne tiene la foto nel riquadro del contenuto e la dissolve sul
 nuovo quando arriva.
@@ -92,7 +92,7 @@ già nel suo stato al primo disegno: il suo aspetto lo decide un foglio nel
 \cod{<head>}, il suo stato lo sistema uno script sincrono che gira subito
 dopo la barra laterale (\file{base.js}), non uno in fondo al body. Se
 dipende dal server, riparte dall'ultima risposta salvata nella sessione,
-come fanno la voce «Refund» e il pallino della campanella. Un elemento del
+come fanno il pallino di Messages e quello della campanella. Un elemento del
 guscio che compare all'arrivo di una richiesta lampeggia a ogni cambio di
 pagina.
 \end{attenzione}
@@ -218,7 +218,7 @@ Lo stesso schema ritorna in \percorsoHTTP{/api/e/account-data}, che riporta un c
 \begin{attenzione}{Un elenco vuoto è un'affermazione}
 Restituire \cod{[]} quando non si è riusciti a leggere significa dire
 all'utente «non hai acquisti». Per chi ne ha, è un errore che preoccupa, e
-che porta ad aprire una contestazione. La distinzione fra «zero» e «non so»
+che porta ad aprire una richiesta di rimborso. La distinzione fra «zero» e «non so»
 va mantenuta fino alla pagina.
 \end{attenzione}
 

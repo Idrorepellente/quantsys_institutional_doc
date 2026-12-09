@@ -28,7 +28,11 @@ succedere a una richiesta sconosciuta.
 \end{perche}
 
 \noindent
-Le query delle versioni vecchie si tolgono con
-\cod{python build/gen\_query\_manifest.py --prune}, ma solo quando sei certo
-che nessuno usi più quelle versioni: una copia rimasta spenta per mesi, alla
-riaccensione, usa ancora le sue query finché non si è aggiornata.
+Le query delle versioni vecchie si tolgono con il comando qui sotto, ma solo
+quando sei certo che nessuno usi più quelle versioni: una copia rimasta
+spenta per mesi, alla riaccensione, usa ancora le sue query finché non si è
+aggiornata.
+
+\begin{codiceInterno}{console}{Togliere le query delle versioni vecchie}{build/gen\_query\_manifest.py}
+python build/gen_query_manifest.py --prune
+\end{codiceInterno}

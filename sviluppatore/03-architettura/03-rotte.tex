@@ -1,12 +1,12 @@
 % ===========================================================================
 %  sviluppatore/03-architettura/03-rotte.tex
 % ===========================================================================
-\section{Le \num{296} rotte, e chi le registra}\label{sez:rotte}
+\section{Le \num{339} rotte, e chi le registra}\label{sez:rotte}
 
-La dashboard Flask ha \num{314} decoratori \cod{@route} che danno
-\num{296} percorsi distinti --- la differenza sono le coppie
+La dashboard Flask ha \num{370} decoratori \cod{@route} che danno
+\num{339} percorsi distinti --- la differenza sono le coppie
 «\cod{GET} in una funzione, \cod{POST} in un'altra». Sono sparsi su
-trentanove moduli, montati in un ordine che conta.
+cinquantatré moduli, montati in un ordine che conta.
 
 \begin{center}
 \begin{tabular}{@{}L{40mm}R{14mm}L{82mm}@{}}
@@ -14,13 +14,13 @@ trentanove moduli, montati in un ordine che conta.
 \textbf{Modulo} & \textbf{Rotte} & \textbf{Come si registra} \\
 \midrule
 \rigaTenue
-\file{routes/*.py} (diciannove aree) & \num{153} & \cod{@app.route} dentro
+\file{routes/*.py} (trentadue aree) & \num{204} & \cod{@app.route} dentro
                                         \simbolo{register(app, contesto)} di
                                         ogni area; le chiama
                                         \simbolo{register\_all} \\
-\file{studio.py}          & \num{45}  & \cod{Blueprint("studio")} \\
+\file{studio.py}          & \num{47}  & \cod{Blueprint("studio")} \\
 \rigaTenue
-\file{community.py}       & \num{43}  & \cod{Blueprint("community")},
+\file{community.py}       & \num{40}  & \cod{Blueprint("community")},
                                         senza \cod{url\_prefix} \\
 \file{marketplace\_routes.py} & \num{12} & Agganciate \emph{al blueprint
                                         community}, non a uno proprio \\
@@ -28,14 +28,14 @@ trentanove moduli, montati in un ordine che conta.
 \file{agent.py}           & \num{10}  & \cod{Blueprint("agent")};
                                         \file{obiettivo/rotte.py} gliene
                                         aggiunge una (\vediSez{agente-obiettivo}) \\
-\file{genetic.py}         & \num{10}  & \cod{Blueprint("genetic")} \\
+\file{genetic.py}         & \num{11}  & \cod{Blueprint("genetic")} \\
 \rigaTenue
 \file{auth.py}            & \num{8}   & \cod{@app.route} dentro
                                         \simbolo{init\_auth(app)} \\
 \file{fedelta\_manuale.py} & \num{2}  & \cod{Blueprint("fedelta\_manuale")}
                                         (\vediSez{fedelta}) \\
 \rigaTenue
-\file{ui\_ext\_*.py} (undici) & \num{28} & Caricate automaticamente
+\file{ui\_ext\_*.py} (dodici) & \num{33} & Caricate automaticamente
                                         (\vediSez{ui-ext}) \\
 \file{accesso\_locale.py} & \num{2}   & \cod{@app.route} dentro
                                         \simbolo{proteggi}, che
@@ -53,8 +53,13 @@ mescolava montaggio, stato e pagine. Ora \file{app.py} è il solo montaggio
 (\num{198} righe), e le rotte sono un modulo per area: \cod{overview},
 \cod{account}, \cod{projects}, \cod{streams}, \cod{ensembles}, \cod{metrics},
 \cod{visual}, \cod{regime}, \cod{admin}, \cod{admin\_feedback},
-\cod{user\_strategies}, \cod{data}, \cod{data\_live}, \cod{data\_download},
-\cod{universe}, \cod{jobs}, \cod{runners}, \cod{live} e \cod{system}
+\cod{admin\_raccolta}, \cod{admin\_candidature}, \cod{candidature},
+\cod{messaggi\_supporto}, \cod{messaggi\_rimborsi}, \cod{messaggi\_avviso},
+\cod{marketplace\_moderazione}, \cod{user\_strategies}, \cod{data},
+\cod{data\_parametri}, \cod{data\_eventi}, \cod{chiavi\_dati},
+\cod{data\_live}, \cod{data\_download}, \cod{data\_download\_dx},
+\cod{tempo\_reale}, \cod{tempo\_reale\_scarica}, \cod{universe},
+\cod{jobs}, \cod{runners}, \cod{live} e \cod{system}
 (\cod{AREE} in \file{routes/\_\_init\_\_.py}, che si apre con l'elenco degli
 indirizzi di ognuna). Ogni modulo comincia anch'esso con l'elenco dei suoi
 indirizzi ed espone \simbolo{register(app, contesto)}.
@@ -67,16 +72,19 @@ cartella dell'app, il \simbolo{DataLayer}, la coda dei lavori, i tre servizi
 con stato --- \simbolo{Progetti} (\file{dashboard/progetti.py}),
 \simbolo{MetricheUtente} (\file{dashboard/metriche\_utente.py}) e
 \simbolo{PreferenzeViste} (\file{dashboard/preferenze\_viste.py}) --- i dati
-comuni dei template e l'avvio della pubblicazione automatica. Gli aiuti
+comuni dei template e il risultato dei progetti, condiviso con le
+candidature. Gli aiuti
 dell'editor per i file delle strategie sono in
 \file{routes/user\_code\_files.py}.
 
-\begin{nota}{Due moduli senza rotte}
-\file{live\_runners.py} e \file{autopubblica.py} non registrano niente: sono
-moduli di servizio. Il primo lo chiamano \file{routes/runners.py} sotto
-\percorsoHTTP{/api/runners/*} e \percorsoHTTP{/api/brokers/*} e
-\file{routes/data\_live.py}; il secondo parte come thread all'avvio, e
-dopo un salvataggio o un backtest riuscito.
+\begin{nota}{Moduli senza rotte}
+\file{live\_runners.py}, \file{raccolta/} e \file{fila.py} non registrano
+niente: sono moduli di servizio. Il primo lo chiamano \file{routes/runners.py}
+sotto \percorsoHTTP{/api/runners/*} e \percorsoHTTP{/api/brokers/*} e
+\file{routes/data\_live.py}; la raccolta degli artefatti parte all'avvio
+(\simbolo{raccolta.avvia} in \file{app.py}) e ascolta la fine dei lavori
+(\file{ascolto\_lavori.py}), con la fila in sottofondo di \file{fila.py}
+(\vediSez{pubblicare}).
 \end{nota}
 
 \subsection{L'ordine di montaggio}\label{sez:montaggio}
@@ -96,7 +104,7 @@ fa girare le metriche con lo stesso codice della pagina (\vediSez{nuova-metrica}
 
 L'ultimo passo di registrazione è diverso dagli altri: non c'è nessun elenco.
 
-\begin{codiceInterno}{python}{Il meccanismo delle estensioni}{dashboard/app.py:171}
+\begin{codiceInterno}{python}{Il meccanismo delle estensioni}{dashboard/app.py:182}
 def _estensioni_ui(app: Flask, data_layer: DataLayer, base_path: Path) -> None:
     import importlib as _il, pkgutil as _pu, dashboard as _dpkg
     app.config["UI_EXT_FALLITI"] = {}
@@ -177,10 +185,11 @@ fase di pubblicazione.
     quel nome. Riferimento pendente, innocuo.
   \item[Il prefisso \percorsoHTTP{/claim}]
     Elencato fra i percorsi che richiedono un account, ma nessuna rotta
-    comincia con \percorsoHTTP{/claim}: la pagina delle contestazioni è
-    \percorsoHTTP{/marketplace/rimborso/<claim\_id>}, già coperta dal prefisso
-    \percorsoHTTP{/marketplace}. L'equivoco nasce dal template, che si chiama
-    \file{claim.html}.
+    comincia con \percorsoHTTP{/claim}: le richieste di rimborso stanno in
+    Messages, e l'indirizzo di prima,
+    \percorsoHTTP{/marketplace/rimborso/<claim\_id>}, porta lì (già coperto dal
+    prefisso \percorsoHTTP{/marketplace}). L'equivoco nasceva dal template di
+    prima, che si chiamava \file{claim.html}.
 \end{description}
 
 \subsection{Un template orfano}

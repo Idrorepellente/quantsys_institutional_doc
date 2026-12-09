@@ -1,0 +1,129 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/21-impostazioni.tex
+% ===========================================================================
+\section{Settings, le pagine di accesso, la grandezza dei testi}\label{sez:impostazioni}
+
+\subsection{Un impianto per le pagine di Settings}
+
+Data, Config e Market rules hanno lo stesso impianto,
+\file{static/css/impostazioni.css} con le classi \cod{set-}: l'indice delle
+sezioni a sinistra (\file{static/js/indice\_sezioni.js}: segue lo scorrimento,
+porta alla sezione con il fuoco sul titolo, sotto i 1024~px diventa una striscia
+in alto); sezioni con titolo, una riga di spiegazione e «How it works» chiuso;
+riquadri; righe di impostazioni con nome e spiegazione a sinistra e campo a
+destra; bottoni, etichette, messaggi con il tono dal tema; schede sottolineate.
+
+\begin{attenzione}{Classi nuove, non quelle di prima}
+\file{ui-system.css} impone stili con \cod{!important} alle classi storiche
+(\cod{.mk-card}, \cod{.vsc}, \cod{.cfg-btn}\ldots) e alle schede scelte
+(\cod{[role="tablist"] [aria-selected="true"]}). Per questo l'impianto usa classi
+nuove, e sulle schede un selettore più preciso vince. Il traduttore della
+dashboard (\file{static/js/i18n.js}) riscrive ogni testo che combacia con il suo
+dizionario, anche ignorando maiuscole e minuscole: un testo nuovo che non va
+tradotto porta \cod{data-i18n-skip}.
+\end{attenzione}
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Data] Le categorie a righe con colonne allineate (\cod{subgrid}: nome
+    e tipo, copertura, porta e stato, azioni), in
+    \file{static/js/data\_categorie.js}; tempo reale e dati del live come righe
+    di impostazioni. I fogli sono divisi per sezione (\file{data.css} per ciò che
+    è solo suo, \file{data\_categorie.css}, \file{data\_live.css},
+    \file{data\_tempo\_reale.css}, \file{data\_parametri.css},
+    \file{data\_eventi.css}); \file{static/js/data\_finestrella.js} è la
+    finestrella comune sotto i bottoni della card, per \voce{Settings} e
+    \voce{Events}.
+  \item[Config] Tre sezioni (Portfolio and ensemble, Asset categories, Asset
+    universe, con i conteggi); i due riquadri a righe con \voce{Save} e
+    \voce{Reload} subito sotto; le categorie a righe con \voce{Delete} o
+    «system»; l'universo con i filtri del riepilogo come bottoni e l'origine di
+    ogni asset in parole («Built in», «Built in, registered», «Added», «Files
+    only»). Fogli: \file{config.css} e \file{config\_asset.css}.
+  \item[Market rules] Le schede Markets e Rules (\cod{role="tab"}, frecce da
+    tastiera), l'elenco a sinistra e il dettaglio a destra; su uno schermo da
+    scrivania la pagina sta nella finestra e scorrono elenco e dettaglio. Il
+    Trend dice la durata media sotto ogni stato --- il server la dà per stato,
+    e prima la pagina mostrava «NaNd» --- e, per un mercato senza serie, il
+    motivo. Gli editor hanno i colori dello Studio e lo schermo intero (Esc per
+    uscire). Il codice è in \file{static/js/regime/} (\file{comune.js},
+    \file{editor.js}, \file{linea\_tempo.js}, \file{mercati.js},
+    \file{regole.js}, \file{viste.js}) al posto di un \file{regime.js} di 458
+    righe; i fogli in \file{regime.css} e \file{regime\_editor.css}.
+\end{description}
+
+\subsection{La grandezza dei testi}
+
+\voce{Settings › Text size} (100\%, il minimo e quella di sempre, 110\%,
+125\%, 150\%) è lo zoom di Chromium, solo nell'app desktop, come
+\voce{Hardware acceleration}: nel browser vale lo zoom del browser.
+
+\begin{perche}{Perché lo zoom e non le regole CSS}
+Le grandezze dei testi sono scritte in pixel: oltre milleseicento
+dichiarazioni, nessuna in \cod{rem}, più una ventina di testi disegnati sui
+canvas. Un'opzione che ingrandisse solo i testi avrebbe voluto dire
+riscriverle tutte, o rompere i riquadri a misura fissa. Lo zoom fa crescere
+testi e spazi insieme, e le pagine restano composte.
+\end{perche}
+
+\noindent
+Il valore sta in \file{impostazioni-desktop.json} (chiave \cod{testo}). Le
+finestre nuove nascono con \cod{webPreferences.zoomFactor}, così non c'è un
+lampo a 100\%; il cambio usa \cod{setZoomFactor} su ogni finestra della
+dashboard (Chromium tiene lo zoom per origine); i comandi finestra di Windows e
+Linux hanno l'altezza della striscia per lo zoom. Il codice sta in
+\file{dashboard/electron/main.js} e \file{preload.js}, non in un modulo nuovo:
+la build impacchetta solo i file elencati in \cod{build.files} del
+\file{package.json}. Nella pagina c'è \file{static/js/dimensione\_testo.js}.
+
+\subsection{Le pagine di accesso}
+
+Accesso (con il secondo fattore e la prima password della beta), iscrizione,
+conferma dell'email, recupero della password e accesso con Google sono modelli
+in \file{templates/auth/}: \file{\_layout.html} il documento comune,
+\file{\_avvisi.html} la macro dei messaggi, \file{\_google.html}, e una pagina
+per modulo (\file{login.html}, \file{register.html}, \file{verify.html},
+\file{reset.html}, \file{google\_attesa.html}, \file{google\_esito.html}). Le
+rotte di \file{auth.py} usano \cod{render\_template} con le variabili di prima
+(il file perde 256 righe di markup); gli id che gli script usano sono gli stessi.
+
+L'impianto è quello dell'app: a sinistra la cornice scura nel colore della
+barra laterale, con il marchio sobrio e il segno di Lyra Capital in filigrana
+(\file{logo.svg} come maschera); a destra la tela del tema con il modulo, largo
+al più 368~px; sotto 880~px la cornice diventa una barra in alto di 44~px. I
+fogli sono \file{static/css/auth.css} (colori dei due temi, impianto, cornice,
+finestra stretta) e \file{static/css/auth\_form.css} (titoli, campi, pulsanti,
+messaggi, Google, attesa ed esito). I messaggi sono riquadri con un'icona
+(errore, attenzione, informazione), in cima; dopo un accesso rifiutato le
+strade per uscirne stanno dentro l'errore. Le etichette sono legate ai campi.
+
+\begin{attenzione}{Le pagine di accesso nell'app desktop}
+Anche queste pagine dichiarano \cod{--ui-winctl-height} e
+\cod{--ui-winctl-symbol}: senza, \simbolo{syncOverlay} del main di Electron non
+le allineava, e i comandi della finestra restavano col colore della pagina di
+prima. \voce{Back} resta fuori dall'area trascinabile
+(\cod{-webkit-app-region: no-drag}). L'esito dell'accesso con Google nel
+browser di sistema usa lo stesso layout, e i file statici passano il controllo
+del gettone (\file{accesso\_locale.py}), quindi fogli e logo arrivano anche lì.
+\end{attenzione}
+
+\subsection{Il marchio e la ricerca}
+
+Il marchio della barra in alto e della barra laterale (\cod{.lyra-wm} in
+\file{ui-v2.css}) è LYRA CAPITAL in Inter Tight maiuscolo con spaziatura, LYRA
+semibold e CAPITAL regular, come nel sito; il carattere a pennello non c'è
+più, e \file{caratteri.css} (generato da \file{scripts/genera\_caratteri.py})
+porta solo Inter Tight e JetBrains Mono. Nella tendina della ricerca in alto
+la voce evidenziata prendeva il fondo pieno dalla regola dei gruppi esclusivi
+di \file{ui-system.css} (\cod{.ui-exclusive .active}, un discendente): ora la
+regola vale solo per i figli diretti (\cod{.ui-exclusive > .active}).
+
+\subsection{Le prove}
+
+\file{tests/e2e\_impostazioni.js} (Config, Markets, Rules, tema chiaro,
+finestra stretta, il testo che il traduttore non deve toccare),
+\file{tests/e2e\_dimensione\_testo.js} ed \file{tests/electron\_dimensione\_testo.js}
+(con Electron~31 vero: \cod{capturePage} dà i pixel veri),
+\file{tests/e2e\_pagine\_accesso.js} (un sito finto risponde sulle rotte
+\percorsoHTTP{/api/app/...} e i moduli si inviano davvero, nei due temi, largo
+e stretto) ed \file{tests/electron\_pagine\_accesso.js} (i comandi della
+finestra e i clic veri con xdotool), \file{tests/e2e\_intestazione\_ricerca.js}.

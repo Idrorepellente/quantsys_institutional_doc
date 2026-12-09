@@ -3,50 +3,59 @@
 % ===========================================================================
 %
 %  Sono i colori del PRODOTTO, non colori scelti per la documentazione: gli
-%  stessi valori che stanno in dashboard/static/css/ui-v2.css e nella landing.
+%  stessi di dashboard/static/css/ui-system.css nel tema chiaro (inchiostro,
+%  pannelli, bordi, il blu della selezione) e del sito, che è monocromo.
 %  Documentare un prodotto con i colori di qualcun altro costringe chi legge a
-%  tradurre due volte — una figura verde acqua qui e un pulsante verde acqua
+%  tradurre due volte: il blu di un rimando qui e il blu di una riga scelta
 %  nell'app sono la stessa cosa, e si deve vedere.
+%
+%  Un solo accento, il blu. Il verde dei numeri in utile e il ruggine di
+%  quelli in perdita compaiono solo dove significano quello (e nei riquadri
+%  «In pratica» e «Attenzione», che dicono «fai» e «qui si rompe»).
 %
 %  Chi cambia la tavolozza del prodotto cambia QUESTO file e nient'altro:
 %  nessun altro file della documentazione nomina un colore per esteso.
 % ===========================================================================
 \RequirePackage{xcolor}
 
-% --- i colori di base della landing -----------------------------------------
-\definecolor{lyraInchiostro}{HTML}{111318}  % testo, titoli
-\definecolor{lyraPannello}{HTML}{F5F5F2}    % fondo dei riquadri
-\definecolor{lyraBordo}{HTML}{ECECEA}       % filetti e bordi
-\definecolor{lyraAccento}{HTML}{2BB59A}     % verde acqua: l'unico accento
+% --- i colori di base (ui-system.css, tema chiaro) --------------------------
+\definecolor{lyraInchiostro}{HTML}{14171D}  % testo, titoli (il fondo del tema scuro)
+\definecolor{lyraAccento}{HTML}{1E4D8C}     % blu della selezione: l'unico accento
+\definecolor{lyraPannello}{HTML}{F4F6F9}    % fondo dei riquadri e del codice
+\definecolor{lyraCampo}{HTML}{ECEFF4}       % fondo del codice dentro una frase
+\definecolor{lyraBordo}{HTML}{D3D9E2}       % bordi dei campi e delle cornici
 \definecolor{lyraPositivo}{HTML}{0F7A62}    % numeri in utile
 \definecolor{lyraNegativo}{HTML}{9A3412}    % numeri in perdita
 
-% --- i pastelli, usati per distinguere gli strati nelle figure --------------
-\definecolor{lyraCielo}{HTML}{D9F1F7}
-\definecolor{lyraMenta}{HTML}{DDF3E4}
-\definecolor{lyraPesca}{HTML}{FFE4D4}
-\definecolor{lyraLavanda}{HTML}{E6DEFF}
-\definecolor{lyraCrema}{HTML}{FFF1C9}
+% --- i pastelli, per distinguere gli strati nelle figure --------------------
+%  Tenui e freddi, accanto al blu: in una figura dicono «strato», non
+%  «importante» (stile-tikz.tex dice quale strato è quale colore).
+\definecolor{lyraCielo}{HTML}{DFE9F6}
+\definecolor{lyraMenta}{HTML}{DDF0E7}
+\definecolor{lyraPesca}{HTML}{F8E6DA}
+\definecolor{lyraLavanda}{HTML}{E7E3F6}
+\definecolor{lyraCrema}{HTML}{F7F0D8}
 
-% --- derivati, per bordi e testi sopra i pastelli ---------------------------
+% --- derivati ---------------------------------------------------------------
 %  Si ricavano dai precedenti invece di essere scritti a mano: cambiando un
-%  pastello, il suo bordo lo segue.
-\colorlet{lyraCieloBordo}{lyraCielo!55!lyraInchiostro}
-\colorlet{lyraMentaBordo}{lyraMenta!55!lyraInchiostro}
-\colorlet{lyraPescaBordo}{lyraPesca!55!lyraInchiostro}
-\colorlet{lyraLavandaBordo}{lyraLavanda!55!lyraInchiostro}
-\colorlet{lyraCremaBordo}{lyraCrema!55!lyraInchiostro}
+%  colore di base, i suoi derivati lo seguono.
+\colorlet{lyraCieloBordo}{lyraCielo!50!lyraInchiostro}
+\colorlet{lyraMentaBordo}{lyraMenta!50!lyraInchiostro}
+\colorlet{lyraPescaBordo}{lyraPesca!50!lyraInchiostro}
+\colorlet{lyraLavandaBordo}{lyraLavanda!50!lyraInchiostro}
+\colorlet{lyraCremaBordo}{lyraCrema!50!lyraInchiostro}
 
-\colorlet{lyraGrigio}{lyraInchiostro!55}
-\colorlet{lyraGrigioChiaro}{lyraInchiostro!28}
-\colorlet{lyraAccentoScuro}{lyraAccento!70!lyraInchiostro}
-\colorlet{lyraAccentoTenue}{lyraAccento!14!white}
+\colorlet{lyraGrigio}{lyraInchiostro!58}         % testi secondari
+\colorlet{lyraGrigioChiaro}{lyraInchiostro!28}   % cornici delle schermate
+\colorlet{lyraFiletto}{lyraInchiostro!16}        % filetti sottili
+\colorlet{lyraAccentoScuro}{lyraAccento!82!lyraInchiostro}
+\colorlet{lyraAccentoTenue}{lyraAccento!7!white}
 
 % --- i colori del codice ----------------------------------------------------
 \colorlet{codFondo}{lyraPannello}
-\colorlet{codBordo}{lyraBordo}
-\colorlet{codCommento}{lyraInchiostro!45}
-\colorlet{codParola}{lyraAccentoScuro}
-\colorlet{codStringa}{lyraNegativo!85}
-\colorlet{codNumero}{lyraInchiostro!70}
-\colorlet{codRiga}{lyraInchiostro!35}
+\colorlet{codBordo}{lyraBordo!75!white}
+\colorlet{codCommento}{lyraInchiostro!52}
+\colorlet{codParola}{lyraAccento}
+\colorlet{codStringa}{lyraPositivo!92!lyraInchiostro}
+\colorlet{codNumero}{lyraInchiostro!75}
+\colorlet{codRiga}{lyraInchiostro!32}

@@ -7,7 +7,7 @@ Studio is where things are built. You get there from \voce{Studio} in the
 menu, or from \pulsante{New stream} on the home screen.
 
 \figuraSchermata{1.0}{figure/schermate/studio.png}
-  {Studio, \voce{Blueprint \& code}. On the left the four families, with how
+  {Studio, \voce{Blueprint \& code}. On the left the five families, with how
    many of each are in the system, and the strategies; on the right a
    strategy built with blocks, open on the board next to the block library.}
   {studio}
@@ -19,10 +19,10 @@ how you are writing and where the file goes, the board or the code below it,
 and a line at the bottom that reminds you of the rules of what you are
 writing.
 
-\section{The four families}\label{sez:studio-families}
+\section{The five families}\label{sez:studio-families}
 
 The column on the left says \emph{what} you are building, and next to each
-family how many are already in the system. They are four different things,
+family how many are already in the system. They are five different things,
 and it is worth knowing which one you need before you start.
 
 \begin{center}
@@ -45,6 +45,10 @@ and it is worth knowing which one you need before you start.
   page of every stream next to the default ones. It can read all the data
   loaded in the system, and it can run on the data alone, without a strategy
   (\vediSez{studio-metrics}). \\
+\rigaTenue
+\voce{Data sources} & Not something a strategy runs, but how a category of
+  data is downloaded and kept up to date: earnings, news, macro series, or a
+  category of yours (\vediSez{studio-data-sources}). \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -109,6 +113,15 @@ external data such as earnings and fundamentals. The colour of a block says
 its category: sources in blue, market data in teal, indicators in violet,
 calculations in slate, conditions in amber, orders in green and red.
 
+Next to the name, two settings belong to the board and are saved with it:
+the \voce{Timeframe} the strategy decides on --- the periods of its blocks
+count bars of that timeframe --- and the \voce{Markets} it trades. A link
+carries a number or a yes/no, and an input accepts only the kind it expects;
+a block left unconnected is dropped. An exit based on the ATR can have a
+take-profit, a stop-loss or both; a block can also give a price level. An
+external data block whose data are missing stops the backtest with a clear
+message, instead of reading zeros.
+
 \pulsantesec{Check} turns the board into code and checks it, without saving
 anything. \pulsante{Save} does the same and, if the check passes, puts the
 strategy in the system: it appears in the list with the mark of the blocks,
@@ -123,6 +136,12 @@ crossing of two moving averages with a stop). Take it apart and put it back
 together: in ten minutes you understand the mechanism without writing a
 line.
 \end{pratica}
+
+\noindent
+The board is computed once for each instrument, not again at every bar: a
+backtest of a block strategy on 25 stocks takes seconds rather than minutes.
+Strategies built with blocks in an earlier version are rebuilt by themselves
+the first time the new version starts, so that they run as the board says.
 
 \subsection{Code: by writing}
 
@@ -534,13 +553,57 @@ and saves it anyway: it is not an error in the code. On the stream page it
 shows \voce{Data not available} until the data arrives.
 \end{nota}
 
+\section{Data sources}\label{sez:studio-data-sources}
+
+Every category of data in \percorso{Settings \freccia Data} has a
+\emph{source}: the code that downloads its files and keeps them up to date,
+for the backtests, for the live runners and for the \pulsante{Update now} of
+the Data page (\vediSez{data-sources}). \voce{Data sources}, the fifth family,
+lists every category with the state of its source.
+
+\figuraSchermata{1.0}{figure/schermate/studio-data-sources.png}
+  {\voce{Data sources} in Studio: the categories on the left, with the state
+   of their source; on the right \voce{dividends}, which has none yet: the
+   template in the editor, with \pulsantesec{Template}, \pulsantesec{Check}
+   and \pulsante{Save}.}
+  {studio-data-sources}
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{system}] Lyra's own source, for earnings, fundamentals, news,
+    news volume, rates, macro series and MMS. It opens read-only;
+    \pulsante{Customize} puts a copy of it in the editor, and once saved the
+    copy is the source of that category, \file{data/<category>/\_source.py}.
+  \item[\voce{custom}] Your version of a system source.
+  \item[\voce{yours}] The source of a category you created.
+  \item[\voce{no source}] A category without one: it opens with the template
+    in the editor, the instructions written inside it.
+  \item[\voce{error}] A source that does not load: open it to see why.
+\end{description}
+
+\noindent
+\pulsantesec{+} creates a new category: the name, whether it is 1:1 or 1:N
+(\vediSez{data}), and the template in the editor; nothing is written until you
+save. \pulsantesec{Check} and \pulsante{Save} check the syntax, that the file
+loads, and that it does what a source must --- the functions Lyra calls and
+the settings it reads, with the right names and arguments --- and each problem
+comes with its line: a click on it takes you there. \pulsante{Save} refuses a
+source with errors. The bin removes only the source: the category and its
+files stay.
+
+A saved source is used at once: the Data page, the backtests and the runners
+that are on read the new code without restarting the application. The
+\voce{Write source}, \voce{View source}, \voce{Edit source} and \voce{Fix
+source} buttons of the Data page open the category here. The template
+explains in its comments what each function and each setting is for; the
+developer's guide has the whole contract.
+
 \section{Genetics}\label{sez:studio-genetics}
 
 The \voce{Genetics} tab opens an area of its own: instead of writing one
 strategy, you let many of them be born and keep those that survive. Each
 candidate is an expression built from indicators --- the \emph{building
 blocks} --- and the evolution combines, mutates and selects them generation
-after generation, scoring each one on real data.
+after generation, scoring each one with a real backtest.
 
 \figuraSchermata{1.0}{figure/schermate/genetic.png}
   {Genetics while an evolution runs. On the left you prepare the next one;
@@ -610,6 +673,18 @@ brings back the defaults.
 
 \subsection{Following the run}
 
+Every candidate, on every asset tested, on the training and on the evaluation
+data, is a backtest of the same engine as \voce{Run backtest}: it enters at
+the bar after the signal, pays the costs, is sized by the portfolio settings,
+and goes through the regimes and the risk limits. Its fitness is the Sharpe
+of its daily returns, less half its drawdown over its yearly volatility. What
+the evolution selects is therefore what the backtest of the strategy will
+confirm --- and an evolution takes time: with the settings the page starts
+with, about half an hour. A candidate whose signals are those of one already
+tried is not backtested again, and one with fewer trades than the minimum is
+discarded without a backtest. A new candidate is always new: a child that
+repeats one already seen is mutated until it is not.
+
 While the evolution runs, the box on the right shows the generation, the time
 elapsed and the time left. The chart is the part to watch: two lines, the
 best fitness on the \textbf{training} data and on the \textbf{evaluation}
@@ -627,8 +702,9 @@ Below the chart, the \textbf{best expression} so far: functions, building
 blocks and numbers in different colours, with \pulsantesec{Copy}.
 \voce{Show as a Python rule} shows the same thing as the code that will be
 installed: reading it \emph{before} it enters the system is the way to know
-what it does. \pulsantesec{Stop} ends the run, and the \voce{Log} keeps
-every line the evolution wrote. With more than one run in the session, the
+what it does. \pulsantesec{Stop} ends the run before its next backtest, and
+the \voce{Log} keeps every line the evolution wrote --- at the end, how many
+backtests it ran and in how long. With more than one run in the session, the
 menu at the top of the box goes back to the others.
 
 \begin{nota}{The run lives in the application}
@@ -702,24 +778,31 @@ it has.
 
 \subsection{Stopping and resuming}\label{sez:studio-genetics-resume}
 
-An evolution with many retrainings can take hours. If you stop it, or close
-the application, the work done so far stays on disk: run it again with the
-same settings and it resumes where it was --- the building blocks of every
-asset, each retraining already finished, and the generation the interrupted
-one had reached. The form reopens with the settings of the last run, so
-\pulsante{Start evolution} is enough; the name may even be different. The
+An evolution can take hours. If you stop it, or close the application, the
+work done so far stays on disk, down to each backtest: every one is saved as
+soon as it ends. Run it again with the same settings and it resumes where it
+was --- the building blocks of every asset, each retraining already finished,
+the generation the interrupted one had reached and the backtests of that
+generation already done. The form reopens with the settings of the last run,
+so \pulsante{Start evolution} is enough; the name may even be different. The
 \voce{Log} says what was resumed: \enquote{resumes the interrupted run from
-generation 7/25}.
+generation 7/25}, and at the end how many backtests \enquote{were read back
+from the interrupted run}.
 
 \begin{nota}{When the saved work is not reused}
 Only the same evolution resumes: the same settings (the name and the
 approval filter do not count, they are applied at the end), the same candles
 of the same assets, the same code of the indicators used as building blocks,
-and the same version of Lyra. If any of these changed, it starts from the
-beginning and the log says what changed. The work of one interrupted
-evolution is kept at a time: starting a different one removes it. Without the
-agent among the mutations, a resumed run gives the same result as one never
-interrupted.
+the same portfolio settings and market rules, and the same version of Lyra.
+If any of these changed, it starts from the beginning and the log says what
+changed. Data updated in the meantime are not a change, as long as they only
+added bars: the evolution resumes on the data it had, and the new bars serve
+the next one. A bar that changed, instead, means starting again.
+
+Several interrupted evolutions can wait to be resumed: starting one does not
+remove the others. Lyra keeps the six most recent, for thirty days. Without
+the agent among the mutations, a resumed run gives the same result as one
+never interrupted.
 \end{nota}
 
 \subsection{Reading the result}
@@ -766,9 +849,12 @@ appears in the lists: a strategy among those you can run, a weighting mode
 among those you can choose in a project, an overlay among those you can
 switch on.
 
-Before writing, the system checks the code: it must not read or write files,
-must not open connections and must not run commands. If it contains any of
-these, the installation is refused and the reason is shown.
+Before writing, the system checks the code: it computes on the data Lyra
+gives it, and must not read or write files, open connections or run commands.
+If it does, nothing is saved and the result names the file, the line and what
+is not allowed. It is the same check, with the same rules, as for an artifact
+bought in the marketplace, and two more follow it when the code runs
+(\vediSez{bought-code}).
 
 \section{Bringing in an artifact from outside}\label{sez:studio-import}
 

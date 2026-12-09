@@ -106,10 +106,13 @@ stessa data, e le metriche personali girano solo su ciò che non va oltre.
 checkpoint di una corsa tagliata non si mescola con quello di una intera
 (\vediSez{checkpoint-firma}).
 
-\begin{attenzione}{Una corsa tagliata non si pubblica}
-Chi legge i risultati riconosce una corsa che non arriva in fondo ai dati da
-\cod{fine\_visibile}: la pubblicazione automatica non decide su di lei, e
-l'agente non ne mostra le metriche fuori dal suo obiettivo.
+\begin{attenzione}{Una corsa tagliata non è il risultato}
+La corsa tagliata scrive i risultati nello stesso file di un backtest intero
+(\file{output/strategies/wf\_<nome>.json}), con \cod{fine\_visibile} nel suo
+\cod{config}. L'agente la riconosce da lì (\simbolo{corsa\_parziale}, in
+\file{execution/dati\_nascosti.py}) e non ne mostra le metriche fuori dal suo
+obiettivo. Chi legge i risultati per mandarli fuori dall'app deve fare lo
+stesso controllo.
 \end{attenzione}
 
 \subsection{Il verdetto}

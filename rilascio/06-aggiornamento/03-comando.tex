@@ -33,7 +33,7 @@ Rilascio: 1.0.0  ->  1.0.1
 
 [1/6] controlli
   codice: commit 4f2c9e1
-  firma: Windows, certificato in un file .pfx
+  firma: Windows, certificato nell'archivio di Windows, per impronta
   github.com/tuo-utente/lyra-releases: pubblico, scrivibile; ultima pubblicata 1.0.0
 
 [2/6] sito
@@ -54,14 +54,20 @@ Firma del backend...
 33 OK, 0 FAIL   (spazio di lavoro della prova: C:\Users\...\Temp\...)
 
 [5/6] app e bozza della release
-Firma: Windows, certificato in un file .pfx
-[... electron-builder: pacchetti, firma, caricamento nella bozza ...]
+Firma: Windows, certificato nell'archivio di Windows, per impronta
+[... electron-builder: pacchetti e firma ...]
   pacchetti in: C:\percorso\del\progetto\dashboard\electron\dist
 Verifica della firma:
   OK   Lyra Setup 1.0.1.exe
   OK   win-unpacked\Lyra.exe
   OK   win-unpacked\resources\backend\lyra-backend.exe
   => tutto firmato
+
+  github.com/tuo-utente/lyra-releases: bozza v1.0.1 creata
+  github.com/tuo-utente/lyra-releases: 3 file per la bozza v1.0.1 (402.6 MB)
+  Lyra Setup 1.0.1.exe: caricato (402.1 MB in 1 min 24 s, 4.8 MB/s)
+  Lyra Setup 1.0.1.exe.blockmap: caricato
+  latest.yml: caricato
   github.com/tuo-utente/lyra-releases: bozza v1.0.1 completa (latest.yml, 3 file)
 
 [6/6] pubblicazione
@@ -97,11 +103,14 @@ Ricorda il commit di package.json e package-lock.json con la versione nuova.
   Il \file{package.json} ha già il numero nuovo: correggi e rilancia lo
   stesso comando. \\
 \rigaTenue
-\cod{[5/6]} app e bozza & electron-builder costruisce e firma, e carica i
-  pacchetti in una \textbf{bozza}; poi la verifica: il \file{latest.yml}
-  caricato è identico a quello costruito, e i pacchetti che nomina ci sono,
-  con le dimensioni giuste. & La bozza resta bozza e nessuna copia la vede.
-  Rilancia lo stesso comando: la bozza si riusa. \\
+\cod{[5/6]} app e bozza & electron-builder costruisce e firma; poi
+  \file{release.py} controlla i pacchetti che i \file{latest*.yml} nominano e
+  li carica in una \textbf{bozza}, i \file{.yml} per ultimi, ognuno con fino a
+  sei tentativi; infine la verifica: il \file{latest.yml} caricato è identico
+  a quello costruito, e i pacchetti che nomina ci sono, con le dimensioni
+  giuste. & La bozza resta bozza e nessuna copia la vede. Rilancia lo stesso
+  comando: backend e pacchetti già costruiti si riusano, i file già arrivati
+  nella bozza non si ricaricano (\vediSez{riprendere}). \\
 \cod{[6/6]} pubblicazione & Pubblica la bozza come versione più recente;
   poi, senza credenziali come una copia, controlla di vederla e di scaricarne
   il \file{latest.yml} uguale. & Se il controllo finale non la vede ancora:
@@ -114,6 +123,38 @@ Ricorda il commit di package.json e package-lock.json con la versione nuova.
 Il punto da ricordare è la bozza. Fino a \cod{[5/6]} compresa, un errore non
 arriva a nessuno: si legge il messaggio, si corregge, si rilancia lo stesso
 comando. Le cause di ogni messaggio sono nella \vediSez{si-ferma}.
+
+\subsection{Rilanciare: che cosa si riusa}\label{sez:riprendere}
+
+Un rilascio fermato a metà non ricomincia da capo. Rilanciando lo stesso
+comando (\file{build/riuso.py}, con lo stato in
+\file{build/\_work/rilascio.json}):
+
+\begin{itemize}
+  \item \textbf{il backend, la sua prova e i pacchetti} costruiti per quella
+        versione si riusano, se il codice è lo stesso: lo stesso commit, le
+        stesse modifiche non salvate, gli stessi file nuovi, la stessa
+        versione di Python e le stesse librerie. La riga lo dice: «già
+        costruito per 1.0.1 da questo codice: lo riuso». Un backend che non
+        ha passato la prova, o pacchetti che non tornano con i
+        \file{latest*.yml}, si rifanno;
+  \item \textbf{i file già nella bozza} non si ricaricano: \file{release.py}
+        li confronta con l'impronta SHA-256 che GitHub calcola per ogni file
+        («già nella bozza, identico»); un file arrivato a metà si cancella e
+        si ricarica;
+  \item \textbf{il caricamento} (\file{build/caricamento.py}) prova ogni file
+        fino a sei volte, con attese che crescono fino a quattro minuti; due
+        minuti senza un byte contano come una caduta. Un file grande mostra
+        quanto manca, la velocità e il tempo che resta.
+\end{itemize}
+
+\noindent
+Quando non ci riesce, il messaggio dice la causa e che cosa fare: la rete di
+questo computer (una VPN, un antivirus che controlla le connessioni HTTPS,
+un Wi-Fi instabile: prova con il cavo o con un'altra rete), GitHub (di
+solito passa da solo, \url{https://www.githubstatus.com}), o un rifiuto per
+cui riprovare non serve (un token scaduto, una bozza cancellata, un file
+oltre i 2~GB), che ferma subito. In tutti i casi la versione resta una bozza.
 
 \begin{nota}{Senza \cod{--publish}}
 \cod{python build/release.py 1.0.1} fa i controlli che può fare senza token,

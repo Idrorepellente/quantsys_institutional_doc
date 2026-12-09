@@ -12,15 +12,17 @@ strategie è \file{templates/editor.html} in un iframe
 e Optimize, \file{static/js/editor\_allineamento.js} per le misure di
 CodeMirror, \vediSez{studio-editor-codice}).
 
-\begin{nota}{Diciannove file al posto di uno}
+\begin{nota}{Ventuno file al posto di uno}
 \file{studio.js} aveva quasi tremila righe. Ora la pagina carica in ordine
-diciannove file di \file{static/js/studio/}: gli aiuti comuni
+ventuno file di \file{static/js/studio/}: gli aiuti comuni
 (\file{comune.js}: API, esiti, CodeMirror, \simbolo{studioActivateTab}),
 la colonna (\file{colonna.js}), il banco (\file{banco.js}: stato e tastiera),
 l'interruttore delle viste (\file{modo\_pannello.js}), la lavagna
-(\file{blocchi.js}, \file{costrutti\_blocchi.js}), un file per pannello
+(\file{blocchi.js}, \file{costrutti\_blocchi.js},
+\file{impostazioni\_blueprint.js}), un file per pannello
 (\file{strategie.js}, \file{weight\_mode.js}, \file{overlay.js},
-\file{metriche.js} con \file{metriche\_esecuzione.js}), l'iframe
+\file{metriche.js} con \file{metriche\_esecuzione.js}, \file{fonti\_dati.js}
+per le porte dei dati, \vediSez{fonte-studio}), l'iframe
 dell'editor (\file{editor\_strategie.js}, \file{vista\_editor.js}),
 l'importazione (\file{importa.js}) e i collegamenti in arrivo
 (\file{apri\_da\_link.js}, \file{metriche\_da\_link.js}). Il codice è
@@ -36,10 +38,11 @@ modulo senza il banco.
 
 \subsection{La colonna}
 
-In alto le quattro famiglie, \cod{.wb-type} con \cod{data-tab} uguale alla
-chiave del pannello (\cod{strat}, \cod{wm}, \cod{overlay}, \cod{metric}; il
-pannello \cod{approccio} non c'è più, \vediSez{strategia-bypass}) e il conto
-nel sistema. Sotto, per ogni famiglia, una sezione
+In alto le cinque famiglie, \cod{.wb-type} con \cod{data-tab} uguale alla
+chiave del pannello (\cod{strat}, \cod{wm}, \cod{overlay}, \cod{metric},
+\cod{source}; il pannello \cod{approccio} non c'è più,
+\vediSez{strategia-bypass}) e il conto nel sistema. La quinta, Data sources,
+ha un pannello suo (le porte delle categorie, \vediSez{fonte-studio}). Sotto, per ogni famiglia, una sezione
 \cod{.inst-bar[data-inst]}: ricerca, \enquote{+}, importazione ed elenco.
 Un solo modulo, \file{studio/colonna.js}, le disegna da
 \percorsoHTTP{/studio/api/installati/<categoria>} e le offre al resto della
@@ -112,6 +115,27 @@ controllo passa e il codice ha il descrittore, installa
 \cod{onChange} della lavagna scrive \enquote{Unsaved changes};
 \simbolo{studioLoadGraph} e \simbolo{studioNuovaLavagna} caricano con
 \cod{\_\_carica} acceso, così aprire non conta come modifica.
+
+\paragraph{Che cosa compila la lavagna.} \file{adapters/node\_compiler.py}
+compila con collegamenti tipizzati (numeri e vero/falso: un collegamento
+sbagliato si rifiuta), controlla parametri e formule, toglie i blocchi
+scollegati e scrive un modulo completo sull'SDK
+\simbolo{core.blueprint.BlueprintStrategy}: il grafo si calcola una volta per
+simbolo (un backtest su 25 titoli da circa 150~s a 8--22~s), le uscite ATR
+valgono anche da un lato solo, i livelli di prezzo stanno nelle metadata, un
+dato esterno mancante è un errore che lo nomina, non una serie di zeri. Le
+impostazioni della strategia --- \cod{timeframe} (D1\ldots M5) e
+\cod{markets}, le categorie negoziabili comprese quelle aggiunte nella pagina
+Data --- fanno parte del grafo (\cod{settings}), stanno nella lavagna
+(\file{studio/impostazioni\_blueprint.js}, le scelte da
+\percorsoHTTP{/studio/api/blueprint/options}) e si conservano in
+\file{blueprint.json}. Studio e agente installano dalla stessa strada
+(\file{dashboard/blueprint\_installa.py}); i blueprint di prima si
+ricompilano all'avvio (\file{adapters/blueprint\_aggiorna.py}, con il vecchio
+file in \file{.lyra/blueprint\_prima/}). Scegliendo un blocco subito dopo un
+altro non parte più la selezione ad area: la selezione cambia una classe sul
+posto, mentre ricostruire i blocchi toglieva dal documento quello sotto il
+puntatore e il \cod{mousedown} arrivava alla lavagna.
 
 I blocchi sono larghi 176 pixel (\cod{NODE\_W}), e le porte stanno a
 $y + 19 + 20i$ come prima: le misure in \file{studio.css} le rispettano.

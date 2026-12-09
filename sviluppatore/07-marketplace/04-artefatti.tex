@@ -3,9 +3,9 @@
 % ===========================================================================
 \section{Pubblicare e installare}\label{sez:pubblicare}
 
-\subsection{Nessuna moderazione, un filtro all'ingresso}
+\subsection{Un filtro all'ingresso}
 
-\begin{codiceInterno}{python}{La scelta, scritta dove si applica}{dashboard/community.py:1871}
+\begin{codiceInterno}{python}{La scelta, scritta dove si applica}{dashboard/community.py:1817}
         # -- CHI PUO' PUBBLICARE ---------------------------------------
         # Solo amministratori e abbonati, anche per gli artefatti
         # gratuiti. Il motivo non e' il denaro: e' che chi pubblica
@@ -20,8 +20,40 @@
 
 \noindent
 Un artefatto pubblicato va online subito: nessuna coda di approvazione. La
-difesa è a monte --- serve un abbonamento --- e a valle le contestazioni
-(\vediSez{pagamenti}), non in mezzo.
+difesa è a monte --- serve un abbonamento --- e a valle le richieste di
+rimborso (\vediSez{pagamenti}) e la moderazione di chi amministra
+(\vediSez{vetrina}), non in mezzo.
+
+\subsection{Gli stessi controlli, gratis o a pagamento}
+
+\rotta{POST}{/api/marketplace/publish} (\file{dashboard/community.py})
+controlla il contenuto nello stesso ordine e con le stesse parole qualunque sia
+il prezzo:
+
+\begin{enumerate}[itemsep = 2pt]
+  \item gli stream vuoti (\simbolo{stream\_vuoti.rifiuto\_pubblicazione});
+  \item il codice (\vediSez{sandbox});
+  \item la prova di copertura: i simboli dal report del walk-forward o dai
+        trade, per un progetto l'unione dei componenti
+        (\file{validation/prova\_copertura.py}); il suo esito non blocca,
+        blocca l'assenza dei risultati;
+  \item il backtest, con le metriche dallo stream;
+  \item la freschezza dei dati sugli stessi simboli
+        (\file{validation/freschezza\_dati.py}), anche per i progetti;
+  \item solo a pagamento: i pagamenti ricorrenti e il conto collegato;
+  \item l'inserimento.
+\end{enumerate}
+
+\noindent
+Il prezzo decide solo i controlli sull'incasso. Prima il gratuito si
+pubblicava senza backtest, senza prova di copertura (la scheda restava senza
+la tabella per strumento) e su dati vecchi; e a pagamento ogni pubblicazione
+di una strategia o di un progetto falliva, perché la prova di copertura
+riceveva \cod{simboli\_bars} invece di \cod{simboli\_barre}. Nella pagina
+\voce{Sell} (\file{static/js/marketplace\_sell.js}) senza backtest il passo~1
+è rosso e \voce{Publish} non parte, a qualunque prezzo.
+\file{tests/prova\_pubblica\_contenuto.py} prova che le due pubblicazioni
+passano o si fermano per le stesse ragioni.
 
 \subsection{I conflitti si dicono prima}
 
@@ -32,73 +64,64 @@ lavorando. Il nome canonico di un artefatto è il nome della sua cartella
 (\vediSez{due-forme}): due artefatti con lo stesso nome sono la stessa
 cartella.
 
-\subsection{La pubblicazione automatica}
+\subsection{La raccolta e le candidature}
 
-\file{dashboard/autopubblica.py} pubblica da sé gli artefatti che superano
-una soglia --- \textbf{solo per chi l'ha accesa}. È spenta finché la persona
-non la accende per il proprio account (Profile › \voce{Automatic
-publishing}, rotta \rotta{GET/POST}{/api/account/autopubblica}): caricare il
-codice di qualcuno sul sito, anche gratis e nascosto, è una scelta sua. Il
-consenso sta nel file di tracciamento sotto la sua identità, con la data e la
-versione del testo che ha letto (\cod{VERSIONE\_CONSENSO}: se il testo cambia
-nella sostanza, va alzata, e il consenso dato su quello vecchio smette di
-valere). Senza consenso \cod{attiva(base, ident)} è falso e nulla parte:
-nessun thread dopo un backtest, nessuna scansione d'avvio, nessuna chiamata
-al sito. \cod{LYRA\_AUTOPUBBLICA=0} la spegne anche per chi ha acconsentito.
+La pubblicazione automatica (\file{dashboard/autopubblica.py}, con il
+consenso dal Profilo) non c'è più. Al suo posto due canali separati, tutti e
+due solo da chi ha fatto l'accesso --- l'utente è quello del token --- e mai
+per il lavoro comprato né per la libreria.
 
-\begin{codiceInterno}{python}{Che cosa fa}{dashboard/autopubblica.py}
-COSA FA
-Ogni volta che una strategy viene scritta, e ogni volta che un project viene
-creato, si guarda lo Sharpe out-of-sample del walk-forward. Sopra 2.0 e non
-ancora in vetrina, l'artefatto va online GRATIS da solo. Per un project la
-regola e' piu' articolata (vedi `valuta_progetto`): dipende da quante strategie
-lo compongono e da cosa e' gia' pubblicato.
-\end{codiceInterno}
+\paragraph{La raccolta, per chi amministra} (\file{dashboard/raccolta/}:
+\file{artefatti.py} che cosa si raccoglie, letto come lo legge il
+marketplace; \file{coda.py} come si manda, con la fila di
+\file{dashboard/fila.py}). Alla fine di ogni backtest
+(\simbolo{raccolta.dopo\_backtest}, un ascoltatore di fine lavoro in
+\file{dashboard/ascolto\_lavori.py}) parte la strategia provata --- tutte
+quelle di un \voce{Run all} --- con CAGR e Sharpe dei risultati che quel
+lavoro ha scritto (\file{dashboard/risultati\_artefatti.py}, le misure della
+pagina Streams); dopo il salvataggio di un progetto, il progetto con
+strategie, overlay e modalità di peso. In silenzio e senza attese: un errore
+resta nel registro a livello debug. Il sito (\percorsoHTTP{/api/app/raccolta})
+tiene l'ultima versione per utente, tipo e nome; i risultati seguono il
+codice. In Admin › Artifacts, \voce{Collected from the app}
+(\rotta{GET/POST}{/api/admin/raccolta}): l'interruttore, spento finché non lo
+si accende, gli artefatti per account, il codice in sola lettura, gli zip.
 
-\subsubsection{Il file di tracciamento}
+\paragraph{Le candidature} (\file{dashboard/candidature/}: \file{pacchetto.py}
+che cosa parte e i controlli, \file{sito.py} le chiamate; rotte in
+\file{dashboard/routes/candidature.py}; sul sito \file{src/lib/candidature.ts}).
+Una strategia o un progetto proposti al team, con codice e risultati: a mano
+con \voce{Submit as a candidate} (\rotta{POST}{/api/candidature}), dal menu
+della pagina dello stream o dalla barra della pagina di un progetto; in
+automatico, se l'utente lo permette in Profile › Candidates (il permesso sta
+sul sito, per account), dopo ogni backtest e dopo il salvataggio di un
+progetto. Tutte e due partono solo se i risultati superano le \textbf{soglie del
+team} (Sharpe e CAGR, confronto stretto), che stanno solo sul sito e si
+impostano dal pannello (\rotta{POST}{/api/admin/candidature/soglie}): l'app
+manda prima le sole metriche e il codice solo se la risposta è sì, e il sito
+rifà comunque il confronto. La pagina spegne il pulsante con il motivo, senza
+dire di quanto si è sotto. Non parte una strategia il cui codice è cambiato
+dopo l'ultimo backtest (i risultati non sarebbero di quel codice), né un
+progetto con uno stream senza risultati; un progetto parte come un artefatto
+solo, con il pacchetto del marketplace, e i componenti comprati restano fuori
+(ne resta il nome in \file{project.json}).
 
-Senza, ogni avvio rifarebbe gli stessi controlli e --- peggio ---
-riproverebbe le stesse pubblicazioni. Il file registra, per ogni artefatto,
-se è stato visionato e con quale conclusione. È un JSON indentato, leggibile
-a mano: non un formato interno.
-
-\subsubsection{Quando una voce viene riesaminata}
-
-Tre casi, e solo questi:
-
-\begin{enumerate}
-  \item non c'è (artefatto nuovo, o file di tracciamento appena nato);
-  \item \textbf{la conclusione non era definitiva} --- mancava il backtest,
-        mancava la rete, nessuno era connesso;
-  \item l'impronta del codice o quella dei risultati è cambiata.
-\end{enumerate}
-
-\begin{perche}{La distinzione fra un ostacolo e un giudizio}
-Il commento del modulo la enuncia meglio di qualunque parafrasi: gli
-ostacoli «non sono giudizi sull'artefatto: sono ostacoli, e un ostacolo che
-passa deve poter cambiare l'esito. Una soglia non superata, invece, è un
-giudizio: resta tale finché il codice o i risultati non cambiano».
-
-È il criterio per decidere se un esito negativo vada riprovato o meno, e si
-applica ben oltre questo modulo: ogni volta che un sistema registra un
-«no», la domanda è se quel no dipendeva dall'oggetto o dalle circostanze.
+\begin{perche}{Perché due canali e non uno}
+La raccolta è uno strumento del team, che chi amministra accende o spegne per
+tutti; la candidatura è una scelta di chi ha scritto l'artefatto, a mano o con
+il suo permesso. Mescolarle vorrebbe dire che spegnere la raccolta toglie a
+qualcuno la possibilità di candidarsi, o che accenderla candida qualcuno senza
+chiederglielo. La privacy policy del sito non descrive ancora né l'una né
+l'altra: va rivista prima di accendere la raccolta.
 \end{perche}
-
-\begin{attenzione}{Un artefatto può finire in vetrina da solo}
-È un comportamento attivo che agisce sul mondo esterno senza che nessuno lo
-chieda in quel momento. Chi lavora su \file{autopubblica.py} tenga presente
-che un errore qui non produce un messaggio: produce una pubblicazione. Il
-file di tracciamento, essendo leggibile a mano, è lo strumento per
-verificare che cosa il modulo abbia deciso e perché.
-\end{attenzione}
 
 \subsection{L'identità di chi pubblica}
 
-Il marketplace ammette due identità diverse per lo stesso artefatto: il conto
-dell'utente e l'installazione. «Già caricata» ha senso solo rispetto a una
-delle due, ed è la ragione per cui il pannello di amministrazione conta gli
-artefatti \emph{per conto e per installazione}
-(\rotta{GET}{/api/admin/artefatti}), non solo in totale.
+Chi pubblica è sempre il conto del token: il marketplace ammette due autori
+diversi con una loro «momentum», ed è la ragione per cui il pannello di
+amministrazione conta gli artefatti \emph{per conto}
+(\rotta{GET}{/api/admin/artefatti}: totali, nascosti, a pagamento, per tipo),
+non solo in totale, e gli zip hanno una cartella per conto.
 
 L'installazione si riconosce da un \textbf{numero a caso}
 (\file{core/installazione.py}): \num{32} cifre esadecimali generate una
@@ -107,6 +130,5 @@ dell'hardware --- nome della macchina, architettura, sistema e indirizzo MAC
 ---: stabile, ma un identificativo del dispositivo collegato a un account è
 un dato personale. Lo stesso numero vale per il limite di installazioni degli
 acquisti (\cod{marketplace\_client.impronta\_macchina}, nome mantenuto per
-chi la chiama); la colonna \cod{macchina} di \cod{app\_auto\_publish} lo
-contiene. Gli artefatti installati \emph{dal} marketplace non entrano mai
-nella pipeline (\cod{strategie\_nel\_sistema} li salta).
+chi la chiama). Gli artefatti installati \emph{dal} marketplace non entrano
+mai nella raccolta né nelle candidature.

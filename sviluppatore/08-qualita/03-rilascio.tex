@@ -16,10 +16,12 @@ Tre passi, in ordine: PyInstaller produce un backend autonomo che non
 richiede Python sulla macchina di chi riceve l'app; il risultato viene
 copiato dove electron-builder lo cerca; electron-builder produce
 l'installatore per il sistema corrente (\file{.exe}, \file{.dmg},
-\file{AppImage}). Servono Python~3.11 o successivo con le dipendenze del
+\file{AppImage}). Servono Python~3.13, dalla 3.13.7, con le dipendenze del
 progetto e \pkg{pyinstaller}, e Node.js~18 o successivo; ogni build produce
 il pacchetto del sistema su cui gira, quindi l'installatore per Windows si fa
-su Windows.
+su Windows e il \file{.dmg} su un Mac. Con CPython 3.13.6 la build si ferma
+prima di PyInstaller (\simbolo{check\_python\_tls}): un'app costruita con lui
+non si collegherebbe mai a dxFeed né a Finnhub (\vediSez{tempo-reale-apertura}).
 
 \subsection{Che cosa entra nel pacchetto}
 
@@ -42,7 +44,9 @@ aggiunto al repository; senza git la build prende le cartelle intere. Lo spec
 porta anche le due guide dell'agente che stanno fuori da quelle cartelle,
 \file{indicators/INDICATOR\_TEMPLATE.md} e \file{regime/GUIDE\_REGIMI.md}:
 l'agente legge le guide dal codice installato (\vediSez{agente}), e prima,
-nell'app installata, quelle due non le aveva.
+nell'app installata, quelle due non le aveva. Porta anche il testo di
+\file{data/fonti/}, perché lo Studio mostri le porte di sistema nell'app
+installata (\vediSez{fonte-studio}).
 
 \subsection{La firma}
 
@@ -51,13 +55,18 @@ macOS non la apre, e \pkg{electron-updater} su macOS aggiorna solo app
 firmate. \file{build/RILASCIO.md} ha i passi; in breve:
 
 \begin{itemize}
-  \item \textbf{Windows} --- un certificato (\cod{WIN\_CSC\_LINK} o
-        \cod{CSC\_LINK} con la password, oppure impronta o nome del soggetto
-        nel negozio dei certificati), o un comando di firma
-        (\file{dashboard/electron/firma-windows.js}, per Azure Artifact
-        Signing: circa \num{10} dollari al mese per un'organizzazione
-        europea). Dal 2024 un certificato EV non dà più la fiducia immediata
-        di SmartScreen.
+  \item \textbf{Windows} --- un certificato nell'archivio di Windows per
+        impronta o nome del soggetto (\cod{LYRA\_WIN\_CERT\_SHA1},
+        \cod{LYRA\_WIN\_CERT\_SUBJECT}: il modo consigliato, con un
+        certificato OV nel cloud come Certum SimplySign o su chiavetta), un
+        comando di firma (\cod{LYRA\_WIN\_SIGN\_COMMAND} con
+        \file{dashboard/electron/firma-windows.js}, per i servizi come Azure
+        Artifact Signing, che però accetta solo organizzazioni con tre anni di
+        storia e persone di USA e Canada), o un \file{.pfx} già posseduto
+        (\cod{WIN\_CSC\_LINK} o \cod{CSC\_LINK} con la password: dal 2023 le
+        chiavi nuove stanno su hardware). Dal 2024 un certificato EV non dà più
+        la fiducia immediata di SmartScreen. La procedura è nella guida
+        \emph{Dalla build al rilascio}.
   \item \textbf{macOS} --- un \emph{Developer ID Application}, il runtime
         rafforzato con \file{entitlements.mac.plist} e la notarizzazione
         dopo la firma (\file{dashboard/electron/notarizza.js}: chiave API di
@@ -164,9 +173,11 @@ repository privato del codice.
         come pre-release, e le copie stabili non la vedevano;
   \item il backend, costruito e provato con
         \file{build/prova\_app\_installata.py};
-  \item l'app, costruita una volta sola, e i pacchetti caricati in una
-        \textbf{bozza} (\cod{EP\_DRAFT}): le copie le bozze non le vedono, e
-        un caricamento interrotto non lascia una release pubblica a metà;
+  \item l'app, costruita una volta sola (electron-builder con
+        \cod{--publish never}: costruisce e firma, non carica), e i pacchetti
+        caricati da \file{build/caricamento.py} in una \textbf{bozza}: le
+        copie le bozze non le vedono, e un caricamento interrotto non lascia
+        una release pubblica a metà (\vediSez{rilascio-caricamento});
   \item la verifica della bozza: il \file{latest*.yml} caricato è identico a
         quello costruito, e i pacchetti che nomina ci sono, con le dimensioni
         giuste;
@@ -180,6 +191,44 @@ copie su una beta, che poi passano alla finale; solo \cod{-beta.N} e
 \cod{-alpha.N}, perché \pkg{electron-updater} con altri nomi (\cod{-rc.1})
 non porta mai quelle copie alla finale. Con più sistemi nella stessa versione,
 \cod{--keep-draft} su ciascuno e \cod{--finish-draft X.Y.Z} alla fine.
+
+\subsection{Il caricamento che riprende}\label{sez:rilascio-caricamento}
+
+L'installer pesa circa \num{400}~MB e va su GitHub in una richiesta sola (non
+accetta caricamenti a pezzi). electron-builder faceva quattro tentativi a
+pochi secondi l'uno dall'altro e poi fermava tutta la build: per riprovare si
+rifaceva tutto, mezz'ora. Ora:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\file{build/caricamento.py}] I file nominati nei \file{latest*.yml},
+    ciascuno con il suo \file{.blockmap}, i \file{.yml} per ultimi (i nomi
+    sono quelli di electron-builder: «Lyra Setup X.exe» diventa
+    «Lyra-Setup-X.exe»). Prima di caricare controlla versione, presenza e
+    dimensioni (\simbolo{PacchettiNonValidi}: non si carica nulla). Ogni file
+    ha fino a sei tentativi, con attese di 15~s, 30~s, 1, 2 e 4 minuti; due
+    minuti senza un byte contano come una caduta. Un file già nella bozza e
+    identico (il digest SHA-256 che GitHub calcola) non si ricarica; uno a metà
+    (stato \cod{open}) o diverso si cancella e si ricarica; se la risposta si
+    è persa, prima di ricaricare si guarda se GitHub lo sta ancora chiudendo.
+    L'avanzamento dice MB, percentuale, velocità e tempo rimanente.
+    \simbolo{NonRiuscito} dice file, tentativi, ultimo errore e la causa:
+    \cod{rete}, \cod{github} (5xx a ogni tentativo) o \cod{altro} (rifiuti
+    per cui riprovare non serve, che fermano subito); un certificato
+    intercettato da un antivirus o da un proxy ferma con il consiglio adatto.
+  \item[\file{build/riuso.py}] Rilanciando lo stesso comando con
+    \cod{--publish} si riusano backend, prova e pacchetti già costruiti per
+    quella versione, se il codice è lo stesso (il commit, il diff rispetto a
+    HEAD, i file nuovi non ancora in git, la versione di Python e le librerie),
+    la firma è la stessa e nessuno ha toccato quei file dopo. Lo stato sta in
+    \file{build/\_work/rilascio.json}. Non si riusa un backend che non passa
+    la prova né pacchetti che non tornano con i \file{.yml}.
+  \item[\file{build/github\_release.py}] Il client di GitHub, spostato da
+    \file{release.py} senza cambiarne il comportamento. \file{release.py}
+    crea la bozza come la creava electron-builder, carica nel repository
+    principale e nei ponti, e se il caricamento non riesce ricorda che la
+    versione resta una bozza, dà il consiglio secondo la causa e chiude con
+    «rilancia lo stesso comando».
+\end{description}
 
 \begin{attenzione}{La fonte di una copia non si corregge da sola}
 Una copia costruita con il segnaposto o con un repository privato non vede
@@ -222,6 +271,31 @@ con \file{dashboard/electron/installer-lyra.nsh} (la macro
 durante un aggiornamento gira l'installer della versione nuova, quindi vale
 anche per le copie costruite prima.
 
+\paragraph{La finestra dell'aggiornamento.} Con \voce{Restart and update}
+(\cod{--updated --force-run}) l'installer, anche se chiamato silenzioso, torna
+visibile (\cod{SetSilent normal}) e mostra una finestra con l'aspetto della
+schermata di avvio (\file{dashboard/electron/installer-aggiornamento.nsh},
+incluso da \file{installer-lyra.nsh}): \num{780}$\times$\num{440} al centro
+dell'area di lavoro, il segno (una bitmap per ogni ingrandimento, in
+\file{dashboard/electron/aggiornamento/}), «Updating Lyra Capital» e la
+versione. La barra di NSIS resta nascosta, perché la muovono in due (NSIS mentre
+toglie la versione vecchia, Nsis7z durante l'estrazione) e tornava indietro:
+davanti alla pagina c'è un dialogo con una barra sua, che Nsis7z trova e muove
+(verificato sulla DLL fissata da electron-builder 24.13.3), su una scala che non
+torna mai indietro. Alla fine riapre Lyra e si nasconde quando trova la sua
+schermata di avvio nello stesso rettangolo, al più dopo quattro secondi. La
+prima installazione e l'aggiornamento alla chiusura restano come prima.
+
+\begin{attenzione}{Nei file \file{.nsh} la barra rovescia}
+Il makensis di Windows separa i percorsi solo con la barra rovescia: con
+\cod{\$\{\_\_FILEDIR\_\_\}/...} in un \cod{!include} o in un \cod{File} cerca
+un file che si chiama \file{electron/...} e si ferma con «could not find».
+Quello di Linux, usato dalle prove, converte le barre e non se ne accorge: per
+questo \file{tests/prova\_installer\_windows.py} controlla che nessun percorso
+delle aggiunte usi la barra dritta (A2) e, con Wine, compila con il
+\file{makensis.exe} di Windows (D, \file{tests/makensis\_windows.py}).
+\end{attenzione}
+
 \subsection{Le prove della catena}
 
 \begin{itemize}[itemsep = 2pt]
@@ -229,9 +303,17 @@ anche per le copie costruite prima.
         \file{build\_app.py} e \file{aggiornamenti.py} contro un GitHub finto
         in locale (\file{tests/github\_finto.py}, che parla HTTP e HTTPS sulla
         stessa porta e, come lo storage vero, rifiuta le credenziali);
+  \item \file{tests/prova\_caricamento.py}: il caricamento contro il GitHub
+        finto con i guasti (reset con una copia a metà, stallo, risposta persa,
+        502, digest), e la sezione H di \file{tests/prova\_rilascio.py}: la
+        rete che non torna, il rilancio che non ricostruisce nulla, l'installer
+        arrivato e il blockmap no, il codice cambiato che ricostruisce tutto;
   \item \file{tests/prova\_installer\_windows.py}: l'installer Windows si
         compila con la macro, anche su Linux senza Wine, e la macro è davvero
-        dentro (un'istruzione inesistente fa fallire proprio lì);
+        dentro (un'istruzione inesistente fa fallire proprio lì); i percorsi
+        con la barra rovescia, e con Wine il \file{makensis.exe} di Windows;
+  \item \file{tests/prova\_finestra\_aggiornamento.py} (con Wine): la
+        finestra dell'aggiornamento e la sua barra;
   \item \file{tests/e2e\_aggiornamenti.js}: \percorso{Settings \freccia Updates}
         e la campanella, con l'app desktop finta;
   \item \file{tests/e2e\_aggiornamento\_vero.js}: un aggiornamento vero su

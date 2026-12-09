@@ -27,6 +27,13 @@ suoi backtest sono veloci.
 \file{genetic/aggiorna\_installate.py} & Le strategie installate prima,
   portate al modello di oggi all'avvio. \\
 \file{genetic/checkpoint.py} & Lo stato di un'evoluzione, per riprenderla. \\
+\rigaTenue
+\file{genetic/valutazione.py} & La fitness: il backtest del motore di Run
+  backtest, con le scorciatoie esatte. \\
+\file{genetic/archivio\_backtest.py} & I backtest degli individui su disco,
+  appena finiti. \\
+\rigaTenue
+\file{genetic/diversita.py} & Ogni generazione con individui mai provati. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -113,6 +120,53 @@ riaccende per strategia dalla pagina Genetics
 Una strategia evoluta senza quota di test non si riaddestra: non ha un $t$.
 \end{nota}
 
+\subsection{La fitness è il backtest}\label{sez:genetica-fitness}
+
+La fitness era un conto vettoriale a parte: posizione intera, ingresso alla
+chiusura della barra del segnale, 2 punti base per cambio, Sharpe annualizzato
+con 252 barre anche su H1. Una corsa con i settaggi della pagina finiva in
+quattro secondi, e premiava strategie che il backtest giudicava in un altro
+modo. Ora (\file{genetic/valutazione.py}) ogni individuo, su ogni asset, in
+training e in evaluation, è un backtest del motore di Run backtest con la
+strategia che l'installazione scrive --- equity identica barra per barra,
+verificato su azioni D1 e cambi H1 ---: esecuzione alla barra dopo, costi e
+taglia dal YAML, regime, rischio, e la configurazione di portafoglio dello
+spazio di lavoro. Lo Sharpe è quello dei rendimenti giornalieri (radice di
+252) per ogni timeframe; fitness $=$ Sharpe $- 0{,}5 \times$ drawdown /
+volatilità annua.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Scorciatoie esatte] Segnali già provati non rifanno il backtest
+    (\simbolo{Valutatore.impronta}); meno tratti di segnale delle operazioni
+    minime danno $-999$ senza backtest (il motore non fa mai più operazioni
+    dei tratti di segnale: verificato su D1 e H1).
+  \item[Promozione] I filtri leggono profitto e Monte Carlo sul capitale
+    impegnato (divisi per l'esposizione media).
+  \item[Stop] La richiesta si guarda prima di ogni backtest, non a fine
+    generazione.
+\end{description}
+
+\noindent
+Con i settaggi della pagina (D1, 5 asset da 3000 barre, popolazione 60, 25
+generazioni) una corsa dura circa 32 minuti. Il 70\% del tempo di un backtest
+è in \simbolo{realized\_pnl\_by\_style} di \file{core/portfolio.py}, che il
+risk manager ricostruisce a ogni barra: renderlo incrementale darebbe gli
+stessi numeri circa tre volte più in fretta.
+
+\subsection{Nessun individuo riprovato}
+
+\file{genetic/diversita.py}: ogni generazione ha individui con segnali diversi
+fra loro, che operano e che l'evoluzione non ha ancora provato --- lo schema
+del GA che non torna sui punti visitati (Yuen e Chow, IEEE TEC 2009). Un figlio
+già visto o inattivo si muta finché non è nuovo; dopo 30 tentativi entra un
+albero casuale. Le élite passano come sempre, senza doppioni. L'impronta di un
+individuo è quella del valutatore (per il conto vettoriale
+\simbolo{engine.impronta\_vettoriale}); le impronte provate si salvano con lo
+stato della generazione, così la ripresa resta identica a una corsa mai
+interrotta. Con popolazione 100 per 30 generazioni su un asset: 99 backtest
+veri per generazione invece di 29 (prima in media 57 individui distinti su
+100), e la fitness migliore in training alla 30ª generazione da 0,53 a 0,69.
+
 \subsection{Le strategie veloci}
 
 Fino al modello~1 lo \file{strategy.py} generato ricalcolava a ogni barra
@@ -154,9 +208,30 @@ filtri di promozione, che si applicano dopo), delle candele di ogni asset
 del campione, del codice degli indicatori usati come primitive e del codice
 del sistema che evolve. Lo stato della generazione --- popolazione,
 generatore casuale, migliore in evaluation, curva della fitness --- si scrive
-al più una volta al secondo (\cod{OGNI\_S}): un'interruzione perde al più
-quello. Con gli stessi settaggi e senza l'agente nelle mutazioni, la ripresa
-dà lo stesso risultato di una corsa mai interrotta.
+al più una volta al secondo (\cod{OGNI\_S}), e ogni backtest di un individuo
+si scrive appena finisce in \file{backtest.sqlite}, nella cartella del
+checkpoint (\file{genetic/archivio\_backtest.py}): la ripresa lo rilegge
+invece di rifarlo («N were read back from the interrupted run»), e chiudendo
+l'app a metà generazione si perde al più il backtest in corso. Con gli stessi
+settaggi e senza l'agente nelle mutazioni, la ripresa dà lo stesso risultato di
+una corsa mai interrotta.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[La firma] comprende anche la configurazione di portafoglio
+    (\file{config/quantsys.yaml}) e le regole dei regimi dello spazio di
+    lavoro.
+  \item[Dati aggiornati dopo l'interruzione] Se le candele hanno solo barre in
+    più, si riprende sui dati di allora e il registro lo dice; le barre nuove
+    vanno alla corsa dopo. Se una barra di allora è cambiata, si riparte.
+  \item[Le corse interrotte] Un'evoluzione con altri settaggi non toglie più
+    lo stato delle altre. Si tolgono solo quelle di un altro codice di
+    sistema, quelle illeggibili, quelle ferme da più di 30 giorni e quelle
+    oltre le 6 più recenti.
+  \item[Il ritraining dal vivo] ha il suo checkpoint
+    (\file{output/checkpoints/genetic-retrainings}) con un'ancora, l'istante
+    del ritraining, valida fino a max(7 giorni, 10\% dell'intervallo):
+    riaperta l'app, riprende lo stesso ritraining sugli stessi dati.
+\end{description}
 
 \subsection{Le prove}
 
@@ -168,4 +243,7 @@ nel browser (con il caricamento della pagina, a risposte trattenute,
 modello~1, l'aggiornamento all'avvio e la strategia lasciata com'è quando non
 si può, il codice nuovo che passa il controllo del marketplace);
 \file{tests/prova\_checkpoint\_genetica.py} (la ripresa con lo stesso
-risultato, una firma diversa che ricomincia).
+risultato, una firma diversa che ricomincia); \file{tests/prova\_genetica\_fitness.py}
+(la fitness uguale al backtest, le scorciatoie). Le prove genetiche usano
+lavori piccoli e attese lunghe; \file{tests/prova\_risoluzione.py}, con la
+popolazione nuova, dura più dell'ora della suite e va lanciata a parte.

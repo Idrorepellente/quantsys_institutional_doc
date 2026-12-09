@@ -1,0 +1,100 @@
+% ===========================================================================
+%  comune/caratteri.tex — i caratteri
+% ===========================================================================
+%
+%  Tre famiglie, ciascuna con un lavoro:
+%
+%    Source Serif 4   il testo. Un serif da lettura lunga, con il maiuscoletto
+%                     vero, che a schermo regge anche a 10 punti.
+%    Inter            tutto ciò che orienta: titoli, didascalie, testate,
+%                     etichette, le voci dell'interfaccia. È il carattere del
+%                     prodotto (il sito, l'app, il marchio): una voce di menu
+%                     scritta qui ha la stessa forma che ha nelle schermate.
+%                     Inter Display, il taglio per i corpi grandi, per i
+%                     titoli dei capitoli e la copertina.
+%    IBM Plex Mono    il codice, come sul sito. Distingue 0 e O, 1 l e I.
+%
+%  I file stanno in comune/caratteri/, con le loro licenze (SIL Open Font
+%  License, che permette di distribuirli con il documento): chi riceve la
+%  cartella compila senza installare nessun carattere.
+%
+%  Motore: LuaLaTeX. I caratteri OpenType si caricano solo con un motore
+%  Unicode (fontspec), e LuaLaTeX è in ogni TeX Live e in MiKTeX.
+% ===========================================================================
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+
+%  Il percorso è relativo alla cartella da cui si compila (la radice della
+%  documentazione: lo fanno il Makefile e latexmk). Solo per i caratteri che
+%  stanno qui: quelli della matematica vengono da TeX Live.
+\newcommand{\lyraCaratteri}{comune/caratteri/}
+
+\setmainfont{SourceSerif4}[
+  Path           = \lyraCaratteri,
+  Extension      = .otf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-It,
+  % il «grassetto» del testo è il semigrassetto: il nero pieno, accanto a un
+  % serif da lettura, buca la pagina
+  BoldFont       = *-Semibold,
+  BoldItalicFont = *-SemiboldIt,
+  % \medio dentro una riga di testo: il serif non ha il medio, va al semigrassetto
+  FontFace       = {mb}{n}{*-Semibold},
+  FontFace       = {mb}{it}{*-SemiboldIt},
+  Numbers        = Lining,
+  Ligatures      = TeX,
+]
+
+%  Inter si scala sull'occhio del serif: accanto al testo una voce di menu non
+%  deve sembrare scritta più grande.
+\setsansfont{Inter}[
+  Path           = \lyraCaratteri,
+  Extension      = .otf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-SemiBold,
+  BoldItalicFont = *-SemiBoldItalic,
+  FontFace       = {mb}{n}{*-Medium},
+  FontFace       = {mb}{it}{*-MediumItalic},
+  Scale          = MatchLowercase,
+  Ligatures      = TeX,
+]
+
+%  Il monospazio NON ha le legature di TeX (fontspec non le mette): «--» resta
+%  due trattini, come nelle opzioni dei comandi e nelle variabili CSS.
+\setmonofont{IBMPlexMono}[
+  Path           = \lyraCaratteri,
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-SemiBold,
+  BoldItalicFont = *-SemiBoldItalic,
+  FontFace       = {mb}{n}{*-Medium},
+  Scale          = MatchLowercase,
+]
+
+%  Il taglio da titolo: Inter Display, leggero o medio. Solo per i corpi
+%  grandi (capitoli, parti, copertina): sotto i 18 punti si usa Inter.
+\newfontfamily\lyraTitolo{InterDisplay}[
+  Path           = \lyraCaratteri,
+  Extension      = .otf,
+  UprightFont    = *-Light,
+  BoldFont       = *-SemiBold,
+  FontFace       = {mb}{n}{*-Medium},
+  FontFace       = {r}{n}{*-Regular},
+]
+
+%  Il peso medio di Inter, per le etichette e i numeri delle sezioni.
+\newcommand{\medio}{\fontseries{mb}\selectfont}
+
+%  Lettere spaziate, per le etichette in maiuscolo (testate, riquadri,
+%  copertina). Il maiuscolo senza spaziatura si legge come un grido.
+\newcommand{\spaziato}[1]{{\addfontfeatures{LetterSpace = 12}#1}}
+
+% --- la matematica ------------------------------------------------------------
+%  Le formule sono poche (vol targeting, restringimento della covarianza), ma
+%  le lettere di una formula devono essere quelle del testo: il corsivo e il
+%  tondo di Source Serif, i simboli di Latin Modern Math (in ogni TeX Live).
+\setmathfont{latinmodern-math.otf}[Scale = MatchLowercase]
+\setmathfont{SourceSerif4-It.otf}[Path = \lyraCaratteri, range = it]
+\setmathfont{SourceSerif4-Regular.otf}[Path = \lyraCaratteri, range = {up/{latin, Latin, num}}]

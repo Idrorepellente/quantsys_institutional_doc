@@ -23,15 +23,16 @@
 #    make pulisci         toglie i file intermedi, tiene i PDF
 #    make pulisci-tutto   toglie anche i PDF
 #
-#  Serve: una TeX Live con latexmk. Nient'altro — niente Python, niente
-#  --shell-escape, nessun font da installare (anche le guide degli artefatti:
-#  i loro sorgenti generati sono nel repository). È il motivo per cui il codice è
-#  composto con listings e non con minted: una documentazione che non compila
-#  sulla macchina di chi la riceve non è documentazione.
+#  Serve: una TeX Live (o MiKTeX) con latexmk e LuaLaTeX. Nient'altro — niente
+#  Python, niente --shell-escape, nessun carattere da installare: Source Serif
+#  4, Inter e IBM Plex Mono stanno in comune/caratteri/ (anche le guide degli
+#  artefatti: i loro sorgenti generati sono nel repository). È il motivo per cui
+#  il codice è composto con listings e non con minted: una documentazione che
+#  non compila sulla macchina di chi la riceve non è documentazione.
 # ===========================================================================
 
 LATEXMK  := latexmk
-OPZIONI  := -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+OPZIONI  := -lualatex -interaction=nonstopmode -halt-on-error -file-line-error
 
 DOCUMENTI := guida-sviluppatore user-guide guida-rilascio
 PDF       := $(addsuffix .pdf, $(DOCUMENTI))
@@ -104,13 +105,9 @@ figure:
 	  n=$$(basename "$$f" .tex); \
 	  printf '%s\n' \
 	    '\documentclass[border=5pt]{standalone}' \
-	    '\usepackage[T1]{fontenc}' \
-	    '\usepackage[utf8]{inputenc}' \
 	    '\IfFileExists{italian.ldf}{\usepackage[italian]{babel}}{\usepackage[italian,provide=*]{babel}}' \
-	    '\usepackage{mathpazo}' \
-	    '\usepackage[scaled=0.90]{helvet}' \
 	    '\usepackage{etoolbox}' \
-	    '\usepackage{textcomp}' \
+	    '\input{comune/caratteri}' \
 	    '\input{comune/colori}' \
 	    '\input{comune/stile-codice}' \
 	    '\input{comune/stile-tikz}' \
@@ -119,7 +116,7 @@ figure:
 	    "\\input{figure/tikz/$$n}" \
 	    '\end{document}' > figure/tikz/pdf/_$$n.tex; \
 	  echo "  ==> $$n"; \
-	  $(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error \
+	  $(LATEXMK) -lualatex -interaction=nonstopmode -halt-on-error \
 	    -outdir=figure/tikz/pdf "figure/tikz/pdf/_$$n.tex" >/dev/null 2>&1 \
 	    && mv "figure/tikz/pdf/_$$n.pdf" "figure/tikz/pdf/$$n.pdf" \
 	    || echo "      ERRORE: vedi figure/tikz/pdf/_$$n.log"; \

@@ -74,14 +74,38 @@ in the tooltip.
   project's streams with their parameters and data, as in the backtest. \\
 \voce{MetaTrader 5} & Runs on the account the MT5 terminal installed on the
   computer is logged into: Lyra needs no credentials. At start-up it checks
-  that MT5 is there; with real orders, also that the account is
-  \emph{netting}, that the broker allows automated trading and that
-  \voce{Algo Trading} is on. The names of the symbols on the broker are
-  found by themselves; the few that are not go in \pulsantesec{Symbols}
-  (\vediSez{mt5-symbols}). \\
+  that MT5 is there; with real orders, also that the broker allows automated
+  trading and that \voce{Algo Trading} is on. A \emph{netting} account and a
+  \emph{hedging} one both work (\vediSez{mt5-hedging}). The names of the
+  symbols on the broker are found by themselves; the few that are not go in
+  \pulsantesec{Symbols} (\vediSez{mt5-symbols}). \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\subsection{Netting and hedging accounts}\label{sez:mt5-hedging}
+
+Lyra keeps one position per instrument: the sum of what its strategies want
+there. A strategy can hold two legs on the same instrument, one long and one
+short: in the live they stay in its stream, as in the backtest, and the
+account receives only their sum. A \emph{netting} account
+does the same by itself: one position per instrument, and a sale reduces a
+purchase.
+
+On a \emph{hedging} account every order would open a position of its own,
+next to the others. So, to reduce a position, Lyra closes the positions on the
+other side of that instrument first, the oldest first, in part if needed, and
+only what is left opens a new position. The account holds what Lyra holds:
+no long and short positions side by side paying swap and margin twice, and
+the kill-switch closes positions instead of opening opposite ones. The
+journal shows each order as one line, with what was executed.
+
+\begin{attenzione}{Every position on the instrument counts}
+As on a netting account, the position Lyra sees on an instrument is the sum
+of all the positions there, including those opened by hand: a reduction can
+close one of them, if it is the oldest. Keep for Lyra an account, or at least
+instruments, that you do not trade by hand.
+\end{attenzione}
 
 \begin{nota}{Interactive Brokers}
 This version of Lyra, the beta, does not offer Interactive Brokers: a real
@@ -230,12 +254,25 @@ not start; if you change a setting afterwards, check again. A saved runner
 that does not start for this reason shows the error on its card with
 \pulsantesec{Set up the data feed}, which opens the step for what it runs.
 
+The address and the token are those of the \voce{Real-time feeds} section
+of the Data page (\vediSez{data-realtime}), which the View uses too: set in one
+place, they hold everywhere. When the check fails, the message says at which
+step the connection stopped and what to try, as on the Data page.
+
 \noindent
 What the feed sends goes into the runner's folder in \file{data/live}, like
 the bars from the broker (\vediSez{data-live}), and is read the way the
 backtest reads the files: a strategy sees in the live the numbers its
 backtest computed, if the books are the same. The TEST broker does not use the
 feed: its world is synthetic, without order flow.
+
+At the start, and at every reconnection, the runner asks dxFeed for the
+recent trades of each asset and waits for them --- twenty seconds at most ---
+before closing its first bars: a bar closed without its history would be
+missing part of its order flow. A feed can also arrive late: the demo's comes
+fifteen minutes behind. With a delay of 30 seconds or more the bars close by
+the clock of the feed instead of the computer's, so that no trade falls into
+a bar already closed, and the log of the runner says so.
 
 \section{Simulation or real orders}\label{sez:real-orders}
 
@@ -504,10 +541,9 @@ so in one line. The most common ones, what they mean and what to do:
     (\vediSez{mt5-symbols}). \\
 \enquote{real orders cannot start on this account}
   & The account cannot receive orders from Lyra, and the line says why: on
-    MT5, a \emph{hedging} account (a \emph{netting} account is needed),
-    trading disabled or not allowed to expert advisors, \voce{Algo Trading}
-    off, the Python API switched off in the terminal's options, an account
-    in another currency with no rate to convert it. \\
+    MT5, trading disabled or not allowed to expert advisors, \voce{Algo
+    Trading} off, the Python API switched off in the terminal's options, an
+    account in another currency with no rate to convert it. \\
 \rigaTenue
 \enquote{the real orders of this runner were confirmed for \ldots{}}
   & The broker is connected to an account different from the one the runner

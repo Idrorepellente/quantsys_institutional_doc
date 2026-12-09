@@ -50,7 +50,10 @@ le sei, poi circa un quarto, almeno due.
 \simbolo{segmento\_dalla\_view} controlla tutto sulle barre che la View ha
 mostrato --- lo stesso \simbolo{load\_ohlc}, quindi gli stessi istanti ---:
 simbolo e timeframe validi, ogni istante una barra che c'è, nessuna
-sovrapposizione. I prezzi sono le chiusure dei dati.
+sovrapposizione. I prezzi sono le chiusure dei dati; un'uscita per livello
+(il take-profit o lo stop-loss del replay, \vediSez{view-replay-bersagli}) va
+sulla barra che la contiene, al prezzo del livello, e all'agente arrivano anche
+le distanze dei livelli in percentuale e in ATR.
 
 \paragraph{Istanti e più asset.} Il replay segue un istante
 (\vediSez{view-replay-istante}), quindi si opera guardando un timeframe e poi un
@@ -98,8 +101,9 @@ per la strategia come gira davvero. Escono le esecuzioni sul simbolo
 \cod{QS\_FEDELTA} lo conosce solo \file{run\_walkforward.py}. Uno script di
 backtest scritto a mano farebbe il suo walk-forward intero, riscrivendo i
 risultati, senza misurare nulla: \simbolo{lanciatore\_generico} lo rifiuta
-prima di partire. Il nome del lavoro non è quello di un componente, quindi la
-pubblicazione automatica non scatta.
+prima di partire. Il nome del lavoro (\cod{<nome> · fidelity check}) non è
+quello di una strategia, quindi la raccolta degli artefatti non lo prende per
+un backtest (\simbolo{strategie\_del\_lavoro}).
 \end{attenzione}
 
 \subsection{Il confronto}

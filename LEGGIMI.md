@@ -26,9 +26,21 @@ make guarda          # ricompila a ogni salvataggio
 make pulisci         # toglie gli intermedi, tiene i PDF
 ```
 
-Serve una TeX Live con `latexmk`. Nient'altro: niente Python per compilare,
-niente `--shell-escape`, nessun font da installare. È il motivo per cui il
-codice è composto con `listings` e non con `minted`.
+Serve una TeX Live (o MiKTeX) con `latexmk` e LuaLaTeX. Nient'altro: niente
+Python per compilare, niente `--shell-escape`, nessun carattere da installare
+(Source Serif 4, Inter e IBM Plex Mono stanno in `comune/caratteri/`, con le
+loro licenze). È il motivo per cui il codice è composto con `listings` e non
+con `minted`.
+
+Il Makefile compila con `latexmk -lualatex`. A mano:
+
+```
+latexmk -lualatex guida-sviluppatore
+```
+
+LuaLaTeX e non pdfLaTeX perché i caratteri del prodotto sono OpenType: con
+pdfLaTeX si possono usare solo i caratteri preparati per TeX, e nessuno dei
+tre lo è.
 
 ### Due lingue, un preambolo
 
@@ -59,14 +71,15 @@ Per rimediare:
 
 ```
 tlmgr install hyphen-italian babel-italian   # TeX Live completa
-apt install texlive-lang-italian             # Debian / Ubuntu
-fmtutil-sys --byfmt pdflatex                 # poi, in entrambi i casi
+apt install texlive-lang-italian texlive-luatex   # Debian / Ubuntu
+fmtutil-sys --byfmt lualatex                 # poi, in entrambi i casi
 ```
 
 ## Come è organizzato
 
 ```
-comune/        preambolo, colori, stili, macro: condivisi da tutti i documenti
+comune/        preambolo, caratteri, colori, stili, macro: condivisi da tutti i documenti
+comune/caratteri/  i file dei caratteri, con le licenze (SIL Open Font License)
 artefatti/     le sorgenti GENERATE delle guide degli artefatti (non si toccano)
 sviluppatore/  un capitolo per cartella, un file per sezione
 user/          la User guide: un capitolo per cartella, in 00-chapter.tex
@@ -80,6 +93,29 @@ Il file `00-capitolo.tex` di ogni cartella contiene **solo** il titolo del
 capitolo e l'elenco delle sue sezioni: nessun testo. Così si sposta una
 sezione spostando un file, e due persone scrivono due sezioni dello stesso
 capitolo senza toccare lo stesso file.
+
+## Lo stile
+
+Tutto l'aspetto sta in `comune/`, un file per cosa:
+
+| File | Che cosa decide |
+|---|---|
+| `caratteri.tex` | Source Serif 4 per il testo, Inter per titoli, didascalie, testate e voci dell'interfaccia (il carattere dell'app e del sito), Inter Display per i titoli grandi, IBM Plex Mono per il codice; le lettere delle formule dal testo, i simboli da Latin Modern Math |
+| `colori.tex` | la tavolozza dell'app (`ui-system.css`, tema chiaro): l'inchiostro e un solo accento, il blu della selezione |
+| `impaginazione.tex` | gabbia (152 mm di giustezza, margine esterno più largo), interlinea, microtype, testate e piè di pagina (`\lyraTestate{nome}`), elenchi, didascalie |
+| `titoli.tex` | parti, capitoli (il numero in blu, il titolo in Inter Display), sezioni con il numero appeso nel margine, indice |
+| `riquadri.tex` | i quattro riquadri, con l'etichetta scritta |
+| `copertina.tex` | la copertina di tutte le guide (`\lyraCopertina`) e la pagina che la segue |
+| `stile-codice.tex` | blocchi di codice, `\cod{}`, `\file{}`, i commenti citati |
+| `stile-tikz.tex` | il vocabolario delle figure |
+| `macro.tex` | le abbreviazioni del progetto |
+| `stile-md.tex` | ciò che serve in più alle guide degli artefatti |
+
+Per cambiare l'aspetto di tutte e sette le guide si cambia uno di questi file
+e nient'altro. I caratteri di Inter sono stati riportati a 1000 unità per
+quadratone (`fontTools`, `scale_upem`): con le 2048 dell'originale LuaLaTeX
+scrive nel PDF larghezze che i lettori di testo prendono per spazi, e la
+ricerca di un titolo nel PDF non lo trovava.
 
 ## Gli strumenti
 
@@ -190,6 +226,12 @@ prossima esportazione. Un file uguale a quello che c'è non si riscrive.
 
 Sono quattro e devono restare quattro. Un documento con nove tipi di riquadro
 è un documento in cui nessun riquadro significa qualcosa.
+
+Ognuno porta in testa la sua etichetta (NOTA, PERCHÉ COSÌ, IN PRATICA,
+ATTENZIONE; in inglese NOTE, WHY, IN PRACTICE, WARNING) e un colore: blu,
+grigio, verde, ruggine. Il titolo si può lasciare vuoto (`\begin{nota}{}`):
+resta l'etichetta. Un argomento facoltativo passa opzioni al riquadro, per
+esempio `\begin{nota}[compatto]{}` dove la pagina deve stare in una facciata.
 
 ## Le schermate
 

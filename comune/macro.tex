@@ -19,8 +19,10 @@
 \fi
 
 % --- nomi del prodotto ------------------------------------------------------
-\newcommand{\Lyra}{\textsc{Lyra}}
-\newcommand{\LyraCapital}{\textsc{Lyra Capital}}
+%  Il nome nel testo si scrive come lo scrivono l'app e il sito: «Lyra», in
+%  tondo. Il maiuscolo spaziato è del marchio (copertina, piè di pagina).
+\newcommand{\Lyra}{Lyra}
+\newcommand{\LyraCapital}{Lyra Capital}
 \newcommand{\app}{\iflyraInglese the application\else l'applicazione\fi}
 \newcommand{\App}{\iflyraInglese The application\else L'applicazione\fi}
 \newcommand{\sito}{\iflyraInglese the site\else il sito\fi}
@@ -66,16 +68,18 @@
 %  \campo{Target vol}        un campo da compilare
 %  \percorso{Settings > Data} un percorso di navigazione
 \newcommand{\voce}[1]{\textsf{\textbf{#1}}}
+%  I pulsanti come nell'app: pieno (nero) quello principale, con il bordo
+%  quello secondario.
 \newcommand{\pulsante}[1]{%
-  \tcbox[on line, boxsep = 1pt, left = 3pt, right = 3pt, top = 0.5pt,
-         bottom = 0.5pt, arc = 3pt, boxrule = 0.5pt,
+  \tcbox[on line, boxsep = 1.1pt, left = 3.4pt, right = 3.4pt, top = 0.4pt,
+         bottom = 0.4pt, arc = 2pt, boxrule = 0.5pt,
          colback = lyraInchiostro, colframe = lyraInchiostro,
-         coltext = white]{\sffamily\scriptsize\bfseries #1}}
+         coltext = white]{\sffamily\medio\fontsize{7.4}{9}\selectfont #1}}
 \newcommand{\pulsantesec}[1]{%
-  \tcbox[on line, boxsep = 1pt, left = 3pt, right = 3pt, top = 0.5pt,
-         bottom = 0.5pt, arc = 3pt, boxrule = 0.5pt,
-         colback = white, colframe = lyraInchiostro!50,
-         coltext = lyraInchiostro]{\sffamily\scriptsize\bfseries #1}}
+  \tcbox[on line, boxsep = 1.1pt, left = 3.4pt, right = 3.4pt, top = 0.4pt,
+         bottom = 0.4pt, arc = 2pt, boxrule = 0.5pt,
+         colback = white, colframe = lyraBordo,
+         coltext = lyraInchiostro]{\sffamily\medio\fontsize{7.4}{9}\selectfont #1}}
 \newcommand{\campo}[1]{\textsf{\itshape #1}}
 \newcommand{\percorso}[1]{\textsf{\small #1}}
 \newcommand{\freccia}{\;\textcolor{lyraAccento}{$\rightarrow$}\;}
@@ -155,7 +159,7 @@
   \begin{figure}[htbp]
     \centering
     \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
-    {\color{lyraGrigioChiaro}\fbox{\includegraphics[width = \dimexpr #1\linewidth - 2\fboxrule\relax]{#2}}}
+    {\color{lyraBordo}\fbox{\includegraphics[width = \dimexpr #1\linewidth - 2\fboxrule\relax]{#2}}}
     \caption{#3}\label{fig:#4}
   \end{figure}}
 

@@ -1,0 +1,85 @@
+% ===========================================================================
+%  comune/copertina.tex — la copertina, uguale per tutte le guide
+% ===========================================================================
+%
+%  Una sola copertina, con quattro cose che cambiano da guida a guida:
+%
+%    \lyraCopertina{titolo}{sottotitolo}{a chi serve}{riga in basso}
+%
+%  Il titolo può andare a capo con \\. «A chi serve» è un elenco di righe
+%  \lyraPerChi{etichetta}{testo}: sta in copertina perché chi apre il
+%  documento sbagliato se ne accorge prima di girare pagina.
+%
+%  La fascia blu sul bordo sinistro è la costola: dice «Lyra» a chi prende il
+%  foglio da una pila, ed è il solo colore pieno della pagina. Il resto è il
+%  marchio del prodotto (LYRA CAPITAL in maiuscolo spaziato, come nell'app e
+%  sul sito) e il titolo in Inter Display leggero, come i titoli del sito.
+% ===========================================================================
+
+%  Una riga di «a chi serve»: l'etichetta in colonna, il testo accanto.
+\newcommand{\lyraPerChi}[2]{%
+  \noindent
+  \begin{minipage}[t]{34mm}\raggedright
+    {\sffamily\medio\fontsize{7.5}{12}\selectfont\color{lyraAccento}%
+     \spaziato{\MakeUppercase{#1}}}%
+  \end{minipage}%
+  \begin{minipage}[t]{\dimexpr\linewidth - 34mm\relax}\raggedright
+    {\sffamily\fontsize{9}{13}\selectfont\color{lyraInchiostro}#2}%
+  \end{minipage}\par\vspace{7pt}}
+
+\newcommand{\lyraCopertina}[4]{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    % la costola
+    \fill[lyraAccento] (current page.north west)
+      rectangle ([xshift = 7mm]current page.south west);
+    % il marchio
+    \node[anchor = north west, inner sep = 0pt]
+      at ([shift = {(30mm, -28mm)}]current page.north west)
+      {\sffamily\medio\fontsize{9}{11}\selectfont\color{lyraInchiostro}%
+       {\addfontfeatures{LetterSpace = 16}LYRA CAPITAL}};
+    % titolo e sottotitolo
+    \node[anchor = north west, inner sep = 0pt]
+      at ([shift = {(30mm, -92mm)}]current page.north west)
+      {\begin{minipage}{148mm}\raggedright
+         {\lyraTitolo\fontsize{50}{54}\selectfont\color{lyraInchiostro}#1\par}
+         \vspace{11mm}
+         {\color{lyraAccento}\rule{20mm}{1.2pt}\par}
+         \vspace{8mm}
+         {\rmfamily\itshape\fontsize{15}{21}\selectfont\color{lyraInchiostro!78}#2\par}
+       \end{minipage}};
+    % a chi serve
+    \node[anchor = south west, inner sep = 0pt]
+      at ([shift = {(30mm, 40mm)}]current page.south west)
+      {\begin{minipage}{150mm}#3\end{minipage}};
+    % il filetto e la riga in basso
+    \draw[lyraFiletto, line width = 0.4pt]
+      ([shift = {(30mm, 31mm)}]current page.south west) --
+      ([shift = {(-30mm, 31mm)}]current page.south east);
+    \node[anchor = north west, inner sep = 0pt]
+      at ([shift = {(30mm, 28mm)}]current page.south west)
+      {\sffamily\fontsize{7.5}{9}\selectfont\color{lyraGrigio}#4};
+    \node[anchor = north east, inner sep = 0pt]
+      at ([shift = {(-30mm, 28mm)}]current page.south east)
+      {\sffamily\fontsize{7.5}{9}\selectfont\color{lyraGrigio}\today};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+%  La pagina dopo la copertina («Come è fatto questo documento», «Before you
+%  start»): il titolo con il filetto, nello stile di un capitolo senza numero
+%  ma senza entrare nell'indice.
+\newcommand{\lyraTitoloPagina}[1]{%
+  \thispagestyle{empty}%
+  \vspace*{2mm}%
+  {\noindent\lyraTitolo\fontseries{mb}\selectfont\fontsize{24}{29}\selectfont
+   \color{lyraInchiostro}#1\par}%
+  \vspace{10pt}%
+  {\noindent\color{lyraFiletto}\rule{\textwidth}{0.5pt}\par}%
+  \vspace{8mm}}
+
+%  Un titoletto dentro quella pagina («Le convenzioni», «The boxes»).
+\newcommand{\lyraTitolettoPagina}[1]{%
+  \par\vspace{6mm}%
+  {\noindent\sffamily\bfseries\fontsize{12}{15}\selectfont\color{lyraInchiostro}#1\par}%
+  \vspace{3mm}}

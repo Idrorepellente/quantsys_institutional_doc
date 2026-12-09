@@ -36,7 +36,7 @@ decisionale: il controllo degli \emph{stop} e dei \emph{take profit} sulle
 posizioni aperte. Viene dopo l'esecuzione all'apertura della barra e prima
 della valutazione alla chiusura.
 
-\begin{codiceInterno}{python}{Il controllo, dopo l'esecuzione}{backtest/engine.py:1243}
+\begin{codiceInterno}{python}{Il controllo, dopo l'esecuzione}{backtest/engine.py:1246}
             # ---- INTRA-BAR TRIGGER CHECK ----
             # DOPO l'esecuzione all'apertura di t, controlla se i SL/TP delle
             # posizioni ancora aperte sono stati toccati nella bar t
@@ -98,7 +98,7 @@ saltavano e il mark-to-market teneva l'ultimo prezzo. Una posizione aperta
 restava congelata fino alla fine del backtest, con il capitale fermo e il
 risultato mai realizzato. Ora, dopo gli stop e prima della valutazione:
 
-\begin{codiceInterno}{python}{La chiusura di fine serie}{backtest/engine.py:1328}
+\begin{codiceInterno}{python}{La chiusura di fine serie}{backtest/engine.py:1331}
             # ---- FINE DELLA SERIE (backtest/fine_serie.py) ----
             # Un simbolo la cui serie finisce con questa barra (un titolo
             # delistato) non avra' piu' prezzi: la posizione si chiude alla

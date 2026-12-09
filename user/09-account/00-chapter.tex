@@ -5,9 +5,11 @@
 
 \section{What the account is for}\label{sez:account-for}
 
-Four things, and nothing else: entering the marketplace and receiving
-messages --- both in the \voce{Community} --- having a public profile, and
-taking out a subscription. The rest of the application works without one.
+A few things, and nothing else: the marketplace, the messages with other
+users and the requests to the Lyra team --- all in the \voce{Community} ---,
+submitting your work to the team as a candidate, having a public profile,
+and taking out a subscription. The rest of the application works without
+one.
 
 \figuraSchermata{0.86}{figure/schermate/subscription.png}
   {Pages that need an account say so and offer to sign you in, instead of
@@ -25,8 +27,9 @@ you ask to join, on the site, with \voce{Entra nella beta}.
     application, your address and a \textbf{first password}.
   \item Install the application, press \pulsante{Sign in} and enter that
     address and that password.
-  \item The application asks you to choose your own password, twice. From
-    then on you sign in with it: the one in the email no longer works.
+  \item The page \voce{Choose your password} asks for your own password,
+    twice. From then on you sign in with it: the one in the email no longer
+    works.
 \end{enumerate}
 
 If you already had an account with that address, you keep it and its
@@ -34,10 +37,21 @@ password: the email only brings the link.
 \end{pratica}
 
 \figuraSchermata{0.86}{figure/schermate/beta-first-password.png}
-  {The first sign-in with the password from the invitation: the application
-   asks for your own, at least eight characters and different from the one
-   in the email.}
+  {The first sign-in with the password from the invitation: the page asks for
+   your own, at least eight characters and different from the one in the
+   email.}
   {beta-first-password}
+
+\noindent
+The sign-in pages look like the rest of the application: on the left a dark
+band with its name, on the right the form. \pulsante{Sign in} comes right
+after the fields, then \voce{or} and \pulsante{Continue with Google};
+\voce{Forgotten your password?} sits on the line of the password. A message
+--- an error, a warning, a piece of information --- appears at the top of the
+form, in a coloured box with its icon. When a sign-in is refused, the ways out
+are inside the error: resetting the password, or how to join the beta. With
+two-step verification on (\vediSez{security}), the next page asks for the
+six-digit code. On a narrow window the band becomes a bar at the top.
 
 \noindent
 The places in the beta are limited. When they are full, a request stays on
@@ -54,7 +68,11 @@ browser and the application picks up the result.
 \section{The profile}\label{sez:profile}
 
 \voce{Profile}, in the account menu at the top right, gathers the account on
-one page. \pulsante{Sign out} is at the top right of the page.
+one page. \pulsante{Sign out} is at the top right of the page. The same menu
+has \voce{Security}, \voce{Purchases \& refunds} (\vediSez{dispute}),
+\voce{My subscription}, \voce{Settings} and \voce{Sign out}; an
+administrator also finds \voce{Admin} there, once two-step verification is
+on.
 
 \figuraSchermata{1.0}{figure/schermate/profile.png}
   {The top of the profile: the plan, two-step verification, the payout account
@@ -70,45 +88,68 @@ one page. \pulsante{Sign out} is at the top right of the page.
   \item[\voce{Marketplace earnings}] The payout account that receives what
     you sell. Selling for a price needs one, and linking it needs two-step
     verification first.
-  \item[\voce{Automatic publishing}] Off unless you turn it on
-    (\vediSez{auto-publish}).
-  \item[\voce{Security}] The password, the email address and two-step
-    verification. They are not stored by the application: they live on the
-    site, and the application only passes them on.
-  \item[\voce{Preferences}, \voce{Brokers and data keys}] The theme, how
-    pages open, hardware acceleration and the notifications --- the same
-    choices as the \voce{Settings} window (\vediSez{speed}); the brokers
-    --- MetaTrader 5 and the TEST simulator, each with its state --- the
-    Polygon key and the Finnhub key of the real-time View
-    (\vediSez{data-realtime}), which stay on this computer.
+  \item[\voce{Candidates}] Whether Lyra may submit your strategies and
+    projects to the Lyra team by itself. Off unless you turn it on
+    (\vediSez{candidates}).
+  \item[\voce{Security}] The password, the email address, two-step
+    verification and \pulsante{Sign out everywhere} (\vediSez{security}).
+    They are not stored by the application: they live on the site, and the
+    application only passes them on.
+  \item[\voce{Preferences}] The theme, the text size, how pages open,
+    hardware acceleration and the notifications --- the same choices as the
+    \voce{Settings} window (\vediSez{speed}).
+  \item[\voce{Brokers and data keys}] The brokers --- MetaTrader 5 and the
+    TEST simulator, each with its state ---, one row for each key the data
+    need (\vediSez{data-keys}), and the two real-time feeds, Finnhub and
+    dxFeed, each with its state and \pulsantesec{Set in Data}
+    (\vediSez{data-realtime}). Keys and credentials stay on this computer.
   \item[\voce{Send us feedback}] A report or a suggestion for the Lyra
-    team.
+    team. It is sent, and that is all; what needs an answer goes through
+    \voce{Contact support} (\vediSez{support}).
 \end{description}
 
-\subsection{Automatic publishing}\label{sez:auto-publish}
+\subsection{Candidates}\label{sez:candidates}
 
-Lyra can upload your best work to the marketplace by itself --- only if you
-ask it to. With the switch on, whenever one of your strategies or projects
-reaches an out-of-sample walk-forward Sharpe above 2.0, Lyra
-uploads it under your account, code and results, \textbf{free and not
-public}: only the Lyra administrators see it. Nothing gets a price, nothing
-appears in the storefront, nothing is shown to other users.
+The Lyra team looks for strategies and projects to allocate capital to
+(\vediSez{plans}). You can submit one of yours from its page:
+\pulsante{Submit as a candidate}, in the \pulsantesec{\ldots} menu of a
+stream's page (\vediSez{stream-detail}) and in the bar of a project's page
+(\vediSez{project-results}). Its code and its results --- CAGR and Sharpe
+--- go to the team.
 
-\figuraSchermata{0.56}{figure/schermate/profile-autopublish.png}
-  {Automatic publishing in the profile, switched on. Until you turn it on
-   the line reads \enquote{Off: nothing is uploaded.}}
-  {profile-autopublish}
+The button is off, with the reason written under it, when the work cannot be
+submitted:
 
-\begin{itemize}
-  \item The choice is for the account you are signed in with, on this
-    computer. It is off for everyone who has not turned it on --- including
-    after an update.
-  \item You can turn it off at any time, from the same switch. What was
-    already uploaded is listed under the switch, and can be removed from the
-    marketplace.
-  \item What you bought in the marketplace is never uploaded: it is someone
-    else's work.
+\begin{itemize}[itemsep = 1pt]
+  \item you are not signed in;
+  \item it is not your own work: what you installed from the marketplace is
+    someone else's;
+  \item it has no results yet, or its code changed after the last backtest
+    --- the results sent must be those of the code sent;
+  \item a project has a stream without results (\vediSez{project-empty});
+  \item its results do not reach what the team is looking for. The
+    thresholds are the team's own and are not shown: Lyra sends the results
+    first, and the code only if they reach them.
 \end{itemize}
+
+\noindent
+Once it is submitted, the line under the button says when, and whether you
+did it or Lyra did; \pulsante{Submit again} replaces it with the version you
+have now.
+
+\figuraSchermata{0.56}{figure/schermate/profile-candidates.png}
+  {\voce{Candidates} in the profile. Until you turn it on the line reads
+   \enquote{Off: nothing is submitted unless you do it from a stream or
+   project page.}}
+  {profile-candidates}
+
+\noindent
+\voce{Submit my strategies and projects automatically}, in the
+\voce{Candidates} section of the profile, does it for you: whenever one of
+them reaches the results the team is looking for, Lyra submits it. It is off
+unless you turn it on; the choice belongs to your account, on every computer
+where you sign in, and you can turn it off at any time. Below the switch,
+what has been submitted so far.
 
 \begin{nota}{How Lyra recognises this installation}
 With a random number, made the first time Lyra starts and kept with your
@@ -116,6 +157,64 @@ data. It says nothing about your computer: before, it was derived from the
 computer's hardware, network card included. It counts towards the limit of
 installations of a purchase; deleting it makes Lyra a new installation.
 \end{nota}
+
+\section{Security}\label{sez:security}
+
+\voce{Security}, in the account menu and on the profile, holds what protects
+the account. Each change goes to the site, which keeps it.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Password}] Changing it needs the current one. It also signs
+    out every copy of Lyra connected to the account: sign in again with the
+    new password.
+  \item[\voce{Email address}] The new address is confirmed with a code
+    before it replaces the old one.
+  \item[\voce{Two-step verification}] A second check when you sign in ---
+    not every time you open the application, only when you have to sign in
+    again. The code comes from an authenticator app (Google Authenticator,
+    Authy\ldots) or by email. Turning it on, or off, asks for your password;
+    an account that signs in with Google only has no password, and is not
+    asked for one.
+  \item[\pulsante{Sign out everywhere}] If you think someone else has your
+    session or a copy of its key: every copy of Lyra signed in with this
+    account stops working at once, this one included. Sign in again here, and
+    this computer gets a new key.
+\end{description}
+
+\begin{nota}{Administrators}
+The tools of an administrator --- the \voce{Admin} panel, moderation in the
+marketplace, deleting conversations in \voce{Messages} --- work only with
+two-step verification on. Until it is, \voce{Security} says so to an account
+that is an administrator, and the tools do not appear.
+\end{nota}
+
+\section{Asking the Lyra team}\label{sez:support}
+
+\voce{Contact support}, on \voce{My subscription}, sends a request to the
+team. Choose the topic --- \voce{Billing}, \voce{Plan change},
+\voce{Refund}, \voce{Technical} --- write what you need, at least twenty
+characters, and press \pulsante{Send request}. For billing and refunds of the
+subscription you can pick the invoice it is about. Next to the form,
+\voce{Before you write} says what you can do by yourself straight away: the
+card and the invoices in Stripe, a change of plan from the plans above.
+
+The request becomes a conversation in \voce{Community \freccia Messages},
+which only you and the team see. The answer arrives there and by email; a red
+dot on \voce{Community} and on the \voce{Messages} tab tells you something is
+waiting to be read. Three rules, set by the site:
+
+\begin{itemize}[itemsep = 1pt]
+  \item one open request per topic: while there is one, the form shows it
+    with \pulsantesec{Open Messages} instead of a new form;
+  \item after sending, you write again once the team has answered for the
+    first time;
+  \item only the team marks a request \voce{Resolved}, and a resolved request
+    is closed: for a new problem, open a new request.
+\end{itemize}
+
+\noindent
+A refund for something bought in the marketplace is not a support request:
+it starts from the artifact's page (\vediSez{dispute}).
 
 \section{Speed: how pages open, hardware acceleration}\label{sez:speed}
 
@@ -150,6 +249,13 @@ stops responding twice with \voce{Always}, the application goes back to
 \voce{Automatic} by itself at the next start, and the section says so.
 \end{attenzione}
 
+\paragraph{Text size.} In the desktop application, \voce{Text size} makes
+the text larger across the application --- \voce{100\%}, the standard size,
+\voce{110\%}, \voce{125\%}, \voce{150\%} --- with the space around it
+growing too, so every page keeps its layout. The change applies at once, to
+every window. In a browser the setting is not there: use the browser's own
+zoom.
+
 \noindent
 The same window, and the same preferences of the profile, have
 \voce{Lyra folder}: where your strategies, indicators and data are on your
@@ -160,8 +266,9 @@ computer, and the button that opens it (\vediSez{lyra-folder}); and
 \section{The plans}\label{sez:plans}
 
 The plans are the same as on the Pricing page of the site. Free is the whole
-application; you pay for privacy, data and a higher share of what your
-strategies earn --- not for using the application. They are on the
+application; you pay for selling on the marketplace, for data and for a
+higher share of what your strategies earn --- not for using the
+application. They are on the
 \voce{My subscription} page, in the account menu at the top right.
 
 \begin{center}
@@ -175,10 +282,9 @@ strategies earn --- not for using the application. They are on the
   validation, live runners and kill-switch. On the marketplace: browse,
   download, buy. Share of earnings \perc{0}: an allocated strategy enters the
   track record. \\
-\voce{Pro} & \eur{49} a month or \eur{490} a year & Full privacy for code
-  and metrics; selling on the marketplace and buying at $-$\perc{10}; the
-  institutional-data sandbox (from 2030); \perc{10} of what your allocated
-  strategies earn. \\
+\voce{Pro} & \eur{49} a month or \eur{490} a year & Selling on the
+  marketplace and buying at $-$\perc{10}; the institutional-data sandbox
+  (from 2030); \perc{10} of what your allocated strategies earn. \\
 \rigaTenue
 \voce{Professional} & \eur{149} a month or \eur{1,490} a year & Raw history
   on your machine (from 2030) with $-$\perc{10} on data vendors; marketplace
@@ -218,9 +324,10 @@ requests open later too: until then the Desk button says \voce{Coming soon}.
 It is the part of what a strategy earns, once it is allocated to capital,
 that goes to its author: \perc{10} with Pro, \perc{30} with Professional,
 Quant and Desk, set by contract. On Free an allocated strategy enters the
-track record without a share. Every submission is opt-in, strategy by
-strategy and under a contract: nothing is submitted without your consent.
-The site describes the steps, from the protocol to the live track record.
+track record without a share. A strategy gets there through a candidacy
+--- you submit it, or you let Lyra do it (\vediSez{candidates}) --- and an
+allocation goes through a contract. The site describes the steps, from the
+protocol to the live track record.
 \end{nota}
 
 \subsection{The two-month trial}

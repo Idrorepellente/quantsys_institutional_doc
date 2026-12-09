@@ -3,14 +3,18 @@
 % ===========================================================================
 \section{La View in tempo reale}\label{sez:tempo-reale}
 
-La View mostra gli asset scaricati oppure il mercato mentre scambia: azioni
-americane, cambi e cripto, dal secondo all'anno, con i prezzi di Finnhub. La
-scelta sta nella barra in alto, prima dello strumento, perché decide il resto:
-quali strumenti e timeframe ci sono, e se c'è la strategia (no: le sue
-operazioni sono sui dati scaricati). Tutto il resto della pagina resta quello
-di sempre --- candele e colori, volume, indicatori integrati e Python, volume
-profile, MMS, heatmap dal proxy, footprint, confronto, disegni, replay --- e
-funziona senza sapere da dove vengono le candele.
+La View mostra gli asset scaricati oppure il mercato mentre scambia, dal
+secondo all'anno, con due fornitori: Finnhub (azioni americane, cambi e
+cripto) e dxFeed (futures, azioni, cambi, con l'order flow). La scelta sta
+nella barra in alto, prima dello strumento, perché decide il resto: quali
+strumenti e timeframe ci sono, e se c'è la strategia (no: le sue operazioni
+sono sui dati scaricati). Tutto il resto della pagina resta quello di sempre
+--- candele e colori, volume, indicatori integrati e Python, volume profile,
+MMS, heatmap, confronto, disegni, replay --- e funziona senza sapere da dove
+vengono le candele. Il footprint c'è solo con dxFeed: gli scambi di Finnhub
+non dicono il lato, e per i cambi arrivano solo aggiornamenti di prezzo, così
+la voce è spenta («Finnhub sends no order flow») con il motivo nella riga di
+stato.
 
 \subsection{Dove passa lo streaming}
 
@@ -276,6 +280,133 @@ pagina Data ha la card della chiave (\file{data\_tempo\_reale.js}), il profilo
 la sua riga; fra i dati del live le registrazioni sono un'area da vedere,
 \cod{realtime}, che non si unisce.
 
+\subsection{Il secondo fornitore: dxFeed}\label{sez:tempo-reale-dx}
+
+Ogni fornitore ha il suo collegamento (\file{data/tempo\_reale/collegamenti.py}:
+il mercato dice quali simboli si seguono, qui ognuno va al suo). Quello di
+dxFeed non è della View: è la porta condivisa del processo
+(\file{data/datafeed/abbonamenti.py}, \file{data/tempo\_reale/collegamento\_dx.py}),
+così i runner del live di order flow e la View non si tolgono le
+sottoscrizioni a vicenda. I simboli hanno il prefisso \cod{dx:}
+(\file{simboli\_dx.py}: i futures con la barra e la borsa, \cod{/ESZ26:XCME}
+un contratto, \cod{/ES:XCME} il prodotto continuo); dxLink non ha una ricerca,
+e la View cerca negli asset noti (\file{elenco\_dx.py}, \file{ricerca.py}).
+Scegliendo uno strumento di dxFeed senza un collegamento si apre la finestra
+dell'indirizzo dxLink e del token (\file{static/js/visual/credenziali\_dx.js});
+c'è anche nella pagina Data, e il Profilo ha la riga dxFeed (set, demo,
+refused, no answer, not connected) con \voce{Set in Data}. Il token non torna
+mai al browser e non finisce nei registri.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[La storia] Prima dello streaming le candele di dxFeed
+    (\file{fonte\_dx.py}: 1m per 43 giorni, 5m per 90, 1h per 285, il giorno
+    tutto), chieste nella forma normale del simbolo (\cod{AAPL\{=m\}}: dxFeed
+    rimanda quella, e con \cod{\{=1m\}} nessun evento combaciava).
+  \item[Gli scambi] \cod{TimeAndSale}, con il lato di chi ha aggredito
+    (\file{operazioni\_dx.py}); alla sottoscrizione anche la storia
+    (\cod{fromTime}). Il demo la manda senza i segni dell'istantanea: la fine
+    si riconosce dall'ordine (\file{data/datafeed/fine\_storia.py}).
+  \item[Il libro] Fotografie intere del libro (servizio DOM, qualche volta al
+    secondo): \file{libro\_vivo.py} le tiene, \file{archivio\_libro.py} ne
+    tiene un secondo per volta per il market book e la mappa della liquidità,
+    anche nel replay; \file{colpi.py} gli scambi per prezzo e lato e il
+    miglior bid e ask, secondo per secondo; \file{flusso\_libro.py} e
+    \file{finestra\_flusso.py} li danno alla View. Il canale DOM senza fonti
+    chiede \cod{AGGREGATE}.
+  \item[Il silenzio] dxFeed non risponde «non è nel tuo abbonamento»: non manda
+    niente. Un simbolo chiesto da 20~s, con il collegamento su, senza scambi o
+    senza libro, è segnalato dal flusso (\file{silenzio\_dx.py}) con il motivo:
+    con il demo, il demo non lo copre; con un account, mercato chiuso o un
+    abbonamento che non comprende quei dati; quotazioni senza scambi, mercato
+    probabilmente chiuso. Il motivo prende il posto dell'attesa nel market
+    book, nella mappa, nel footprint e nel grafico vuoto; se poi i dati
+    arrivano, il flusso lo ridice e la View torna ad aspettarli.
+\end{description}
+
+\noindent
+Il demo (\cod{wss://demo.dxfeed.com/market-data/dxlink-ws}; un indirizzo
+vecchio salvato diventa il nuovo alla lettura) è in ritardo di 15 minuti e
+copre poco: alcune azioni americane con scambi e libro, i cambi con quotazioni
+e libro, niente futures né cripto.
+
+\subsection{Aprire il collegamento}\label{sez:tempo-reale-apertura}
+
+\file{data/datafeed/apertura.py} apre il WebSocket a passi, ciascuno con il suo
+limite, e la usano dxFeed e Finnhub:
+
+\begin{center}
+\begin{tabular}{@{}L{30mm}L{108mm}@{}}
+\toprule
+\textbf{Modulo} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{nomi.py} & Il DNS del PC, chiesto due volte in parallelo (solo IPv4, e
+  IPv4 più IPv6: una domanda IPv6 senza risposta non trattiene la IPv4); dopo
+  1,5~s il DNS su HTTPS (\file{dns\_https.py}: Cloudflare e Google chiamati
+  per IP, con il certificato verificato sul loro nome); se nessuno risponde,
+  gli ultimi indirizzi buoni del processo. \\
+\file{tcp.py}, \file{corsa.py} & Gli indirizzi in gara a 250~ms l'uno
+  dall'altro, IPv6 e IPv4 alternati (RFC~8305); più tentativi insieme, vince
+  il primo. \\
+\rigaTenue
+\file{proxy.py} & Il proxy del sistema letto senza ricerche DNS (variabili,
+  registro di Windows, Mac); la sua strada corre in parallelo a quella
+  diretta. \\
+\file{traccia.py} & I passi di ogni strada: al limite l'errore dice quello
+  fermo e quanto sono durati gli altri, con il tipo (\cod{dns},
+  \cod{blocked}, \cod{timeout}, \cod{connection}, \cod{handshake},
+  \cod{python}) e il consiglio adatto. \\
+\rigaTenue
+\file{guardia.py} & Chiude in tempo una stretta che non finisce: websockets
+  17, scaduta la stretta, aspettava senza limite il suo thread di lettura, e a
+  ogni tentativo restavano un thread e un socket. \\
+\file{certificati.py} & I certificati (dxFeed, Finnhub, DNS su HTTPS) si
+  verificano con le radici del sistema più quelle di certifi. \\
+\rigaTenue
+\file{python\_tls.py} & Con CPython 3.13.6 l'apertura \cod{wss://} non si
+  tenta: errore di tipo \cod{python} con il motivo e il consiglio, e dxLink e
+  Finnhub non riprovano. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{attenzione}{Python 3.13.6}
+In CPython 3.13.6 un \cod{recv()} fermo su un socket TLS tiene un lock, e il
+\cod{send()} di un altro thread sullo stesso socket lo aspetta per sempre
+(python/cpython\#137583, corretto nella 3.13.7). Il client di websockets legge
+in un thread e manda dall'altro: la richiesta di upgrade non parte, e il
+collegamento resta fermo con messaggi che sembrano di rete («no answer»,
+«did not open», «no close frame received or sent»). Era la causa di un PC che
+non si collegava mai, con qualunque rete. Per questo la build rifiuta quel
+Python (\simbolo{build\_app.check\_python\_tls}) e l'app lo riconosce. Per un
+collegamento che non si apre c'è la diagnosi da lanciare sul PC,
+\file{scripts/diagnosi\_dxfeed.py} (pacchetto \file{scripts/diagnosi\_rete/}):
+nome, TCP, TLS con le radici del sistema e di certifi (riconosce chi ispeziona
+l'HTTPS), WebSocket e dxLink a mano, le stesse cose con il codice dell'app, e
+in sola lettura proxy, DNS, antivirus e firewall di Windows; scrive
+\file{diagnosi-dxfeed-<PC>.txt} con le conclusioni in cima, senza password né
+token.
+\end{attenzione}
+
+\subsection{Il Download e il conto alla rovescia}
+
+\voce{Download} (\file{static/js/visual/scarica\_reale.js},
+\rotta{POST}{/api/realtime/download}) porta l'asset nei dati scaricati
+(\file{data/tempo\_reale/al\_deposito.py}): le candele in
+\file{data/assets/<TF>/<SIMBOLO>.parquet}, un file per timeframe con il nome di
+sempre. Se il file c'era si concatena: il vuoto si riempie con i provider del
+sistema e il tutto si verifica sui rendimenti delle barre in comune; un
+secondo fornitore si accoda solo dopo l'ultima barra del file. L'order flow di
+dxFeed va in file a parte (\file{al\_deposito\_flusso.py}: \file{data/footprint/<NOME>/M1},
+\file{data/heatmap/<NOME>/M1}), senza mescolarsi con quello di un'altra fonte.
+L'esito è per timeframe, o la causa. Le registrazioni dello streaming dei due
+fornitori sono cartelle distinte (\cod{AAPL} e \cod{dx:AAPL} hanno nomi di file
+diversi); quelle di dxFeed hanno in più \cod{colpi}, \cod{bbo}, \cod{mappa} e
+\cod{libro}. Sotto l'etichetta del prezzo, il tempo che manca alla prossima
+candela (\file{static/js/visual/conto\_alla\_rovescia.js}). L'agente scrive
+codice solo sugli asset scaricati: in tempo reale \voce{Code it with the
+agent} è spento, e lo dice.
+
 \subsection{Le prove}
 
 \file{tests/prova\_tempo\_reale.py} gira contro \file{tests/finnhub\_finto.py}
@@ -290,4 +421,13 @@ rotte, flusso SSE compreso. \file{tests/e2e\_tempo\_reale.js}, con
 \cod{studio\_finto.py --tempo-reale}, prova la pagina nei due temi: la chiave
 dalla pagina Data, il tempo reale, le candele che si muovono, gli indicatori
 e le zone che si ricalcolano, gli strumenti, il confronto, il replay, il
-ritorno agli asset scaricati.
+ritorno agli asset scaricati. Per dxFeed, contro un server dxLink finto che fa
+come quello vero (simboli normali delle candele, DOM senza fonti = errore,
+storia senza segni, server lento, limite dei canali DOM, collegamenti muti):
+\file{tests/prova\_tempo\_reale\_dx.py}, \file{tests/prova\_dxfeed\_storia.py},
+\file{tests/prova\_reale\_al\_deposito\_dx.py} e
+\file{tests/e2e\_tempo\_reale\_dx.js}; per il Download
+\file{tests/prova\_reale\_al\_deposito.py}; per l'apertura
+\file{tests/prova\_datafeed.py} (con \file{tests/proxy\_finto.py}: DNS fermo,
+proxy morto o muto, server muto, Python difettoso) e
+\file{tests/prova\_diagnosi\_rete.py}.

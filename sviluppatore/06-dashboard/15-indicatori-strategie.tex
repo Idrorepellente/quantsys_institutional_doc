@@ -123,9 +123,22 @@ inventa un order flow sulle candele: lo usa la verifica dell'agente, che
 gira su barre sintetiche.
 
 \paragraph{La lettura.} \simbolo{footprint.leggi} tiene in memoria i mesi
-letti (\cod{(percorso, mtime, dimensione)}, fino a \num{12000000} righe): la
+letti (per percorso, \cod{mtime} e dimensione, fino a \num{12000000} righe): la
 View, il backtest per ogni asset e il live a ogni barra rileggono gli stessi
 file.
+
+\paragraph{Su ogni timeframe.} \simbolo{heatmap\_serie.Fabbrica} chiamava
+\cod{normalizza\_tf} appena creata, anche se il codice non leggeva \cod{hm}:
+un indicatore su S1 si fermava con «unknown timeframe 'S1'», e lo stesso su
+S5--S30, MN1 e Y1. Ora \simbolo{tf\_per\_indicatore} risolve il timeframe solo
+quando serve: sotto il minuto o oltre la settimana \cod{hm} e \cod{fp} sono
+vuoti (NaN) con una nota che dice perché; senza timeframe le candele di un
+secondo non si leggono più come M1; la fabbrica tagliata della prova di
+causalità (\cod{fino\_a}) tiene il timeframe chiesto (sul mese prima ricavava
+W1). Nelle strategie \simbolo{indicator}, \simbolo{serie\_da\_codice} e
+\simbolo{valori\_pit} girano al timeframe della strategia, anche su candele al
+secondo; un indicatore scritto guardando S1 e letto da una strategia M5 conta
+barre, non secondi: è la natura del codice vettoriale.
 
 \subsection{Il runtime: export, param, la prova di causalità}
 
@@ -204,8 +217,8 @@ indicatore (\cod{[IND]}): asset, calcoli, tempo, impronta, causale o no.
 errore nel suo codice, un timeframe che la strategia non dichiara. Il motore
 ferma il backtest al primo, con il messaggio (non aspetta tre barre come per
 gli altri errori: non cambierebbe). Lo stream lo scrive fra gli avvisi della
-barra. \file{core/analisi\_codice.py} mette il modulo nell'SDK del
-marketplace; la verifica dell'agente (\simbolo{\_indicatori\_letti}) controlla
+barra. \file{core/analisi\_codice/regole.py} mette il modulo nell'SDK del
+codice degli artefatti; la verifica dell'agente (\simbolo{\_indicatori\_letti}) controlla
 che gli indicatori letti esistano con gli export chiesti.
 
 \subsection{L'order flow nel live}
@@ -325,9 +338,15 @@ funzione per valore che chiama \simbolo{serie\_da\_codice}, cioè il runtime
 vero attraverso la cache del contesto (un calcolo per asset, causalità
 compresa). Le strategie generate prima continuano con il loro file.
 
+\noindent
+\simbolo{extract\_primitive} dà un vero/falso dell'order flow come 0/1 senza
+NaN anche su S1, dove \cod{hm} e \cod{fp} non ci sono.
+
 \subsection{Le prove}
 
-\file{tests/prova\_indicatori\_flusso.py} (circa due minuti, 117 controlli):
+\file{tests/prova\_indicatori\_ogni\_timeframe.py} prova gli indicatori dal
+secondo all'anno (\cod{hm} e \cod{fp} vuoti con la nota, la genetica, il
+replay, la prova di causalità). \file{tests/prova\_indicatori\_flusso.py} (circa due minuti, 117 controlli):
 una barra di footprint fatta a mano con ogni misura calcolata a mente, le
 somme di EURUSD uguali a quelle della View, la causalità dei tratti; il
 runtime con i suoi errori e gli esempi della guida; i valori nel motore

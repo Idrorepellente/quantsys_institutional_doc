@@ -14,12 +14,16 @@ perde solo il marketplace.
 \textbf{Componente} & \textbf{Versione} & \textbf{Note} \\
 \midrule
 \rigaTenue
-Python & \num{3}.10 o più & Il codice usa \cod{match}, \cod{X | None} e
-  le \cod{dataclass} con \cod{slots}. \\
-pandas & $<$\,\num{3} & Vincolo reale: il codice precede l'API di pandas~3. \\
+Python & \num{3}.13, dalla 3.13.7 & La 3.13 è quella dell'app installata
+  e delle prove. Non la 3.13.6: un difetto di Python
+  (\cod{cpython\#137583}) blocca i WebSocket sicuri, e dxFeed e Finnhub non
+  si collegherebbero mai (\vediSez{tempo-reale-apertura}); la build la
+  rifiuta. \\
+pandas & \num{1}.5 o più & Le prove girano con pandas~3. Con pandas~3 gli
+  istanti sono in microsecondi: per i nanosecondi si usa
+  \cod{.values.astype("datetime64[ns]")}, non \cod{.asi8}. \\
 \rigaTenue
-numpy & $<$\,\num{2} & Stesso motivo. In caso di errori nello stack
-  numerico, questi due vincoli sono la prima cosa da provare. \\
+numpy & \num{1}.23 o più & Le prove girano con numpy~2. \\
 Node.js & \num{18} o più & Solo per il sito. \\
 \rigaTenue
 Postgres & \num{14} o più & Solo per il sito. In sviluppo va bene anche
@@ -51,9 +55,12 @@ di che cosa è responsabile ogni dipendenza. Quattro di essi vanno guardati:
   \item[Sorgenti dati] \pkg{yfinance}, \pkg{requests}, \pkg{fredapi},
     \pkg{python-dotenv}.
   \item[Il live] \pkg{websockets}, per il data feed dell'order flow (dxFeed
-    via dxLink, \vediSez{orderflow-vivo}); \pkg{MetaTrader5}, solo su
-    Windows e commentato nel file (si installa a mano), per il conto reale. Interactive Brokers non è più nella beta, e
+    via dxLink, \vediSez{orderflow-vivo}) e per il tempo reale della View;
+    \pkg{MetaTrader5}, solo su Windows, per il conto reale. Interactive Brokers non è più nella beta, e
     con lui \pkg{ib\_insync}.
+  \item[L'export] \pkg{XlsxWriter}, per le cartelle Excel dei risultati: se
+    manca dall'ambiente da cui l'app gira, il messaggio dice di rifare
+    \cod{pip install -r requirements.txt}.
 \end{description}
 
 \begin{nota}{Il modello locale è opzionale}

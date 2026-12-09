@@ -27,7 +27,7 @@ backtest che ne esce è eccellente.
 Qui la decisione avviene con i dati disponibili fino alla chiusura di $T-1$ e
 l'ordine viene eseguito al prezzo di apertura di $T$:
 
-\begin{codiceInterno}{python}{La fase di esecuzione}{backtest/engine.py:1070}
+\begin{codiceInterno}{python}{La fase di esecuzione}{backtest/engine.py:1073}
             # ---- EXECUTION PHASE: open T+1 = t_execution ----
             # Per ogni target ottengo l'open price a t_execution.
             ...
@@ -53,9 +53,10 @@ in modo diverso fa fermare il backtest alla prima barra con un
 \cod{TypeError}. Il messaggio di errore del motore lo dice esplicitamente,
 ricordando la firma richiesta:
 
-\begin{codiceInterno}{python}{}{backtest/engine.py:945}
-                            "Firma richiesta: generate_signals(self, t_decision, "
-                            "t_execution, indicators_by_symbol, portfolio) -> "
+\begin{codiceInterno}{python}{}{backtest/engine.py:944}
+                        firma = (" Required signature: generate_signals(self, t_decision, "
+                                 "t_execution, indicators_by_symbol, portfolio) -> "
+                                 "list[Signal]." if isinstance(e, TypeError) else "")
 \end{codiceInterno}
 
 \begin{attenzione}{Il bug che migliora i risultati}
