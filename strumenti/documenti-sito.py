@@ -74,7 +74,8 @@ USO_IT: dict[str, str] = {
     "metric": "scrivere una metrica (numero o grafico)",
     "indicator": "scrivere un indicatore del grafico",
     "regime": "i regimi: regole, mercati e chi scrive cosa",
-    "regime_rule": "scrivere una regola di regime",
+    "regime_rule": "scrivere una market rule (Settings › Market rules › Rules)",
+    "data_category": "creare una categoria di dati con la fonte che la scarica",
 }
 
 
