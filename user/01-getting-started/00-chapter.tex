@@ -38,8 +38,7 @@ Lyra opens in its own window. Behind the window there is a small server on
 your computer, and only the window can talk to it: at every start Lyra makes
 a new key, gives it to the window and refuses everything else --- a web page
 you are visiting, another program, someone on your network. If port 5000 is
-taken (on a Mac it usually is, by AirPlay Receiver), Lyra picks another one
-by itself.
+taken, Lyra picks another one by itself.
 
 \begin{nota}{Starting Lyra from a terminal or Docker}
 \file{avvia.sh}, \file{avvia.bat} and Docker print the address to open,
@@ -93,11 +92,10 @@ it, and the folder goes away. The files as they were stay in
 \file{.lyra/migrazione\_bypass}, in case you need them.
 \end{nota}
 
-The folder is in a place that Windows and macOS do not show:
+The folder is in a place that the system does not show:
 
 \begin{itemize}[itemsep = 1pt]
   \item Windows: \file{C:\textbackslash Users\textbackslash <you>\textbackslash AppData\textbackslash Local\textbackslash Lyra}
-  \item macOS: \file{\textasciitilde/Library/Application Support/Lyra}
   \item Linux: \file{\textasciitilde/.local/share/Lyra}
 \end{itemize}
 
@@ -119,8 +117,7 @@ Open it from Lyra: in the account menu at the top right, \percorso{Settings
 \end{figure}
 
 \begin{nota}{Hidden items}
-With \enquote{Hidden items} turned on in File Explorer (or \texttt{Cmd+Shift+.}
-in the Finder) Lyra's own folders appear too, greyed out: \file{.lyra},
+With \enquote{Hidden items} turned on in File Explorer, Lyra's own folders appear too, greyed out: \file{.lyra},
 \file{config}, \file{logs}, \file{output}, \file{regime}, \file{runners}.
 Leave them as they are. To move all your work to another computer, copy the
 whole Lyra folder, hidden items included.
@@ -172,8 +169,7 @@ example \enquote{No connection to the update source.} --- and Lyra tries
 again at the next check.
 
 \begin{nota}{Copies that do not update themselves}
-The portable executable, Lyra on Linux outside the AppImage, and Lyra on a Mac
-started from the disk image instead of the Applications folder: the
+The portable executable, and Lyra on Linux outside the AppImage: the
 \voce{Updates} section says so. Install the new version by hand, over the old
 one: your Lyra folder stays as it is.
 \end{nota}
@@ -269,8 +265,7 @@ take its place, and fill in as the data arrive.
 
 \noindent
 \textbf{Back and forward} work as in a browser: \texttt{Alt+}$\leftarrow$ and
-\texttt{Alt+}$\rightarrow$ on Windows and Linux, \texttt{Cmd+[} and \texttt{Cmd+]} on
-macOS, or the side buttons of the mouse. Back from an artifact's page, for
+\texttt{Alt+}$\rightarrow$, or the side buttons of the mouse. Back from an artifact's page, for
 example, returns to the marketplace as you left it (\vediSez{storefront}).
 
 \section{Do you need an account?}\label{sez:account-needed}
