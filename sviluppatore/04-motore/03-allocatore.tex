@@ -9,11 +9,13 @@ Una strategia dice \emph{che cosa}; l'allocatore decide \emph{quanto}. Sta in
 
 \subsection{Le modalità}
 
-\begin{center}
-\begin{tabular}{@{}L{36mm}L{102mm}@{}}
+\begin{longtable}{@{}L{36mm}L{102mm}@{}}
 \toprule
 \cod{strategy\_mix\_mode} & \textbf{Come distribuisce} \\
-\midrule
+\midrule\endfirsthead
+\toprule
+\cod{strategy\_mix\_mode} & \textbf{Come distribuisce} \\
+\midrule\endhead
 \rigaTenue
 \cod{correlation}
   & Le correlazioni misurate fra gli asset decidono la \emph{taglia} del
@@ -47,8 +49,7 @@ Una strategia dice \emph{che cosa}; l'allocatore decide \emph{quanto}. Sta in
     elencata nei valori ammessi perché il messaggio d'errore è più utile di
     un «valore non valido». \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}
 
 \begin{perche}{Perché \cod{explicit\_vol\_target} è un campo a sé}
 In modalità \cod{explicit} si può chiedere che il libro venga scalato una

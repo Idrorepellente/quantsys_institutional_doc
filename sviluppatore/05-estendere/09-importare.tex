@@ -44,7 +44,7 @@ analizza con \cod{ast}: la sintassi (un errore ferma l'artefatto, con file e
 riga), il descrittore o il \cod{META}, i campi che si leggono senza eseguire
 --- \cod{name}, \cod{label}, \cod{description}, \cod{backtest\_script},
 anche quando sono f-string di costanti del modulo
-(\cod{f"strategies/\{NOME\}/run\_backtest.py"}). Gli artefatti buoni si
+(\cod{f"strategies/\{NAME\}/run\_backtest.py"}). Gli artefatti buoni si
 mettono da parte in \file{.studio\_import/<gettone>/} con un
 \file{manifest.json}; la risposta è una scheda per artefatto, con stato
 (\cod{new}, \cod{exists}, \cod{blocked}), errori, avvisi e note.
@@ -66,8 +66,9 @@ stesso disco, e lo spostamento è atomico.
     dichiara e non c'è.
   \item[Ciò che c'è già] un artefatto con lo stesso nome si sostituisce solo
     se scelto; il precedente va in
-    \file{.studio\_import/sostituiti/<categoria>/<nome>-<ora>/} (le ultime
-    cinque versioni). Un'obsoleta con lo stesso nome (\file{\_nome}) e
+    \file{.studio\_import/replaced/<categoria>/<nome>-<ora>/} (le ultime
+    cinque versioni; la cartella \file{sostituiti/} di una versione di prima
+    cambia nome da sé). Un'obsoleta con lo stesso nome (\file{\_nome}) e
     risultati rimasti sono note.
   \item[Chi lo usa] non si sostituisce ciò che un runner del Live usa o che
     un backtest sta leggendo: la stessa regola di «nascondi» ed «elimina»

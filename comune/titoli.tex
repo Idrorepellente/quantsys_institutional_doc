@@ -5,8 +5,8 @@
 %  La gerarchia si legge dalla forma, non dal colore:
 %
 %    parte          una pagina sola, il titolo grande e leggero
-%    capitolo       il numero in blu, il titolo in Inter Display, un filetto
-%    sezione        Inter semigrassetto, il numero appeso nel margine
+%    capitolo       il numero nell'accento, il titolo in Geist leggero, un filetto
+%    sezione        Geist semigrassetto, il numero appeso nel margine
 %    sottosezione   più piccola, il numero appeso in grigio
 %    paragrafo      in linea con il testo
 %
@@ -63,6 +63,43 @@
   {}{0pt}{}[\hspace{0.6em}{\color{lyraGrigio}\textendash}\hspace{0.5em}]
 \titlespacing*{\subsubsection}{0pt}{10pt plus 2pt}{0pt}
 
+%  Un titolo non resta solo in fondo a una pagina: se sotto non c'è posto per
+%  lui e per l'inizio di ciò che segue, va alla pagina dopo. Davanti al testo ci
+%  pensa LaTeX; una tabella lunga o un riquadro invece si portano via la pagina
+%  e lasciano lì il titolo. Un titolo subito dopo un altro non conta da capo.
+%  \lyraPosto{0.4\textheight} si può scrivere anche a mano, davanti a un titolo
+%  seguito da qualcosa di più alto.
+\makeatletter
+\newcommand{\lyraPosto}[1]{%
+  \if@nobreak
+    %  Dopo un altro titolo: l'etichetta (\label) fra i due aprirebbe un punto
+    %  in cui la pagina può finire.
+    \ifdim\lastskip = \z@ \nobreak \fi
+  \else
+    \par
+    \begingroup
+    %  Lo spazio lasciato da ciò che precede si toglie e si rimette: il titolo
+    %  dopo deve trovarlo ancora, per non sommarci il suo.
+    \skip@ = \lastskip
+    \ifdim\skip@ > \z@ \vskip-\skip@ \fi
+    %  Un punto in cui la pagina può finire, prima di misurare: senza, le righe
+    %  che non ci stanno sono ancora contate qui, e la pagina dopo si
+    %  chiuderebbe con quelle sole.
+    \penalty\z@
+    \dimen@ = #1\relax
+    \dimen@ii = \pagegoal
+    \advance\dimen@ii -\pagetotal
+    \ifdim\dimen@ > \dimen@ii
+      \ifdim\dimen@ii > \z@ \vfil \fi
+      \break
+    \fi
+    \ifdim\skip@ > \z@ \vskip\skip@ \fi
+    \endgroup
+  \fi}
+\makeatother
+\pretocmd{\section}{\lyraPosto{8\baselineskip}}{}{}
+\pretocmd{\subsection}{\lyraPosto{7\baselineskip}}{}{}
+
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
 
@@ -110,8 +147,8 @@
   {}
   {{\color{lyraFiletto}\titlerule*[0.75pc]{.}}\lyraPaginaIndice}
 
-%  Nell'indice i rimandi restano neri: il blu dice «collegamento», e un
-%  indice tutto blu si legge come una pagina web.
+%  Nell'indice i rimandi restano neri: il ciano dice «collegamento», e un
+%  indice tutto colorato si legge come una pagina web.
 \let\lyraTableOfContents\tableofcontents
 \renewcommand{\tableofcontents}{%
   \begingroup

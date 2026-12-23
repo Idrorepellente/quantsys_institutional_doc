@@ -7,7 +7,9 @@ It is the page that opens first, and it answers three questions: how the
 portfolio is doing, what it is made of, and which strategies are earning
 their place in it. Everything sits directly on the page, in four areas
 separated by thin lines the way a trading platform is: the portfolio at the
-top left, its numbers on the right, the strategies below.
+top left, its numbers on the right, the strategies below. If you would rather
+have Lyra open on the charts, you can switch it off
+(\vediSez{config-pages}).
 
 \figuraSchermata{1.0}{figure/schermate/overview.png}
   {The home screen. At the top left the portfolio and its value over time;
@@ -57,7 +59,7 @@ test.
 Three things are drawn on it.
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
-  \item[The portfolio] The blue line and its shading. The scale on the
+  \item[The portfolio] The cyan line and its shading. The scale on the
     right is the change since the start of the period; the coloured label
     on the scale is today's.
   \item[SPY] The grey line: the S\&P~500 over the same days, starting from
@@ -122,12 +124,26 @@ deserves a look.
 \voce{Alpha vs SPY} & How much it earns in a year \emph{beyond} the market,
   once the part explained by the market itself is removed. The note,
   \voce{IR}, says how steadily it does so. A strategy with a good return and
-  an alpha close to zero is buying the market under other names. \\
+  an alpha close to zero is buying the market under other names. With the
+  data of the factors it becomes \voce{Alpha FF} (see below). \\
 \voce{Win rate} & The share of days in profit. On its own it says little:
   you can win nine times out of ten and still lose. \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\begin{nota}{Alpha FF: beyond the known factors too}
+The market is not the only thing that explains a return: small companies,
+cheap ones, profitable ones and the ones that have been rising each have a
+pattern of their own, and a strategy can be riding one of them without
+knowing it. When the daily data of the six ETFs that follow these patterns
+are there --- \cod{SPY}, \cod{IWM}, \cod{MTUM}, \cod{QUAL}, \cod{IWD} and
+\cod{IWF} --- the alpha is what is left once all of them are removed, and the
+card reads \voce{Alpha FF}, from Fama and French, who measured these patterns
+first. The note is then the \emph{t-stat}: from about 2 upwards, luck alone
+hardly explains it. Download the six ETFs on the \voce{Data} page
+(\vediSez{data}) and run nothing again: the numbers follow.
+\end{nota}
 
 \begin{perche}{Which numbers to look at first}
 \voce{Max drawdown} and \voce{Alpha vs SPY}. The first because it is the

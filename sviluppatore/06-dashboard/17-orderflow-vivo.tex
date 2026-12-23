@@ -53,11 +53,13 @@ gli altri ruoli restano in basso. La pagina Live e gli elenchi la leggono da
 \file{data/datafeed/} è la porta che riceve l'order flow dal vivo e lo
 scrive dove il backtest lo legge. Il fornitore, nella beta, è dxFeed:
 
-\begin{center}
-\begin{tabular}{@{}L{42mm}L{96mm}@{}}
+\begin{longtable}{@{}L{42mm}L{96mm}@{}}
 \toprule
 \textbf{File} & \textbf{Che cosa fa} \\
-\midrule
+\midrule\endfirsthead
+\toprule
+\textbf{File} & \textbf{Che cosa fa} \\
+\midrule\endhead
 \rigaTenue
 \file{dxlink.py} & Il protocollo dxLink: JSON su WebSocket con canali
   virtuali (\cod{SETUP}, \cod{AUTH}, \cod{CHANNEL\_REQUEST}, servizi
@@ -100,8 +102,7 @@ scrive dove il backtest lo legge. Il fornitore, nella beta, è dxFeed:
 \rigaTenue
 \file{\_\_init\_\_.py} & La configurazione e \simbolo{pronto}. \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}
 
 \noindent
 Alla sottoscrizione si chiede anche la storia delle operazioni da dove il
@@ -184,7 +185,7 @@ perché un giorno di un future sono milioni di righe:
 
 \subsection{La heatmap come serie}
 
-\file{data/heatmap\_serie.py} porta la heatmap sulle candele, con due fonti e
+\file{data/heatmap\_series.py} porta la heatmap sulle candele, con due fonti e
 una griglia. Il \cod{proxy} ha i canali \cod{limit}, \cod{sl} e \cod{tp}; il
 \cod{real}, il libro vero, \cod{bid} e \cod{ask}, per candela la media dei
 suoi minuti (\cod{book="mean"}) o l'ultimo (\cod{book="end"}).

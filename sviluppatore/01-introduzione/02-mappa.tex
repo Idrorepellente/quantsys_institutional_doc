@@ -19,9 +19,10 @@ tipicamente su \url{http://127.0.0.1:5000}, e si impacchetta come applicazione
 desktop (\file{desktop\_app.py} apre la stessa dashboard in una finestra
 nativa invece che in una scheda del browser).
 
-Qui stanno i dati di mercato e i risultati dei backtest, e qui restano. Non
-c'è nessun percorso per cui un prezzo scaricato o un'equity line calcolata
-finisca in rete.
+Qui stanno i dati di mercato e i risultati dei backtest. Un prezzo scaricato
+non finisce mai in rete. Un risultato sì, ma solo dentro un artefatto: quando
+l'utente lo pubblica, quando si candida, e quando chi amministra ha acceso la
+raccolta (\vediSez{pubblicare}).
 
 \subsection{La metà che gira in rete}
 
@@ -38,20 +39,30 @@ quantitativi.
     La risposta è un \term{token} personale con dentro il livello di
     abbonamento e il flag di amministratore. Senza di esso l'applicazione
     funziona lo stesso: non si entra nel marketplace, e basta.
-  \item[\textbf{2} --- chiavi e impostazioni]
-    Le variabili d'ambiente --- chiavi Polygon, FRED, Stripe, SMTP --- sono
-    gestite dal sito, non da un \file{.env} locale. È il verso opposto al
-    canale 1, ed è l'unico che va da destra a sinistra.
+  \item[\textbf{2} --- account e catalogo]
+    Ciò che sta nel database --- la vetrina, gli acquisti, i messaggi,
+    l'abbonamento --- l'app lo chiede al sito con il token. Non manda query
+    sue: sceglie da un elenco scritto prima, il \emph{manifest}, e il sito
+    rifiuta tutto il resto (\vediSez{permessi}).
   \item[\textbf{3} --- artefatti]
     Una strategia venduta sul marketplace viaggia come pacchetto di file. Va
     su quando si pubblica, viene giù quando si installa.
 \end{description}
 
+\noindent
+Le chiavi non attraversano il confine. Quelle dei servizi del sito (Stripe,
+posta, Postgres) restano sul sito, che quei servizi li chiama da sé; quelle dei
+dati (Polygon, FRED, Finnhub) restano sul computer dell'utente, in
+\percorso{Profile \freccia Brokers and data keys} (\vediSez{dati}). Solo in
+sviluppo, con il sito nella cartella accanto, \file{dashboard/envload.py} ne
+legge il \file{.env}.
+
 \begin{nota}{Dove cercare un bug che «sparisce»}
 Quando un comportamento si vede in un ambiente e non nell'altro, la domanda da
 farsi è quale dei tre canali è in mezzo. Un marketplace vuoto in locale e
-pieno sul sito è il canale 1 (token mancante o scaduto); un download dati che
-fallisce solo su una macchina è il canale 2 (chiave non arrivata); un
+pieno sul sito è il canale 1 (token mancante o scaduto); una vetrina senza curve
+o un pannello che dice \enquote{action not allowed} è il canale 2 (l'elenco delle query
+sul sito è più vecchio di quello dell'app); un
 artefatto installato che non compare è il canale 3 più una delle trappole del
 sistema a plugin (\vediCap{estendere}).
 \end{nota}

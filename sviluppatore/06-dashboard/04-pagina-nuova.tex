@@ -30,12 +30,12 @@ tre immagini in pochi centesimi di secondo. Ora il cambio di pagina segue
 due regole, scritte in \file{static/js/pagina\_pronta.js} (il primo script
 del \cod{<head>} di \file{base.html}) e nelle regole CSS accanto a lui.
 
-Il guscio, cioè barra di sistema e barra laterale, non si nasconde mai: si
-disegna dal primo fotogramma già completo, in qualunque momento arrivi,
-perché tutti i fogli di stile stanno nel \cod{<head>} e lo stato del guscio
-ricordato fra le pagine lo rimettono \file{base.js} e
-\file{avviso\_messaggi.js} (il pallino rosso di Messages), che girano subito
-dopo la barra laterale, prima di ogni script della pagina. Il contenuto invece compare solo quando è pronto,
+Il guscio, cioè la testata con le pagine e gli strumenti
+(\vediSez{aspetto}), non si nasconde mai: si disegna dal primo fotogramma già
+completo, in qualunque momento arrivi, perché tutti i fogli di stile stanno nel
+\cod{<head>} e lo stato del guscio ricordato fra le pagine lo rimettono
+\file{base.js} e \file{avviso\_messaggi.js} (il pallino rosso di Messages),
+che girano subito dopo la testata, prima di ogni script della pagina. Il contenuto invece compare solo quando è pronto,
 e fino ad allora resta quello della pagina lasciata: una transizione fra
 documenti ne tiene la foto nel riquadro del contenuto e la dissolve sul
 nuovo quando arriva.
@@ -44,9 +44,14 @@ nuovo quando arriva.
 durante il caricamento concluse \emph{e lette} (\cod{fetch} e corpo della
 risposta, poi 40~ms senza richieste nuove: le catene di richieste sono
 coperte), grafici Plotly disegnati, caratteri caricati. Se la pagina tarda,
-dopo 400~ms l'icona della voce premuta pulsa e dopo 450~ms compare un filo
+dopo 400~ms la voce premuta pulsa e dopo 450~ms compare un filo
 di caricamento in alto; oltre 1,8~s il contenuto si mostra comunque, con i
 suoi segnaposto.
+
+I segnaposto sono gli \emph{scheletri}: rettangoli che pulsano piano, nella
+forma di ciò che sta arrivando. Nei template li scrive la macro di
+\file{\_scheletri.html} (\cod{sk}, già importata da \file{base.html}), negli
+script \file{static/js/scheletri.js}; le classi hanno il prefisso \cod{qs-sk}.
 
 Questo è \voce{When loaded}. L'utente può scegliere \voce{Right away}
 (\percorso{Settings \freccia Opening pages}, il predefinito, in
@@ -87,10 +92,10 @@ serve per cominciare.
 \end{attenzione}
 
 \begin{attenzione}{Il guscio si vede dal primo fotogramma}
-Ciò che si aggiunge alla barra laterale o alla barra di sistema deve essere
-già nel suo stato al primo disegno: il suo aspetto lo decide un foglio nel
-\cod{<head>}, il suo stato lo sistema uno script sincrono che gira subito
-dopo la barra laterale (\file{base.js}), non uno in fondo al body. Se
+Ciò che si aggiunge alla testata deve essere già nel suo stato al primo
+disegno: il suo aspetto lo decide un foglio nel \cod{<head>}, il suo stato lo
+sistema uno script sincrono che gira subito dopo la testata (\file{base.js}),
+non uno in fondo al body. Se
 dipende dal server, riparte dall'ultima risposta salvata nella sessione,
 come fanno il pallino di Messages e quello della campanella. Un elemento del
 guscio che compare all'arrivo di una richiesta lampeggia a ogni cambio di
@@ -114,10 +119,11 @@ Il perché delle due regole, i tempi e le reti di sicurezza sono in
 \subsection{I fogli di stile stanno tutti nel \texorpdfstring{\cod{<head>}}{head}}\label{sez:fogli-nel-head}
 
 \file{base.html} carica prima i fogli comuni, poi quelli della pagina (il
-blocco \cod{page\_css}), poi \file{ui-system.css} e \file{ui-v2.css}. È lo
-stesso ordine di quando i fogli della pagina stavano nel contenuto e questi
-due in fondo al body, quindi vincono le stesse regole: le regole comuni
-continuano a valere sopra a quelle della pagina.
+blocco \cod{page\_css}), poi \file{ui-system.css} e \file{ui-v2.css}, e per
+ultimi i fogli dello stile Nitido (\file{\_nitido\_fogli.html},
+\vediSez{aspetto}). È lo stesso ordine di quando i fogli della pagina stavano
+nel contenuto e quelli comuni in fondo al body: le regole comuni valgono sopra
+a quelle della pagina, e quelle di Nitido sopra a tutte.
 
 \begin{codiceInterno}{html}{Il foglio di una pagina}{dashboard/templates/live.html}
 {% block page_css %}
@@ -135,8 +141,7 @@ interpreta un pezzo di HTML con il suo lettore lento: \cod{innerHTML} con
 mentre il documento è ancora in lettura. Da quel momento il browser disegna
 ciò che ha: un foglio nel body non ancora letto vuol dire un guscio senza le
 sue regole per qualche fotogramma. Era il lampeggio del marchio
-«Lyra Capital» e dei titoletti della barra laterale, finché
-\file{ui-v2.css} stava in fondo al body.
+«Lyra Capital», finché \file{ui-v2.css} stava in fondo al body.
 \end{attenzione}
 
 

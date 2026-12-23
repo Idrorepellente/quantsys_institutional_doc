@@ -18,12 +18,17 @@ un errore dopo dieci minuti di PyInstaller non serve a nessuno.
   \item \textbf{La fonte degli aggiornamenti}, prima di tutto: con i
         segnaposto o con un repository che senza credenziali risponde
         \cod{404} si ferma, perché quell'installer non si aggiornerebbe mai.
+  \item \textbf{Il computer}: il Python (non la 3.13.6, \vediSez{strumenti}) e,
+        su Windows, \pkg{MetaTrader5} che si importa
+        (\vediSez{dipendenze}).
   \item \textbf{Tre controlli sul codice}: nessun segreto scritto nei valori
         compilati di \file{dashboard/config.py}, un solo indirizzo del sito
         in tutto il codice, il manifesto delle query allineato
         (\vediSez{sito-cartella}).
   \item \textbf{Il backend}, con PyInstaller: alcuni minuti, la prima volta di
         più. Se la firma è configurata, lo firma.
+  \item \textbf{Le icone}: se il logo è cambiato dall'ultima volta si rifanno da
+        lui, e una riga lo dice (\vediSez{cambiare-logo}).
   \item \textbf{L'app e l'installer}, con electron-builder, firmati se la firma
         è configurata; poi il controllo della firma su ogni eseguibile.
   \item \textbf{Il riepilogo}: che cosa ha prodotto, dove si installa, dove

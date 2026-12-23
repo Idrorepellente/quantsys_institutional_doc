@@ -1,0 +1,149 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/22-aspetto.tex
+% ===========================================================================
+\section{L'aspetto: i token, la testata, il logo}\label{sez:aspetto}
+
+Lo stile dell'interfaccia si chiama Nitido: superfici chiare e piatte, filetti
+da un pixel al posto dei riquadri pesanti, ombre che quasi non si vedono, un
+solo colore d'accento, il ciano, usato per dire che lì c'è uno stato. Sta in un
+posto solo, \file{static/css/nitido/}, e \file{base.html} lo include per
+ultimo con \file{\_nitido\_fogli.html}: le pagine cambiano aspetto senza che i
+loro fogli lo sappiano.
+
+\begin{center}
+\begin{tabular}{@{}L{50mm}L{88mm}@{}}
+\toprule
+\textbf{Foglio} & \textbf{Che cosa decide} \\
+\midrule
+\rigaTenue
+\file{nitido-token.css} & I valori: la tavolozza chiara, quella scura, i token
+  derivati. Nessuna regola di componente. \\
+\file{nitido-testata.css},\newline\file{nitido-testata-stretta.css} & La testata con
+  le pagine, a tre larghezze. \\
+\rigaTenue
+\file{nitido-pagina.css} & La cornice del contenuto: margini, titolo, pagine a
+  tutta altezza. \\
+\file{nitido-superfici.css} & Schede, menu, finestre, avvisi, pannelli sul
+  grafico. \\
+\rigaTenue
+\file{nitido-controlli.css} & Bottoni, scelte, campi, interruttori, icone. \\
+\file{nitido-testi.css} & La tipografia. \\
+\rigaTenue
+\file{nitido-moto.css} & I movimenti: \num{120}~ms al passaggio, menu
+  \num{140}, finestre \num{180}; con il movimento ridotto, niente. \\
+\file{scheletri.css} & I segnaposto del caricamento (\vediSez{pagina-pronta}). \\
+\rigaTenue
+\file{nitido-accesso.css} & Le pagine di accesso, che non hanno il guscio. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{I token}
+
+I nomi di prima (\cod{--ui-*}, \cod{--qs-*}, \cod{--surface}, raggi e ombre)
+restano, con i valori nuovi: è il motivo per cui nessuna pagina è stata
+riscritta. Una pagina nuova usa quelli, mai un colore scritto a mano. Tre
+regole:
+
+\begin{itemize}
+  \item \textbf{L'accento ha due toni.} \cod{--accent} (\cod{\#007794} nel
+        chiaro) è leggibile come testo; \cod{--nt-segnale} (\cod{\#12a8c9}) è
+        per ciò che non è testo --- la pagina aperta, il fuoco, l'azione
+        principale, con l'inchiostro \cod{--nt-inchiostro-accento} sopra. Il
+        secondo si ricava dal primo, così un accento scelto in
+        \voce{Theme colors} li muove tutti e due.
+  \item \textbf{I colori che leggono gli script} (\cod{--text},
+        \cod{--border}, \cod{--accent}, \cod{--bg-elev-1}) sono scritti per
+        intero, mai con \cod{color-mix()}: i grafici li prendono con
+        \cod{getComputedStyle} e non saprebbero risolverlo.
+  \item \textbf{Il rosso e il verde sono dati, non decorazione.} Salire e
+        scendere hanno i colori delle candele, scelti nella View
+        (\simbolo{colori\_candele}, \cod{data-candles}), e li usano la heatmap e
+        gli elenchi (\vediSez{asset-universe}).
+\end{itemize}
+
+\begin{attenzione}{Un bottone principale nuovo va detto}
+\file{nitido-controlli.css} riconosce i tre livelli --- principale pieno,
+secondario con un filetto, discreto --- da un elenco di classi, lo stesso di
+\file{ui-system.css}, raccolto pagina per pagina. Una classe nuova che non è
+nell'elenco prende l'aspetto velato della selezione e sembra un bottone spento:
+si usa una classe che c'è (\cod{.btn.primary}), o la si aggiunge. Una pagina ha
+un solo principale pieno per volta; l'azione ripetuta in ogni scheda
+(\voce{Run}, \voce{Manage}) resta velata, e un ordine vero resta rosso.
+\end{attenzione}
+
+\subsection{La testata con le pagine}
+
+La barra laterale non c'è più: le pagine stanno nella testata, accanto a
+ricerca, campanella, tema e account. L'elemento è lo stesso di prima ---
+\cod{nav\#qs-sidebar}, con le sue classi e \cod{data-nav-key} ---, spostato in
+\file{base.html}: \file{preload.js} di Electron rende le voci trascinabili in
+un'altra finestra e filtra quelle delle finestre staccate, la ricerca le
+indicizza, e nessuno dei due se n'è accorto.
+
+\begin{center}
+\begin{tabular}{@{}L{36mm}L{102mm}@{}}
+\toprule
+\textbf{Larghezza} & \textbf{Che cosa si vede} \\
+\midrule
+\rigaTenue
+da \num{1180} px & I nomi delle pagine, con un filetto fra i gruppi. \\
+da \num{900} a \num{1179} px & Le icone, con il nome in un'etichetta al
+  passaggio. \\
+\rigaTenue
+sotto i \num{900} px & Il pulsante \cod{\#qs-burger} e una tendina con i gruppi,
+  Settings, Support e Sign out. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+La voce della pagina aperta e il titolo li decide la struttura \cod{\_nav},
+\cod{\_grp}, \cod{\_sec} in testa a \file{base.html}: una pagina nuova ha una
+riga lì e una voce nella \cod{nav}. Ciò che sta sotto la testata parte da
+\cod{var(--qs-tb-h)}, non da un numero.
+
+\subsection{I caratteri}
+
+Geist per i testi e Geist Mono per il codice, con licenza OFL, dentro l'app:
+\file{static/css/caratteri.css} li porta incorporati, e lo genera
+\file{scripts/genera\_caratteri.py}. Nessuna pagina li chiede alla rete. I
+grafici Plotly leggono \cod{--font-sans} (\file{static/js/charts.js}).
+
+\subsection{Un logo solo}\label{sez:logo}
+
+Il logo è \file{dashboard/static/img/logo.svg}. Le pagine usano quello; Windows,
+macOS, il browser e l'installer vogliono file loro, in misure e formati fissi, e
+li disegna \file{scripts/genera\_logo.py}: l'icona dell'app, quella delle
+schede, la schermata d'avvio, il segno nella finestra dell'aggiornamento
+(\cod{DERIVATI}).
+
+\begin{codiceInterno}{console}{Cambiare il logo}{scripts/genera\_logo.py}
+python scripts/genera_logo.py nuovo-logo.svg   # lo mette al suo posto e rifa' tutto
+python scripts/genera_logo.py                  # rifa' tutto dal logo che c'e'
+python scripts/genera_logo.py --controlla      # viene tutto dal logo di adesso?
+\end{codiceInterno}
+
+\begin{itemize}
+  \item Un \file{.svg}, o un \file{.png} con il fondo trasparente. Un logo che
+        non va si rifiuta dicendo perché, e non si tocca niente.
+  \item \textbf{Di un colore solo} lo tinge l'app, chiaro sullo scuro e scuro
+        sul chiaro: conta la sagoma. \textbf{A più colori} resta com'è: lo
+        script scrive \cod{data-colori="si"} nella radice dell'SVG,
+        \file{dashboard/marchio.py} lo legge e le pagine aggiungono
+        \file{static/css/logo-colori.css}, che toglie tinte e maschere. Una
+        regola nuova che tinge il logo vuole la sua gemella lì.
+  \item \textbf{Un disegno per le misure piccole}, se il logo è ricco di segni:
+        i gruppi \cod{id="grande"} e \cod{id="piccolo"} e una
+        \cod{@media (max-width: \ldots)} che li scambia. Nelle pagine la segue il
+        browser, nelle icone lo script.
+  \item Se il file si sostituisce a mano, le pagine cambiano subito e il resto si
+        rifà da sé alla build, al rilascio e all'avvio dai sorgenti:
+        \file{icon.svg} porta l'impronta del logo da cui viene.
+\end{itemize}
+
+\noindent
+Disegnare vuole \pkg{resvg-py} (\file{requirements.txt}), che nell'app
+installata non entra. Il sito e questa documentazione hanno copie loro. La prova
+è \file{tests/prova\_logo.py}: mette in una copia dell'app un logo SVG, uno PNG
+e uno a più colori, e li misura in ogni file.

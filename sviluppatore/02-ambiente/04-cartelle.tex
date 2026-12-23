@@ -3,7 +3,7 @@
 % ===========================================================================
 \section{La mappa delle cartelle}\label{sez:cartelle}
 
-Trentuno cartelle nella radice. Raggruppate per mestiere diventano sei
+Una trentina di cartelle nella radice. Raggruppate per mestiere diventano sei
 famiglie, e la famiglia dice già quasi tutto su che cosa ci si può aspettare
 di trovarci dentro.
 
@@ -19,13 +19,13 @@ lavoro fanno, ma quanto poco codice serve a tenere separato il resto.
 \textbf{Cartella} & \textbf{Righe} & \textbf{Che cosa contiene} \\
 \midrule
 \rigaTenue
-\pkgDominio      & \num{478}  & I tipi puri: \cod{dataclass} congelate, nessuna
+\pkgDominio      & \num{482}  & I tipi puri: \cod{dataclass} congelate, nessuna
                                 dipendenza, nemmeno da pandas. \\
 \pkgPorte        & \num{239}  & I trentadue contratti. È il file
                                 da leggere per primo di tutto il progetto. \\
 \rigaTenue
-\pkgApplicazione & \num{579}  & I casi d'uso. Conoscono solo le porte. \\
-\pkgAdattatori   & \num{2593} & Le implementazioni concrete, e i validatori
+\pkgApplicazione & \num{577}  & I casi d'uso. Conoscono solo le porte. \\
+\pkgAdattatori   & \num{3210} & Le implementazioni concrete, e i validatori
                                 \simbolo{AST} degli artefatti. \\
 \rigaTenue
 \pkgComposizione & \num{109}  & Centonove righe, ed è l'unico posto in tutto
@@ -44,22 +44,22 @@ lavoro fanno, ma quanto poco codice serve a tenere separato il resto.
 \textbf{Cartella} & \textbf{Righe} & \textbf{Che cosa contiene} \\
 \midrule
 \rigaTenue
-\pkgCore        & \num{16129} & Tipi del dominio quantitativo
+\pkgCore        & \num{19969} & Tipi del dominio quantitativo
                                (\cod{Signal}, \cod{Portfolio}, \cod{Fill}),
                                percorsi, manutenzione. \\
-\pkgBacktest    & \num{1790} & Due file. Uno è il motore di simulazione, ed è
+\pkgBacktest    & \num{1966} & Due file. Uno è il motore di simulazione, ed è
                                il punto in cui si decide che cosa è lecito
                                guardare. \\
-\pkgEsecuzione  & \num{3978} & I runner: walk-forward, backtest singolo,
+\pkgEsecuzione  & \num{4205} & I runner: walk-forward, backtest singolo,
                                bypass e passi salvati, la firma della
                                corsa, gestione dei job, stima dei tempi. \\
 \rigaTenue
-\pkgDati        & \num{20018} & Caricamento, universo, categorie, qualità,
+\pkgDati        & \num{35168} & Caricamento, universo, categorie, qualità,
                                sorgenti esterne. \\
-\pkgReport      & \num{2924} & \simbolo{EnsembleEngine}: la composizione degli
+\pkgReport      & \num{2938} & \simbolo{EnsembleEngine}: la composizione degli
                                stream, i pesi, gli overlay. \\
 \rigaTenue
-\pkgLive        & \num{10740} & Lo stesso calcolo, collegato a un broker. \\
+\pkgLive        & \num{11454} & Lo stesso calcolo, collegato a un broker. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -128,8 +128,8 @@ rinomina a mano non fa:
 
 \subsection{L'interfaccia, e il resto}
 
-\pkgDashboard{} è l'applicazione Flask: \num{28494} righe di Python in
-\num{36} file, più \num{42072} righe fra template Jinja, JavaScript e CSS. È
+\pkgDashboard{} è l'applicazione Flask: \num{55000} righe di Python in
+\num{175} file, più \num{85000} righe fra template Jinja, JavaScript e CSS. È
 l'oggetto più grande del progetto e ha un capitolo suo
 (\vediCap{dashboard}).
 

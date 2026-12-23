@@ -13,6 +13,7 @@
 \midrule\endhead
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak } & {\ttfamily\scriptsize index} \\
 \rigaTenue {\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak overview/\allowbreak prefs} & {\ttfamily\scriptsize api\_\allowbreak{}overview\_\allowbreak{}prefs} \\
+{\scriptsize\sffamily GET POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak pages} & {\ttfamily\scriptsize api\_\allowbreak{}pages} \\
 \bottomrule
 \end{longtable}
 
@@ -431,6 +432,21 @@
 {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak download} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}download} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak download/\allowbreak <job\_\allowbreak{}id>} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}download\_\allowbreak{}status} \\
 {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak download/\allowbreak plan} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}download\_\allowbreak{}plan} \\
+\rigaTenue {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak export} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}export} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak realtime/\allowbreak export/\allowbreak <job\_\allowbreak{}id>/\allowbreak file} & {\ttfamily\scriptsize api\_\allowbreak{}realtime\_\allowbreak{}export\_\allowbreak{}file} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/flusso.py --- area \cod{flusso}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak orderflow/\allowbreak book/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}orderflow\_\allowbreak{}book} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak orderflow/\allowbreak map/\allowbreak <symbol>} & {\ttfamily\scriptsize api\_\allowbreak{}orderflow\_\allowbreak{}map} \\
 \bottomrule
 \end{longtable}
 
@@ -447,6 +463,24 @@
 {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak categorie/\allowbreak <cat>/\allowbreak elimina} & {\ttfamily\scriptsize api\_\allowbreak{}categorie\_\allowbreak{}elimina} \\
 \rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak universo} & {\ttfamily\scriptsize api\_\allowbreak{}universo} \\
 {\scriptsize\sffamily POST} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak universo/\allowbreak <symbol>/\allowbreak categoria} & {\ttfamily\scriptsize api\_\allowbreak{}universo\_\allowbreak{}categoria} \\
+\bottomrule
+\end{longtable}
+
+\subsection{routes/asset\_universe.py --- area \cod{asset\_universe}}
+\begin{longtable}{@{}L{17mm}L{74mm}L{45mm}@{}}
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Metodi} & \textbf{Percorso} & \textbf{Funzione} \\
+\midrule\endhead
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak assets/\allowbreak <path:simbolo>/\allowbreak chart} & {\ttfamily\scriptsize api\_\allowbreak{}asset\_\allowbreak{}chart} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak assets/\allowbreak <path:simbolo>/\allowbreak news} & {\ttfamily\scriptsize api\_\allowbreak{}asset\_\allowbreak{}news} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak assets/\allowbreak <path:simbolo>/\allowbreak overview} & {\ttfamily\scriptsize api\_\allowbreak{}asset\_\allowbreak{}overview} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak assets/\allowbreak heatmap} & {\ttfamily\scriptsize api\_\allowbreak{}assets\_\allowbreak{}heatmap} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak api/\allowbreak assets/\allowbreak live} & {\ttfamily\scriptsize api\_\allowbreak{}assets\_\allowbreak{}live} \\
+\rigaTenue {\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak assets} & {\ttfamily\scriptsize assets\_\allowbreak{}page} \\
+{\scriptsize\sffamily GET} & {\ttfamily\scriptsize /\allowbreak assets/\allowbreak <path:simbolo>} & {\ttfamily\scriptsize asset\_\allowbreak{}page} \\
 \bottomrule
 \end{longtable}
 
@@ -926,5 +960,5 @@
 \end{longtable}
 
 \begin{nota}{Quanti sono}
-Questa tabella elenca \num{339} percorsi distinti, da \num{370} decoratori \cod{@route} su \num{53} moduli. Se i numeri non coincidono con quelli del progetto che si ha davanti, la tabella è vecchia: si rigenera con \file{strumenti/genera-rotte.py}.
+Questa tabella elenca \num{351} percorsi distinti, da \num{382} decoratori \cod{@route} su \num{55} moduli. Se i numeri non coincidono con quelli del progetto che si ha davanti, la tabella è vecchia: si rigenera con \file{strumenti/genera-rotte.py}.
 \end{nota}

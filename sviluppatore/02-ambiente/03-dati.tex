@@ -152,8 +152,9 @@ una cartella (o un file \file{.log}).
 \file{data/assets/<TF>/}
   & OHLCV, un \file{parquet} per simbolo, divisi per timeframe:
     \file{D1/}, \file{H4/}, \file{H1/}, \file{M30/}, \file{M15/},
-    \file{M5/}. Lo stesso simbolo può esistere a più timeframe, ciascuno
-    con il proprio intervallo di date. \\
+    \file{M5/}, \file{M1/} e, sotto il minuto, \file{S30/}, \file{S15/},
+    \file{S5/}, \file{S1/} (\vediSez{timeframe}). Lo stesso simbolo può
+    esistere a più timeframe, ciascuno con il proprio intervallo di date. \\
 \file{data/driver/}
   & Le serie che guidano i regimi (SPY, DXY, VIX\ldots). Stanno a parte
     perché possono avere un timeframe diverso dagli asset. \\
@@ -168,6 +169,12 @@ una cartella (o un file \file{.log}).
 \rigaTenue
 \file{data/mms/}        & Feature della heatmap di liquidità, per
                           (simbolo, timeframe). \\
+\file{data/live/}       & Ciò che i runner scaricano mentre girano, con gli
+                          stessi nomi: i backtest non lo leggono finché non
+                          lo si unisce (\vediSez{live-dati-vivo}). \\
+\rigaTenue
+\file{data/<categoria>/} & Una categoria dell'utente, con la sua fonte in
+                          \file{\_source.py} (\vediSez{nuova-fonte}). \\
 \file{data/\_universe.json}
   & Che cosa il sistema sa di avere. Non è un indice generato: è il
     registro, e una cartella piena di \file{parquet} non censiti qui per il
@@ -181,7 +188,8 @@ I risultati stanno altrove, sotto \file{output/}: \file{output/strategies/}
 per gli stream (è da qui che la dashboard li legge, seguendo il
 \cod{output\_path\_pattern} dichiarato da ciascun artefatto),
 \file{output/ml/} per feature e predizioni, \file{output/reports/} per i
-report aggregati.
+report aggregati, \file{output/\_cestino/} per ciò che l'agente cancella o
+un'installazione sostituisce (\file{core/cestino.py}).
 
 \begin{nota}{I percorsi legacy sono ancora letti}
 \file{tests/outputs/}, \file{data/feature\_store/}, \file{data/ml\_outputs/}
@@ -218,6 +226,26 @@ Non ha un elenco di simboli suo: scarica i \cod{driver} dichiarati nei file
 sotto \file{regime/markets/}. Se si aggiunge un mercato che guarda una serie
 nuova, questo script è il modo di procurarsela --- e finché non lo si lancia,
 quel mercato non modula niente e lo dice solo in un avviso nel registro.
+\end{attenzione}
+
+\subsection{I timeframe, dal giorno al secondo}\label{sez:timeframe}
+
+L'elenco sta in un posto solo, \file{core/timeframe.py}: \cod{D1}, \cod{H4},
+\cod{H1}, \cod{M30}, \cod{M15}, \cod{M5}, \cod{M1}, \cod{S30}, \cod{S15},
+\cod{S5}, \cod{S1}. Prima ogni modulo ne aveva uno suo. Chi ha bisogno di
+una durata, di sapere da quale timeframe se ne costruisce un altro o se sta
+sotto il minuto lo chiede lì (\simbolo{secondi}, \simbolo{ottenibile},
+\simbolo{sotto\_il\_minuto}); i selettori dell'interfaccia ricevono lo stesso
+elenco. Si passa solo a un timeframe più lento che il primo divide esattamente:
+H4 da H1, il giorno da qualunque intraday, mai i secondi dal minuto. Un periodo
+senza scambi non ha una barra: non si inventa.
+
+\begin{attenzione}{Sotto il minuto il calcolo può durare più della barra}
+Dai dati alla decisione e all'ordine passano secondi: su barre di 1, 5 o 15
+secondi il live può essere in ritardo su sé stesso, e un backtest non lo mostra.
+L'app lo dice in Genetics, sotto il selettore, e nella scheda di
+\voce{Run backtest} (\simbolo{avviso\_sotto\_minuto}). Le barre sono anche
+molte: un anno di \cod{S1} su un future sono più di venti milioni di righe.
 \end{attenzione}
 
 \subsection{I dividendi: tutta la barra, non solo la chiusura}\label{sez:dividendi}

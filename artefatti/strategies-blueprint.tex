@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/strategies-blueprint.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: strategies/GUIDE_STRATEGIE_BLUEPRINT.md dell'app (sha256 f5cd26b32a0f).
+%  Fonte: strategies/GUIDE_STRATEGIE_BLUEPRINT.md dell'app (sha256 b4e21fe6a107).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -89,7 +89,7 @@ runs on daily bars (D1) of single stocks (\cod{equity\_stock}).
 \textbf{field} & \textbf{default} & \textbf{meaning} \\
 \midrule\endhead
 \bottomrule\endlastfoot
-\cod{timeframe} & \cod{\textquotedbl{}D1\textquotedbl{}} & the bars the strategy decides on: \cod{D1}, \cod{H4}, \cod{H1}, \cod{M30}, \cod{M15}, \cod{M5}. Periods count bars of this timeframe: \cod{sma(period=20)} on H1 is 20 hours. \\
+\cod{timeframe} & \cod{\textquotedbl{}D1\textquotedbl{}} & the bars the strategy decides on: \cod{D1}, \cod{H4}, \cod{H1}, \cod{M30}, \cod{M15}, \cod{M5}, \cod{M1}, and below one minute \cod{S30}, \cod{S15}, \cod{S5}, \cod{S1}. Periods count bars of this timeframe: \cod{sma(period=20)} on H1 is 20 hours, on S5 it is 100 seconds. Below one minute only the symbols with second bars in the data (recorded in real time) trade, and the decision and the order must fit inside the bar; \cod{data\_mms} needs 5 minutes or more. \\
 \rigaTenue \cod{markets} & \cod{[\textquotedbl{}equity\_stock\textquotedbl{}]} & the markets it trades: ids of the tradable categories (\cod{equity\_stock}, \cod{equity\_etf}, \cod{fx\_spot}, \cod{crypto}, ... and those the user created on the Data page). The catalogue in your prompt lists them. \\
 \end{longtable}
 \endgroup

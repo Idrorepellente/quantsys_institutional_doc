@@ -6,15 +6,18 @@
 \subsection{Che cosa si crea}
 
 \begin{codiceInterno}{console}{La struttura minima}{strategies/}
-strategies/mia_strategia/
+strategies/my_strategy/
 |-- __init__.py       # ri-esporta DESCRIPTOR
 |-- strategy.py       # espone DESCRIPTOR
-`-- mia_impl.py       # l'implementazione
+|-- my_impl.py        # l'implementazione
+`-- run_backtest.py   # il lanciatore: lo scrive Lyra
 \end{codiceInterno}
 
 \noindent
-La cartella \textbf{non} deve cominciare con \cod{\_}: il prefisso è
-l'interruttore di spegnimento, e il filtro che lo applica è questo.
+Nomi, commenti e messaggi sono in inglese: una strategia si vende, si compra e
+la rilegge l'agente (\vediSez{confine-inglese}). La cartella \textbf{non} deve
+cominciare con \cod{\_}: il prefisso è l'interruttore di spegnimento, e il
+filtro che lo applica è questo.
 
 \begin{codiceInterno}{python}{Il filtro delle cartelle}{strategies/registry.py:55}
 def _is_valid_strategy_dir(p: Path) -> bool:
@@ -37,7 +40,7 @@ Si sottoclassa \simbolo{BaseAtomicStrategy} da \file{strategies/base.py}, che
 offre già \simbolo{applicable\_symbols()}, \simbolo{get\_value()} e
 \simbolo{get\_last\_value\_until()}. Tre cose sono obbligatorie:
 
-\begin{codiceInterno}{python}{Il contratto di esecuzione}{strategies/base.py:55}
+\begin{codiceInterno}{python}{Il contratto di esecuzione}{strategies/base.py:50}
 class AtomicStrategy(ABC):
     @property
     @abstractmethod
@@ -81,10 +84,10 @@ resto: senza bypass la \cod{factory} dev'essere chiamabile, con il bypass la
 \cod{build}; \cod{default\_params} un dizionario; \cod{stream\_type}, se
 vuoto, diventa \cod{equity\_curve} senza bypass e \cod{pnl\_daily} con.
 
-\begin{codiceInterno}{python}{I campi di testa}{strategies/descriptor.py:177}
-    # Required (category, timeframe e factory non servono a una strategia con
-    # bypass: per questo hanno un valore predefinito, e __post_init__ controlla
-    # che una strategia senza bypass abbia la sua factory)
+\begin{codiceInterno}{python}{I campi di testa}{strategies/descriptor.py:185}
+    # Required (a strategy with bypass does not need category, timeframe and factory:
+    # that is why they have a default value, and __post_init__ checks that a strategy
+    # without bypass has its factory)
     name: str
     description: str
     category: StrategyCategory = StrategyCategory.CUSTOM
@@ -123,7 +126,7 @@ DESCRIPTOR = StrategyDescriptor(
         ...
         "exit_catastrophic_sl_pct": None,
     },
-    min_lookback_days=300,   # >= formation_window per warmup
+    min_lookback_days=300,   # >= formation_window for the warmup
     ...
     backtest_script="strategies/momentum/run_backtest.py",
     ...
@@ -229,7 +232,7 @@ dopo, e il confronto fra i due regge (\vediSez{live-confronto}).
 \begin{pratica}{Aggiungere una strategia}
 \begin{enumerate}
   \item Creare la cartella \textbf{senza} prefisso \cod{\_}.
-  \item \file{mia\_impl.py}: sottoclassare \simbolo{BaseAtomicStrategy},
+  \item \file{my\_impl.py}: sottoclassare \simbolo{BaseAtomicStrategy},
         implementare \cod{style}, \cod{allowed\_asset\_classes},
         \cod{reset()} e \cod{generate\_signals()} \emph{con quei nomi esatti
         di parametro}.
@@ -249,7 +252,7 @@ dopo, e il confronto fra i due regge (\vediSez{live-confronto}).
 
 \noindent
 Il riferimento completo è \file{strategies/GUIDE\_STRATEGIE\_CUSTOM.md}
-(\num{2281} righe), affiancato da sei guide tematiche: il grafo a nodi come
+(\num{3251} righe), affiancato da sei guide tematiche: il grafo a nodi come
 alternativa al Python, l'uso dei regimi dentro una strategia, le posizioni
 multiple sullo stesso simbolo, le feature MMS, il volume profile e un
 documento di proposta sulle strategie in valuta.

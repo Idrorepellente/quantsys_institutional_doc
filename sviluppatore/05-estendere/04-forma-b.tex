@@ -59,11 +59,12 @@ for _nome in _nomi_disponibili():
     except Exception as exc:  # un plugin rotto non deve impedire l'avvio
         # una cartella senza __init__.py non e' un package importabile: si va
         # dritti al file interno, che _risolvi trova da solo
-        logger.debug("%s: import diretto fallito (%s)", _nome, exc)
+        logger.debug("%s: direct import failed (%s)", _nome, exc)
         _m = None
     _m = _risolvi(_m, _nome)
     if _m is not None and hasattr(_m, "META") and hasattr(_m, "compute"):
         _mods.append(_m)
+        IMPRONTE[_m.META["key"]] = _impronta("weights", _nome)
 
 _mods.sort(key=lambda m: (m.META.get("order", 999), m.META["key"]))
 
@@ -75,6 +76,9 @@ COMPUTERS = {m.META["key"]: m.compute for m in _mods}
 La riga che conta è l'ultima condizione: senza \cod{META} \emph{e}
 \cod{compute} il modulo viene scartato in silenzio. Non c'è nemmeno un
 \cod{logger.warning}: l'oggetto semplicemente non entra nel registro.
+L'impronta dei sorgenti si prende qui, quando il modulo si carica, ed entra in
+quella del risultato di un progetto (\file{dashboard/impronta\_progetto.py}):
+conta il codice che sta girando, non quello che nel frattempo è sul disco.
 
 \noindent
 Prima ancora dell'import, \simbolo{\_ammesso} passa i sorgenti della modalità
@@ -126,7 +130,7 @@ META = {
 }
 
 def compute(eng, stream_pnls: dict[str, pd.Series]) -> dict[str, float]:
-    """Pesi equal-weight 1/N. Output: dict {stream_name: weight}, somma 1.0."""
+    """Equal weights 1/N. Output: dict {stream_name: weight}, sum 1.0."""
     n = len(stream_pnls)
     if n == 0:
         return {}
@@ -137,11 +141,10 @@ def compute(eng, stream_pnls: dict[str, pd.Series]) -> dict[str, float]:
 E uno che dichiara dati esterni e una scadenza (la categoria la tiene
 aggiornata la sua fonte, \vediSez{nuova-fonte}):
 
-\begin{codiceInterno}{python}{Quando l'artefatto ha bisogno di dati freschi}{overlays/news\_pressure/overlay.py:52}
-    # QUALI dati servono e OGNI QUANTO vanno rinfrescati. Il sistema legge di
-    # qui quale categoria tenere aggiornata, e ogni quanto: senza, la
-    # scadenza non esisterebbe e in live i dati resterebbero fermi al giorno
-    # dell'installazione.
+\begin{codiceInterno}{python}{Quando l'artefatto ha bisogno di dati freschi}{overlays/news\_pressure/overlay.py:49}
+    # WHICH data it needs and HOW OFTEN they must be refreshed. The system reads here
+    # which category to keep up to date, and how often: without this there would be no
+    # deadline, and live the data would stay at the day of the installation.
     "required_external_data": ["news_volume"],
     "maintenance": {
         "data_refresh_every_days": 1,
@@ -236,8 +239,8 @@ modalità \enquote{rolling}) funziona ancora: se ne prende l'ultima riga.
 
 \begin{pratica}{Aggiungere una modalità di pesatura o un overlay}
 \begin{enumerate}
-  \item \file{weights/mia\_chiave/weight\_mode.py} (o
-        \file{overlays/mia\_chiave/overlay.py}), con
+  \item \file{weights/my\_key/weight\_mode.py} (o
+        \file{overlays/my\_key/overlay.py}), con
         \file{\_\_init\_\_.py} che può restare vuoto.
   \item \cod{META} con \cod{key} uguale al nome della cartella.
   \item \cod{compute} con la firma giusta per la famiglia.

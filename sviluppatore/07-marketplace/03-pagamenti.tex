@@ -43,7 +43,7 @@ difetto di sicurezza, non una comodità.
 I webhook si perdono. Esiste quindi una rotta di riconciliazione, costruita
 con lo stesso principio:
 
-\begin{codiceInterno}{python}{Riconciliare senza concedere}{dashboard/community.py:2361}
+\begin{codiceInterno}{python}{Riconciliare senza concedere}{dashboard/community.py:2285}
     def marketplace_riconcilia(artifact_id):
         """Completa un pagamento che il webhook non ha portato a termine.
 
@@ -209,8 +209,8 @@ richiesta aperta cancellata libera l'argomento o l'acquisto.
 
 \subsection{Le variabili d'ambiente}
 
-Le chiavi Stripe, SMTP e simili \emph{non} stanno in un \file{.env} locale:
-si gestiscono dal sito e arrivano alla metà locale attraverso il canale~\num{2}
-(\vediSez{due-meta}). È il motivo per cui un ambiente di sviluppo può avere
-il circuito di pagamento funzionante senza che nessuna chiave stia sul disco
-dello sviluppatore.
+Le chiavi Stripe, SMTP e simili stanno sul sito e non arrivano mai alla metà
+locale (\vediSez{due-meta}): è il sito che parla con Stripe e con la posta, e
+l'app gli chiede il risultato. È il motivo per cui un ambiente di sviluppo può
+avere il circuito di pagamento funzionante senza che nessuna chiave stia sul
+disco dello sviluppatore.

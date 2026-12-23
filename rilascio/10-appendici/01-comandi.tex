@@ -113,6 +113,27 @@ trova la copia installata: si può usare in uno script.
 
 \section{\file{build/prova\_app\_installata.py}}
 
-\cod{python build/prova\_app\_installata.py dist/lyra-backend}: i \num{33}
+\cod{python build/prova\_app\_installata.py dist/lyra-backend}: i \num{35}
 controlli sul backend costruito, con uno spazio di lavoro nuovo. Esce con
 \cod{1} se uno fallisce. \file{release.py} la esegue da sé.
+
+\section{\file{scripts/genera\_logo.py}}
+
+\begin{center}
+\begin{tabular}{@{}L{46mm}L{98mm}@{}}
+\toprule
+\textbf{Opzione} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\cod{FILE} & Mette quel logo (\file{.svg}, o \file{.png} con il fondo
+  trasparente) al posto di quello di adesso e rifà le icone. \\
+(nessuna) & Rifà le icone dal logo che c'è. \\
+\rigaTenue
+\cod{--controlla} & Non scrive: esce con \cod{1} se le icone vengono da un altro
+  logo. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Le build e i rilasci la chiamano da sé (\vediSez{cambiare-logo}).

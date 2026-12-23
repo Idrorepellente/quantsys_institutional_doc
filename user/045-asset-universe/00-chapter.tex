@@ -1,0 +1,137 @@
+% ===========================================================================
+%  user/045-asset-universe/00-chapter.tex
+% ===========================================================================
+\chapter{Asset universe}\label{cap:asset-universe}
+
+Everything Lyra can trade is an \emph{asset}: a share, an ETF, a currency
+pair, a coin, a future. \voce{Asset universe} is where you look at them all
+together --- which ones you have, how they are doing, which category each of
+them belongs to --- and where each one has a page of its own.
+
+Two switches at the top decide what you see. On the left, which assets:
+\voce{Downloaded}, the ones whose data are on your computer, or \voce{Live},
+the market now. On the right, how: \voce{List} or \voce{Heatmap}. The
+address of the page keeps the choice, so going back finds it again.
+
+\section{The assets you have downloaded}\label{sez:assets-list}
+
+\figuraSchermata{1.0}{figure/schermate/assets-list.png}
+  {The downloaded assets. Each row has the name, the category and the
+   timeframes there are data for. \voce{MYASSET}, in red, comes from an
+   uploaded file and has no category yet.}
+  {assets-list}
+
+\noindent
+The search finds an asset by symbol or by name; the menu and the buttons above
+the table keep one category, and each button says how many assets it has. A
+click on a symbol opens its page (\vediSez{asset-page}).
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Category}] It decides \emph{which strategies can use the asset}:
+    a strategy declares the categories it trades, and sees only the assets in
+    them. If one is wrong, change it in the row: the change is saved at once
+    and counts from the next backtest. The categories themselves are in
+    Config (\vediSez{config-categories}).
+  \item[\voce{Without a category}] In red, the assets no category claims,
+    usually from a file you uploaded. Until they get one, no strategy sees
+    them.
+  \item[\voce{Timeframes}] The bars on disk. A strategy that needs others can
+    also use finer ones, which are grouped (\vediSez{run-timeframe}).
+\end{description}
+
+\section{The market, live}\label{sez:assets-live}
+
+With \voce{Live} the list becomes the instruments you follow in real time in
+the View (\vediSez{view-realtime}): the ones you used last and a few
+suggestions, from Finnhub and, when it is connected, from dxFeed. For each one
+the price, the change on the day and how much the volume changed; a green dot
+marks those whose prices are arriving now, and the price flashes when it
+moves. The columns sort with a click.
+
+\figuraSchermata{1.0}{figure/schermate/assets-live.png}
+  {The live list, sorted by the change on the day. The dash is for what the
+   provider does not say, as the volume of a currency.}
+  {assets-live}
+
+\noindent
+The prices are asked every two seconds, and only while the list is on screen.
+Without a Finnhub key the page shows the last daily bar instead, and says so
+(\vediSez{data-realtime}). To add instruments, choose them once in the View:
+from then on they are here too.
+
+\section{The heatmap}\label{sez:assets-heatmap}
+
+A heatmap answers one question at a glance: what is moving, and does it
+matter? Every asset is a rectangle. Its \textbf{colour} is the change over
+the period you choose --- from \voce{1D}, one day, to \voce{1Y}, one year ---
+in the colours of your candles, grey when little happened. Its \textbf{size}
+is the value traded in an average day: a large rectangle is where the money
+is.
+
+\figuraSchermata{1.0}{figure/schermate/assets-heatmap.png}
+  {The live heatmap: the \num{315} assets of the default universe over one
+   week, grouped by category and, for the shares, by sector. Under the
+   pointer, the change, the last price, the value traded and the date of the
+   data.}
+  {assets-heatmap}
+
+\begin{itemize}
+  \item \textbf{Going into a group.} The rectangles are grouped by category,
+    and the shares by sector. A click on the title of a group opens it alone;
+    the trail at the top, or \texttt{Esc}, brings you back.
+  \item \textbf{The scale.} The strongest colour is a change of 3\% on one
+    day and of 30\% on one year: the scale at the bottom right follows the
+    period. The colours are the ones of the candles in the View: change them
+    there (\vediSez{view-candles}) and they change here.
+  \item \textbf{\voce{Downloaded}} shows the assets you have, with your data.
+    A double click on a rectangle opens the page of that asset.
+  \item \textbf{\voce{Live}} shows the default universe of Lyra, the
+    \num{315} assets it knows from the start, downloaded or not, with prices
+    from Yahoo Finance: a year of daily bars, and the last days every two
+    minutes while the page is open. Where an exchange is delayed on Yahoo, it
+    is delayed here.
+\end{itemize}
+
+\begin{nota}{When a size is not a traded value}
+Currency pairs have no traded value: they take a typical size, so that they
+stay readable without pretending. The contracts of the futures are counted as
+units, not at their full value. It is a map for looking around, not a ranking
+of the markets.
+\end{nota}
+
+\section{The page of an asset}\label{sez:asset-page}
+
+A downloaded asset has a page: at the top its name, symbol, category and
+sector, the last close and the change from the one before.
+
+\figuraSchermata{1.0}{figure/schermate/asset-page.png}
+  {The page of a share over one year. The dotted line is where the period
+   starts; each box below has the change over its period, and a click moves
+   the chart to it.}
+  {asset-page}
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Overview}] The chart of the period, and nine boxes from one day
+    to the whole history: each one says how much the asset changed, and a
+    click draws it. The label at the top right says which bars the chart uses:
+    the finest that cover the period, or the daily ones. A period longer than
+    your data has a dash instead of a number. Below, \voce{Key data} --- the
+    last close and the one before, the volume, the traded value, the
+    timeframes and how far back the history goes --- and the latest news.
+  \item[\voce{News}] What the additional data say about the asset, day by day:
+    earnings, financial statements, news, policy rates, macro releases, and
+    the categories of yours that you marked as events. They are the same
+    facts the View shows on its time axis (\vediSez{view-events}). The buttons
+    keep one kind; \pulsantesec{Show more} goes further back. Under them, the
+    last rows of the other categories that hold this asset.
+\end{description}
+
+\figuraSchermata{1.0}{figure/schermate/asset-news.png}
+  {The \voce{News} tab: what became known about the asset, and when. Each
+   button is a category of additional data, with how many facts it holds.}
+  {asset-news}
+
+\noindent
+To see the candles, with drawings, indicators and the trades of a strategy,
+open the same asset in the \voce{View} (\vediSez{view}). An asset that is not
+downloaded has no page yet: download it first (\vediSez{data}).

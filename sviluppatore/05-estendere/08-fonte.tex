@@ -9,8 +9,11 @@ categories): \cod{earnings}, \cod{fundamentals}, \cod{news},
 dall'utente. Un componente dichiara
 quali legge in \cod{required\_external\_data} e ogni quanto vanno aggiornate
 in \cod{maintenance}. La \emph{fonte} è il codice che sa procurare i dati di
-una categoria e li tiene aggiornati: \file{data/fonti/} per quelle di
-sistema, il file \file{data/<categoria>/\_source.py} per le altre.
+una categoria e li tiene aggiornati: un modulo di \file{data/sources/} per
+quelle di sistema, il file \file{data/<categoria>/\_source.py} per le altre.
+Ciò che le fa girare --- registro, storico, parametri, controllo del contratto
+--- è codice interno e sta in \file{data/fonti/}: chi scrive una fonte non lo
+importa mai (\vediSez{confine-inglese}).
 
 \subsection{Il buco che chiude}
 
@@ -74,11 +77,11 @@ sistema: gli utili da un altro provider si scrivono lì.
 \subsection{Il contratto}
 
 \begin{codiceInterno}{python}{La fonte di una categoria dell'utente}{data/sentiment/\_source.py}
-import os
 import pandas as pd
-import requests
+from data.source_api import get, key
 
 DESCRIPTION = "Acme Data - daily sentiment"   # pagina Data e registro del runner
+HOSTS = ["api.acme.example"]                  # i server a cui si collega
 REQUIRES = ["ACME_API_KEY"]                   # in Profile > Brokers and data keys
 EVERY_DAYS = 1                                # se la strategia non dichiara la cadenza
 KEY = "index"                                 # o una lista di colonne
@@ -89,10 +92,9 @@ def fetch(name, since, until, *, base_path, log):
     start = "2015-01-01"
     if since is not None:
         start = (since + pd.Timedelta(days=1)).date().isoformat()
-    r = requests.get("https://api.acme.example/v1/sentiment",
-                     params={"symbol": name, "from": start, "to": until,
-                             "key": os.environ["ACME_API_KEY"]}, timeout=30)
-    r.raise_for_status()
+    r = get("https://api.acme.example/v1/sentiment",
+            params={"symbol": name, "from": start, "to": until,
+                    "key": key("ACME_API_KEY")})
     df = pd.DataFrame(r.json()["data"])
     if df.empty:
         return df
@@ -109,11 +111,13 @@ dove servono i dati. Restituisce righe: anche righe che il file ha già, che
 non entrano due volte. Riceve \cod{params} (i valori di \cod{PARAMETERS}) solo
 se lo chiede. Le funzioni facoltative:
 
-\begin{center}
-\begin{tabular}{@{}L{26mm}L{112mm}@{}}
+\begin{longtable}{@{}L{26mm}L{112mm}@{}}
 \toprule
 \textbf{Funzione} & \textbf{A che serve} \\
-\midrule
+\midrule\endfirsthead
+\toprule
+\textbf{Funzione} & \textbf{A che serve} \\
+\midrule\endhead
 \rigaTenue
 \cod{files} & \cod{(base\_path, symbols, context)}: quali file aggiornare.
   Senza: i simboli dei componenti nelle 1:1 (tutti i file della cartella da
@@ -122,31 +126,69 @@ se lo chiede. Le funzioni facoltative:
   asset di \file{data/assets}). \\
 \cod{due} & \cod{(name, since, info, now)}: se vale la pena chiedere adesso;
   gli utili la usano per non chiedere ogni giorno quattrocento bilanci che
-  non sono cambiati. \cod{info["controllato"]} è l'ultimo controllo del
-  file. \\
+  non sono cambiati. In \cod{info}: \cod{checked} (l'ultimo controllo),
+  \cod{last\_date} (del file) e \cod{history\_from}. \\
 \rigaTenue
 \cod{after\_update} & \cod{(base\_path, result, log)}: ciò che dipende
-  dalle righe nuove; la fonte \cod{macro} estende il risk-off macro. \\
+  dalle righe nuove; la fonte \cod{macro} estende il risk-off macro. In
+  \cod{result}: \cod{outcome}, \cod{rows}, \cod{files\_updated}\ldots{}
+  Scrive con \simbolo{append\_rows} e \simbolo{write\_path} di
+  \file{data/storage.py}. \\
 \rigaTenue
 \cod{history} & \cod{(params)}: come \cod{HISTORY}, quando dipende da un
   parametro (le news dall'anno scelto nei Settings della card). \\
-\cod{annuncia} & \cod{(names)}: una riga per il registro prima di partire,
-  da dove vengono i dati e quanto ci vorrà almeno; anche nella domanda della
-  pagina. \\
+\cod{announce} & \cod{(names, *, since)}: una riga per il registro prima di
+  partire, da dove vengono i dati e quanto ci vorrà almeno; anche nella
+  domanda della pagina. \\
 \rigaTenue
-\cod{download} & \cod{(base\_path, *, log, avanzamento, ferma)}: il
+\cod{download} & \cod{(base\_path, *, log, progress, should\_stop)}: il
   \voce{Download history} fatto dalla fonte stessa (MMS: \voce{Generate for
-  every asset}). Vuole anche \cod{download\_info(base\_path)}, che dice
-  alla pagina etichetta, aiuto e domanda. \\
+  every asset}), che racconta a che punto è (\cod{progress.items},
+  \cod{progress.part}). Vuole anche \cod{download\_info(base\_path)}, che dice
+  alla pagina etichetta, aiuto e domanda (\cod{label}, \cod{help},
+  \cod{question}\ldots). \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}
+
+\subsection{Una fonte che si può pubblicare}\label{sez:fonte-pubblicabile}
+
+Una categoria si vende, da sola o dentro la strategia che la legge
+(\vediSez{pacchetti-completi}): la sua fonte gira allora sul computer di chi
+compra, ed è l'unico codice degli artefatti che va in rete. Ci va soltanto
+attraverso \file{data/source\_api.py} (\cod{get}, \cod{post}, \cod{key},
+\cod{Response}, \cod{ProviderError}), verso i server che dichiara:
+
+\begin{itemize}
+  \item \cod{HOSTS} e \cod{REQUIRES} sono liste di letterali, lette dal
+        \emph{testo} del file (\file{core/analisi\_codice/fonti.py}): la scheda
+        prodotto le mostra, l'analisi le controlla, \file{source\_api.py} le fa
+        valere. Cambiarle mentre la fonte gira non serve a niente. Un host è un
+        nome completo, senza schema, porta, percorso o indirizzi IP;
+  \item solo \cod{https}, anche nei redirect; la connessione va agli indirizzi
+        appena controllati, mai a uno locale o privato, nemmeno dentro un IPv6
+        che ne porta uno; \num{64} MB e \num{120} secondi per risposta;
+  \item una fonte comprata riceve solo le chiavi che la persona ha salvato nel
+        Profilo, mai l'ambiente; quelle di Polygon, FRED e Finnhub solo se
+        \cod{HOSTS} è soltanto il loro indirizzo; mai le credenziali di un broker
+        o di un servizio;
+  \item restituisce righe, non scrive file: niente \cod{download} né
+        \cod{after\_update}, e i nomi che dà con \cod{files} sono nomi, non
+        percorsi.
+\end{itemize}
+
+\noindent
+Una richiesta fuori da queste regole alza \cod{RuleError}, un errore del codice;
+un fornitore che non risponde alza \cod{ProviderError}. L'agente scrive le sue
+fonti così, e le prova con uno scaricamento di trenta giorni che non scrive
+niente (\file{dashboard/agent\_dati.py}). Una fonte scritta sul proprio
+computer può ancora usare \pkg{requests} e l'ambiente: gira, ma non si vende.
 
 \subsection{La regola dei file: si aggiunge, non si riscrive}
 
 Una fonte non scrive mai un file da sé. Le righe passano da
-\simbolo{data.estendi.estendi}, che aggiunge soltanto quelle la cui
-\emph{chiave} il file non ha ancora:
+\simbolo{data.estendi.estendi} (\simbolo{append\_rows} di
+\file{data/storage.py}, per chi scrive una fonte), che aggiunge soltanto quelle
+la cui \emph{chiave} il file non ha ancora:
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
   \item[\cod{KEY = "index"}] serie datate, indice di date. Con
@@ -231,6 +273,8 @@ Le righe passano dallo stesso passo dell'update (\file{data/fonti/\_passo.py}:
 file non cambiano mai, anche all'indietro per una serie \cod{AFTER\_ONLY}. Il
 lavoro è \cod{data\_download\_<categoria>}, con la barra e la stima;
 \simbolo{data.estendi.rinnova} tiene valido il blocco di un lavoro che dura ore.
+\voce{Stop} lo ferma entro un secondo, anche a metà di un file: le righe già
+aggiunte restano.
 
 \subsection{I parametri}
 
@@ -295,7 +339,7 @@ dichiarano tutte \cod{EVENTS}) e \file{data/eventi\_generico.py} (le altre,
 
 \voce{Studio › Data sources}, quinta famiglia dopo le metriche, elenca le
 categorie con lo stato della loro porta (\file{data/fonti/codice.py}):
-\cod{system} (un modulo di \file{data/fonti/}, in sola lettura),
+\cod{system} (un modulo di \file{data/sources/}, in sola lettura),
 \cod{custom} (una copia propria di una di sistema), \cod{yours},
 \cod{no source}, \cod{error}. Le rotte stanno in
 \file{dashboard/ui\_ext\_studio\_fonti.py}, il pannello in
@@ -313,7 +357,7 @@ source} (\cod{/studio?tab=source\&source=<categoria>}).
   \item \voce{Check} e \voce{Save} controllano sintassi, caricamento e
         \textbf{contratto} (\file{data/fonti/contratto.py}): le firme di
         \cod{fetch}, \cod{files}, \cod{due}, \cod{after\_update},
-        \cod{annuncia}, \cod{history}, \cod{download}, \cod{download\_info};
+        \cod{announce}, \cod{history}, \cod{download}, \cod{download\_info};
         le costanti \cod{KEY}, \cod{SINCE}, \cod{FORMAT}, \cod{AFTER\_ONLY},
         \cod{EVERY\_DAYS}, \cod{REQUIRES}, \cod{HISTORY}; \cod{PARAMETERS} e
         \cod{EVENTS}. Ogni problema porta alla sua riga; Save rifiuta un
@@ -331,7 +375,7 @@ quando la cadenza veniva dalla porta (\simbolo{fonti.cadenza\_della\_fonte}).
 Una porta scritta nello Studio è codice dell'utente sul suo computer e gira
 senza sandbox, come un \file{\_source.py} scritto a mano. Nell'app
 installata le porte di sistema si leggono perché \file{build/lyra-backend.spec}
-porta il testo di \file{data/fonti/}.
+porta il testo di \file{data/sources/}.
 
 \noindent
 Quando e come è andato ogni aggiornamento sta in

@@ -1,0 +1,75 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/23-asset-universe.tex
+% ===========================================================================
+\section{Asset universe}\label{sez:asset-universe}
+
+La pagina degli asset (\percorsoHTTP{/assets}) e la pagina di ogni asset
+(\percorsoHTTP{/assets/<simbolo>}). Prima l'elenco stava in fondo a
+\percorso{Settings \freccia Config}. Due scelte, tutte e due nell'indirizzo:
+gli asset \voce{Downloaded} o \voce{Live}, in \voce{List} o in
+\voce{Heatmap}; periodo e gruppo aperto pure
+(\cod{?source=live\&view=heatmap\&period=1Y\&group=\ldots}), così Indietro
+ritrova la stessa vista.
+
+\begin{center}
+\begin{tabular}{@{}L{44mm}L{94mm}@{}}
+\toprule
+\textbf{Modulo di \file{dashboard/universo/}} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{conosciuti.py} & Gli asset che il sistema conosce: codice, registro,
+  file. La categoria è quella che usano le strategie: la scelta a mano prima di
+  quella del codice (\simbolo{asset\_classify.classifica}). \\
+\file{prestazioni.py} & Le variazioni per periodo e il controvalore medio, dalla
+  serie giornaliera. \\
+\rigaTenue
+\file{controvalore.py} & Il controvalore scambiato secondo l'\emph{unità} del
+  volume (sotto). \\
+\file{scaricati.py} & I riassunti degli asset scaricati, ricordati per firma dei
+  file, anche fra un avvio e l'altro (\file{asset\_universe.json} fra i file di
+  stato). \\
+\rigaTenue
+\file{live.py} & L'elenco in tempo reale: i simboli recenti e suggeriti della
+  View, seguiti dal server solo mentre la pagina li chiede. \\
+\file{universo\_default.py} & Le quotazioni dell'universo predefinito per la
+  heatmap live, da Yahoo: un anno di giornaliero in una richiesta ogni sei ore,
+  gli ultimi giorni ogni due minuti finché la heatmap è aperta. \\
+\rigaTenue
+\file{heatmap.py} & L'albero categoria, settore, asset. Il disegno lo fa la
+  pagina (\file{static/js/universo/treemap.js}): dipende dalla finestra. \\
+\file{grafico.py}, \file{notizie.py} & La serie di un periodo, con il timeframe
+  più fine che lo copre tutto; i fatti delle categorie di dati, gli stessi eventi
+  della View (\vediSez{view-eventi}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Le rotte sono in \file{dashboard/routes/asset\_universe.py}; la categoria si
+cambia ancora con \cod{/api/universo/<sym>/categoria}. Gli script sono dodici
+file piccoli in \file{static/js/universo/}, i fogli
+\file{asset\_universe.css} e \file{asset\_pagina.css}. Il grafico è Lightweight
+Charts, già nell'app.
+
+\begin{perche}{Perché la misura guarda l'unità del volume}
+Yahoo dà il volume delle cripto già in dollari. Moltiplicato ancora per il
+prezzo, Bitcoin valeva centomila volte il vero, e la heatmap mostrava solo BTC
+ed ETH. Ora: cripto di Yahoo, o senza provenienza annotata, il volume com'è;
+azioni, ETF, futures e cripto di Polygon, prezzo per volume; indici e driver,
+nessuno. Chi non ha un controvalore, come i cambi, prende la mediana di chi ce
+l'ha: un riquadro di grandezza tipica, non un'invenzione sul suo valore. Restano
+approssimati i futures (prezzo per contratti, senza moltiplicatore) e i volumi a
+tick di MetaTrader.
+\end{perche}
+
+\noindent
+Un periodo più lungo della storia scaricata è «—», non un numero ricavato da ciò
+che c'è. Senza la chiave di Finnhub l'elenco live mostra l'ultima barra
+giornaliera e lo dice. Un simbolo non scaricato non ha una pagina: risponde
+\cod{404} con l'invito a scaricarlo.
+
+\noindent
+Prove: \file{tests/prova\_asset\_universe.py} (la sezione~K tiene fermi i
+controvalori: nessun asset copre da solo la heatmap) e
+\file{tests/e2e\_asset\_universe.js}, con
+\cod{studio\_finto.py --universo} e un Yahoo finto.

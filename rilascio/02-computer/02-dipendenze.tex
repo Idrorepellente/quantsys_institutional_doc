@@ -32,6 +32,16 @@ chiede \file{requirements.txt}, e la build si ripete uguale anche su un altro
 computer.
 \end{perche}
 
+\begin{attenzione}{Un ambiente di prima va aggiornato}
+\file{requirements.txt} cambia con le versioni, e una libreria che manca
+dall'ambiente manca dall'app. L'esempio vero: \pkg{MetaTrader5} era fra le
+righe facoltative, la build riusciva lo stesso e le copie installate non
+potevano usare un conto vero. Ora è un requisito (solo su Windows, dove il
+pacchetto esiste) e senza la build si ferma. Dopo ogni \cod{git pull}, prima
+di costruire, si rilancia \cod{python -m pip install -r requirements.txt}: se
+non è cambiato niente dura pochi secondi.
+\end{attenzione}
+
 \begin{nota}{«L'esecuzione di script è disabilitata nel sistema»}
 È la protezione di PowerShell che, all'inizio, non esegue nessuno script,
 nemmeno quello che attiva l'ambiente. Si allenta una volta, solo per il tuo

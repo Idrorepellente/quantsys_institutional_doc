@@ -1,0 +1,82 @@
+% ===========================================================================
+%  rilascio/07-casi/05-linux.tex
+% ===========================================================================
+\section{La versione per Linux}\label{sez:linux}
+
+Il pacchetto è un'AppImage: un file solo, che si avvia senza installare niente e
+si aggiorna da sé come l'installer di Windows. Si costruisce su Linux, e non
+serve un altro computer: basta WSL2, il Linux dentro Windows. Non c'è firma da
+fare. MetaTrader~5 esiste solo per Windows: su Linux l'app lo dice, e restano la
+simulazione e tutto il resto.
+
+\subsection{Preparare WSL2, una volta}
+
+\begin{pratica}{Ubuntu 22.04 dentro Windows}
+\begin{enumerate}
+  \item Da PowerShell \cod{wsl --install -d Ubuntu-22.04}, poi si apre Ubuntu e
+        si sceglie un utente.
+  \item Dentro Ubuntu: Python~3.13 (dal repository \emph{deadsnakes}, con
+        \cod{-venv} e \cod{-dev}; la 3.13.7 o successiva), Node.js~22 (da
+        NodeSource), \cod{git} e \cod{build-essential}.
+  \item Una copia del progetto nel disco di Linux, non in \file{/mnt/c}, dove
+        tutto è molto più lento:
+\end{enumerate}
+\end{pratica}
+
+\begin{codiceInterno}{console}{Dentro Ubuntu, una volta}{}
+git clone /mnt/c/percorso/del/progetto ~/lyra
+cd ~/lyra
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt pyinstaller
+cd dashboard/electron && npm ci
+\end{codiceInterno}
+
+\begin{perche}{Perché proprio la 22.04}
+Il backend congelato parte solo dove la libreria di sistema (\pkg{glibc}) è
+uguale o più nuova di quella del computer che l'ha costruito. Costruito sulla
+22.04 parte sulla 22.04 e sulle successive, su Debian~12 e sulle Fedora e Mint
+recenti; costruito su una distribuzione più nuova escluderebbe le altre.
+\end{perche}
+
+\subsection{A ogni versione}
+
+Dalla stessa finestra di PowerShell, dopo il commit e il push:
+
+\begin{codiceInterno}{console}{Windows, poi Linux, poi la pubblicazione}{build/release.py}
+python build/release.py 1.2.0 --publish --keep-draft
+
+$env:WSLENV = "GH_TOKEN/u:LYRA_SITE_DIR/p"     # token e sito, anche a Linux
+wsl -d Ubuntu-22.04 -- bash -c "cd ~/lyra && git fetch -q && git reset -q --hard origin/main && .venv/bin/python build/release.py 1.2.0 --publish --keep-draft"
+
+python build/release.py --finish-draft 1.2.0 --notes note-versioni/1.2.0.md
+\end{codiceInterno}
+
+\noindent
+Il \cod{git reset} riguarda solo la copia dentro Linux: \file{release.py} ci
+scrive il numero della versione, e senza il \cod{pull} dopo andrebbe in
+conflitto. \cod{--allow-unsigned} lì non serve.
+
+\begin{nota}{Con un secondo computer, invece}
+Gli stessi comandi, in \cod{bash}. Il token si inserisce senza lasciarne traccia
+nella storia dei comandi: \cod{read -rs GH\_TOKEN \&\& export GH\_TOKEN}. Il
+controllo del sito l'ha già fatto Windows sullo stesso commit:
+\cod{--skip-site-check}. La versione della distribuzione decide su quali altre
+l'AppImage parte.
+\end{nota}
+
+\subsection{Che cosa dire a chi la scarica}
+
+\begin{itemize}
+  \item Il file va reso eseguibile (\cod{chmod +x Lyra-1.2.0.AppImage}, o la
+        casella nelle proprietà) e si apre con un doppio clic.
+  \item Serve \pkg{libfuse2}, che le distribuzioni recenti non installano più da
+        sole. Su Ubuntu~24.04: \cod{sudo apt install libfuse2t64}; sulla 22.04 il
+        pacchetto è \cod{libfuse2}.
+  \item Su Ubuntu~24.04 e successive il doppio clic può non aprire niente: il
+        sistema blocca la sandbox di Chromium dentro le AppImage. Dal terminale,
+        l'errore è «The SUID sandbox helper binary was found, but is not
+        configured correctly». Con \cod{./Lyra-1.2.0.AppImage --no-sandbox}
+        parte.
+  \item \pulsante{Restart}, in \percorso{Settings \freccia Hardware
+        acceleration}, chiude l'app senza riaprirla: la si riapre a mano.
+\end{itemize}

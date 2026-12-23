@@ -104,9 +104,9 @@ npm run dev
 \noindent
 Il sito ha bisogno di un Postgres e delle proprie variabili d'ambiente
 (\cod{DATABASE\_URL}, \cod{NEXTAUTH\_SECRET}, le chiavi Stripe e SMTP). In
-produzione queste non stanno in un file: si gestiscono dal pannello del
-sito, ed è lo stesso meccanismo che poi le passa alla metà locale attraverso
-il canale~\num{2} (\vediSez{due-meta}).
+produzione queste non stanno in un file: si impostano nel pannello di chi
+ospita il sito, e lì restano. La metà locale non le riceve
+(\vediSez{due-meta}).
 
 \begin{pratica}{Il giro minimo per vedere qualcosa}
 \begin{enumerate}
@@ -114,9 +114,8 @@ il canale~\num{2} (\vediSez{due-meta}).
   \item \file{python scripts/download\_d1.py} --- scarica un po' di dati
         giornalieri (\vediSez{dati}).
   \item \file{python scripts/run\_dashboard.py}
-  \item Nel browser: \voce{Run} \freccia{} una strategia \freccia{}
-        \pulsante{Run backtest}. Alla fine compare uno stream in
-        \voce{Streams}.
+  \item Nel browser: \percorso{Streams \freccia Run backtest}, una strategia,
+        \pulsante{Run}. Alla fine compare uno stream in \voce{Streams}.
 \end{enumerate}
 Senza il passo~\num{2} l'applicazione parte e le pagine sono vuote: non è un
 errore, è che non c'è niente da mostrare.

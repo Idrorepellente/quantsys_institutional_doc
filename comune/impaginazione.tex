@@ -47,6 +47,36 @@
 %  (lettere allargate di un soffio) aiuta le righe piene di codice.
 \usepackage[protrusion = true, expansion = true, final]{microtype}
 
+% --- la pagina finisce dove finisce il testo -----------------------------------
+%  Con il fondo allineato (il comportamento del libro a due facciate) TeX
+%  allarga gli spazi attorno a figure, tabelle e riquadri per arrivare in
+%  fondo: in documenti che ne sono pieni la pagina si riempiva di vuoti fra un
+%  paragrafo e l'altro. Il fondo è libero in tutti i documenti.
+\raggedbottom
+%  Con il fondo libero, però, la penalità negativa che LaTeX mette davanti a
+%  ogni titolo (\@secpenalty, -300) rende quel punto il migliore per andare a
+%  capo pagina anche a metà foglio: un titolo seguito da una tabella finiva
+%  sulla pagina dopo lasciando mezza pagina vuota. A zero, la pagina va a capo
+%  davanti a un titolo solo quando quello che segue non ci sta.
+\makeatletter
+\@secpenalty = 0
+\makeatother
+
+%  Le figure stanno con il testo che le racconta. Con i valori di LaTeX una
+%  figura alta mezza pagina bastava a prendersi una pagina intera, vuota per
+%  l'altra metà: qui una pagina di sole figure deve essere quasi piena, e
+%  comincia dall'alto come le altre.
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.86}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+
 % --- testate e piè di pagina ---------------------------------------------------
 %  Testata: il capitolo a sinistra, la sezione a destra, sopra un filetto
 %  sottile. Piè: il numero di pagina all'esterno, il nome del documento

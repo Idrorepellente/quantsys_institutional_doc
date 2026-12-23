@@ -3,38 +3,43 @@
 % ===========================================================================
 %
 %  Sono i colori del PRODOTTO, non colori scelti per la documentazione: gli
-%  stessi di dashboard/static/css/ui-system.css nel tema chiaro (inchiostro,
-%  pannelli, bordi, il blu della selezione) e del sito, che è monocromo.
-%  Documentare un prodotto con i colori di qualcun altro costringe chi legge a
-%  tradurre due volte: il blu di un rimando qui e il blu di una riga scelta
-%  nell'app sono la stessa cosa, e si deve vedere.
+%  stessi di dashboard/static/css/nitido/nitido-token.css nel tema chiaro
+%  (inchiostro, perla, bordi, il ciano). Documentare un prodotto con i colori
+%  di qualcun altro costringe chi legge a tradurre due volte: il ciano di un
+%  rimando qui e quello di una voce scelta nell'app sono la stessa cosa, e si
+%  deve vedere.
 %
-%  Un solo accento, il blu. Il verde dei numeri in utile e il ruggine di
-%  quelli in perdita compaiono solo dove significano quello (e nei riquadri
-%  «In pratica» e «Attenzione», che dicono «fai» e «qui si rompe»).
+%  Un solo accento, il ciano, in due toni come nell'app: quello profondo per
+%  ciò che si legge (numeri, rimandi, etichette), quello luminoso per ciò che
+%  non è testo (i pulsanti, la costola della copertina). Il verde dei numeri
+%  in utile e il ruggine di quelli in perdita compaiono solo dove significano
+%  quello (e nei riquadri «In pratica» e «Attenzione», che dicono «fai» e
+%  «qui si rompe»).
 %
 %  Chi cambia la tavolozza del prodotto cambia QUESTO file e nient'altro:
 %  nessun altro file della documentazione nomina un colore per esteso.
 % ===========================================================================
 \RequirePackage{xcolor}
 
-% --- i colori di base (ui-system.css, tema chiaro) --------------------------
-\definecolor{lyraInchiostro}{HTML}{14171D}  % testo, titoli (il fondo del tema scuro)
-\definecolor{lyraAccento}{HTML}{1E4D8C}     % blu della selezione: l'unico accento
-\definecolor{lyraPannello}{HTML}{F4F6F9}    % fondo dei riquadri e del codice
-\definecolor{lyraCampo}{HTML}{ECEFF4}       % fondo del codice dentro una frase
-\definecolor{lyraBordo}{HTML}{D3D9E2}       % bordi dei campi e delle cornici
+% --- i colori di base (nitido-token.css, tema chiaro) -----------------------
+\definecolor{lyraInchiostro}{HTML}{17212B}  % testo, titoli (--text)
+\definecolor{lyraAccento}{HTML}{007794}     % il ciano profondo, che si legge (--accent)
+\definecolor{lyraSegnale}{HTML}{12A8C9}     % il ciano luminoso, per ciò che non è testo
+\definecolor{lyraSuSegnale}{HTML}{04232C}   % il testo sopra il ciano luminoso
+\definecolor{lyraPannello}{HTML}{F6F8FA}    % fondo dei riquadri e del codice (--bg)
+\definecolor{lyraCampo}{HTML}{EDF1F4}       % fondo del codice dentro una frase
+\definecolor{lyraBordo}{HTML}{D6DCE2}       % bordi dei campi e delle cornici
 \definecolor{lyraPositivo}{HTML}{0F7A62}    % numeri in utile
 \definecolor{lyraNegativo}{HTML}{9A3412}    % numeri in perdita
 
 % --- i pastelli, per distinguere gli strati nelle figure --------------------
-%  Tenui e freddi, accanto al blu: in una figura dicono «strato», non
-%  «importante» (stile-tikz.tex dice quale strato è quale colore).
-\definecolor{lyraCielo}{HTML}{DFE9F6}
-\definecolor{lyraMenta}{HTML}{DDF0E7}
-\definecolor{lyraPesca}{HTML}{F8E6DA}
-\definecolor{lyraLavanda}{HTML}{E7E3F6}
-\definecolor{lyraCrema}{HTML}{F7F0D8}
+%  Tenui, accanto al ciano: in una figura dicono «strato», non «importante»
+%  (stile-tikz.tex dice quale strato è quale colore).
+\definecolor{lyraCielo}{HTML}{DCF1F6}
+\definecolor{lyraMenta}{HTML}{DEF0E6}
+\definecolor{lyraPesca}{HTML}{F9E7DA}
+\definecolor{lyraLavanda}{HTML}{E8E5F7}
+\definecolor{lyraCrema}{HTML}{F8F1DA}
 
 % --- derivati ---------------------------------------------------------------
 %  Si ricavano dai precedenti invece di essere scritti a mano: cambiando un

@@ -41,10 +41,13 @@
   \item Se sono cambiate le query: il manifesto rigenerato e il sito
         pubblicato, \emph{prima} (\vediSez{prima-sito}).
   \item Le note, in inglese, in \file{note-versioni/X.Y.Z.md}.
-  \item Una finestra di PowerShell nuova: l'ambiente attivo,
-        \cod{GH\_TOKEN}, le variabili della firma.
+  \item Una finestra di PowerShell nuova: l'ambiente attivo e aggiornato
+        (\cod{pip install -r requirements.txt}), \cod{GH\_TOKEN}, le variabili
+        della firma.
   \item \cod{python build/release.py X.Y.Z --publish --notes \ldots}, fino a
-        «Fatto.» (\vediSez{rilascio}).
+        «Fatto.» (\vediSez{rilascio}); con più sistemi, \cod{--keep-draft} su
+        ciascuno, uno dopo l'altro, e alla fine \cod{--finish-draft}
+        (\vediSez{sistemi}).
   \item Su una copia installata: \pulsantesec{Check now}, poi
         \pulsante{Restart and update} (\vediSez{dopo}).
   \item Il commit di \file{package.json}, \file{package-lock.json} e delle

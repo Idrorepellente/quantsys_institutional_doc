@@ -1,0 +1,32 @@
+% ===========================================================================
+%  rilascio/07-casi/06-logo.tex
+% ===========================================================================
+\section{Cambiare il logo}\label{sez:cambiare-logo}
+
+Il logo è un file: \file{dashboard/static/img/logo.svg}. Le pagine dell'app
+usano quello; l'icona del programma, quella nelle schede del browser, la
+schermata d'avvio e il segno nella finestra dell'aggiornamento si disegnano da
+lui.
+
+\begin{codiceInterno}{console}{Un logo nuovo}{scripts/genera\_logo.py}
+python scripts/genera_logo.py nuovo-logo.svg
+\end{codiceInterno}
+
+\begin{itemize}
+  \item Un \file{.svg}, o un \file{.png} con il fondo trasparente. I margini
+        vuoti si tolgono da soli.
+  \item Di un colore solo, lo tinge l'app: chiaro sullo scuro, scuro sul chiaro.
+        A più colori resta com'è, e deve leggersi su tutti e due.
+  \item Un logo che non si può usare viene rifiutato con il motivo, e quello di
+        prima resta.
+  \item Se il file lo si sostituisce a mano va bene lo stesso: le icone si
+        rifanno alla prima build, al primo rilascio o al primo avvio dai
+        sorgenti, e una riga lo dice. Le icone nuove vanno nel commit con lui.
+\end{itemize}
+
+\begin{attenzione}{Tre copie che non si aggiornano da sole}
+Il sito, il README del repository delle release e questa documentazione
+(\file{comune/logo.png}) hanno la loro. E Windows tiene in memoria le icone: su
+un computer che aveva già \Lyra{} quella vecchia può restare sul desktop fino al
+riavvio.
+\end{attenzione}

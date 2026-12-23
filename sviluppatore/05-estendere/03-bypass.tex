@@ -42,7 +42,7 @@ Runner & \file{execution/run\_walkforward.py} &
 
 \begin{codiceInterno}{python}{Il contratto, nel docstring del descrittore}{strategies/descriptor.py:45}
     def build(params, checkpoint=None) -> pandas.Series:
-        ...   # rendimenti DAILY (frazione), indice di date, niente lookahead
+        ...   # DAILY returns (fractions), indexed by date, no look-ahead
 
     DESCRIPTOR = StrategyDescriptor(
         name="my_pipeline", description="...", bypass=True, build=build,
@@ -59,12 +59,11 @@ Il descrittore controlla la coerenza in \cod{\_\_post\_init\_\_}: con
 \cod{pnl\_daily} e il file dello stream, se non è dichiarato, è quello che
 avevano gli approcci --- così i risultati già calcolati restano validi:
 
-\begin{codiceInterno}{python}{Il file predefinito dei risultati}{strategies/descriptor.py:91}
-def percorso_bypass(nome: str) -> str:
-    """Il file dei risultati di una strategia con bypass, se non ne dichiara
-    uno: lo stesso che avevano gli approcci, cosi' i risultati gia' calcolati
-    restano validi."""
-    return f"output/strategies/{nome}_pnl_daily.parquet"
+\begin{codiceInterno}{python}{Il file predefinito dei risultati}{strategies/descriptor.py:100}
+def bypass_path(name: str) -> str:
+    """The results file of a strategy with bypass that does not declare one: the same
+    the approaches had, so the results already computed stay valid."""
+    return f"output/strategies/{name}_pnl_daily.parquet"
 \end{codiceInterno}
 
 \noindent
@@ -107,9 +106,9 @@ strategia, accettando un secondo argomento:
 
 \begin{codiceInterno}{python}{I passi di una build}{execution/checkpoint\_passi.py:17}
        def build(params, checkpoint=None):
-           for anno in anni:
-               modello = checkpoint.step(f"modello_{anno}", lambda: addestra(anno))
-               checkpoint.progress(i, len(anni), f"year {anno}")
+           for i, year in enumerate(years, 1):
+               model = checkpoint.step(f"model_{year}", lambda: train(year))
+               checkpoint.progress(i, len(years), f"year {year}")
 \end{codiceInterno}
 
 \noindent

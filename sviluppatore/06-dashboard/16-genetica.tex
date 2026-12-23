@@ -22,7 +22,11 @@ suoi backtest sono veloci.
 \file{genetic/riaddestra.py} & Il ritraining dal vivo, con le stesse
   funzioni. \\
 \file{genetic/export.py} & Lo \file{strategy.py} generato (modello
-  \cod{MODELLO = 2}) e \file{gp\_piano.py}. \\
+  \cod{MODELLO = 3}) e \file{gp\_schedule.py}. \\
+\file{genetic/file\_strategia.py} & I file di dati della strategia: i nomi,
+  e le chiavi in inglese dentro il file. \\
+\file{genetic/disponibilita.py} & Quali asset hanno i dati a ogni
+  timeframe. \\
 \rigaTenue
 \file{genetic/aggiorna\_installate.py} & Le strategie installate prima,
   portate al modello di oggi all'avvio. \\
@@ -91,22 +95,42 @@ ritraining e la tabella dei ritraining (\voce{Retrainings} nel riquadro dei
 risultati). Il filtro di approvazione usa l'evaluation dell'ultima finestra e
 il fuori campione.
 
+\subsection{Il timeframe, dal giorno al secondo}
+
+Il selettore è unità più valore (\file{static/js/genetic\_timeframe.js}). Per
+ogni valore il server dice quanti asset dell'universo scelto hanno i dati
+(\simbolo{timeframes\_ok}, \file{genetic/disponibilita.py}): quelli che nessuno
+ha sono spenti con il perché, e con dati parziali l'evoluzione usa chi li ha.
+Un'evoluzione senza dati finisce con lo stato \cod{nodata}, che non è un
+errore. Sotto il minuto:
+
+\begin{itemize}
+  \item le quote di training, evaluation e test contano le barre
+        (\cod{in\_barre=True} in \file{genetic/finestre.py}): due sedute con una
+        notte in mezzo lasciavano l'evaluation vuota;
+  \item la fitness misura lo Sharpe minuto per minuto, annualizzato con i
+        minuti di dati per giorno: al giorno, su storie di ore, valeva \num{0}
+        per tutti;
+  \item la pagina dice sotto il selettore che dal vivo il calcolo può durare più
+        della barra (\vediSez{timeframe}).
+\end{itemize}
+
 \subsection{Il piano nella strategia}
 
-La strategia installata porta il suo piano in \file{gp\_piano.py}: una
+La strategia installata porta il suo piano in \file{gp\_schedule.py}: una
 funzione per ritraining, ognuna con la data da cui vale
-(\simbolo{build\_piano\_module}). A ogni barra si usa l'espressione in
+(\simbolo{build\_schedule\_module}). A ogni barra si usa l'espressione in
 vigore; prima della prima data la strategia resta fuori. Il
 \cod{DESCRIPTOR} ha \cod{tags=["genetic"]} e
 \cod{maintenance.retrain\_every\_days} uguale a $t$;
-\file{gp\_riaddestramento.json} tiene i settaggi con cui è nata.
+\file{gp\_retraining.json} tiene i settaggi con cui è nata.
 
 \subsection{Il ritraining dal vivo}
 
 Un runner che fa girare una strategia genetica la riaddestra da sé ogni $t$
 (\file{genetic/riaddestra.py}), come nella simulazione: sugli ultimi $W$ di
 dati del deposito e del live, con gli stessi settaggi, partendo dalla
-strategia in vigore. La nuova espressione si aggiunge a \file{gp\_piano.py}
+strategia in vigore. La nuova espressione si aggiunge a \file{gp\_schedule.py}
 con la data di adesso: il passato resta com'era, e lo stream ricostruito
 rigioca le espressioni di allora.
 
@@ -173,7 +197,9 @@ Fino al modello~1 lo \file{strategy.py} generato ricalcolava a ogni barra
 tutte le primitive sulle barre fino a lì: un backtest di anni rifaceva il
 lavoro dell'evoluzione migliaia di volte. Dal modello~2 le primitive si
 calcolano una volta per asset, e ogni espressione del piano sul suo tratto:
-stessi segnali, backtest circa \num{160} volte più veloci.
+stessi segnali, backtest circa \num{160} volte più veloci. Il modello~3 cambia
+solo le parole: nomi, commenti e file in inglese (\vediSez{confine-inglese}),
+gli stessi numeri.
 
 Le strategie installate prima si rigenerano all'avvio
 (\simbolo{prepare} in \file{core/workspace.py} chiama
@@ -183,8 +209,8 @@ mutazioni, data del primo ritraining, classi di asset. Il file nuovo si
 confronta con il vecchio (intestazione, \cod{DESCRIPTOR}, primitive,
 soglia, classi), e lo stesso per \file{gp\_primitives.py}; se qualcosa non
 torna --- un modello ancora più vecchio, un file toccato a mano --- la
-strategia resta com'è: più lenta, non diversa. I file di prima restano in
-\file{.lyra/genetiche\_modello\_1/<cartella>/}.
+strategia resta com'è: stessi numeri, i nomi di prima. I file di prima restano
+in \file{.lyra/genetiche\_modello\_<n>/<cartella>/}.
 
 \subsection{Riprendere un'evoluzione}
 

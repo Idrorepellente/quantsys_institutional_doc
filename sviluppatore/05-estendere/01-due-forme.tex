@@ -77,8 +77,8 @@ predefinito:
         if descriptor.name != name:
             ...
             # il file dei risultati predefinito segue il nome della cartella
-            if descriptor.bypass and descriptor.output_path_pattern == percorso_bypass(descriptor.name):
-                descriptor.output_path_pattern = percorso_bypass(name)
+            if descriptor.bypass and descriptor.output_path_pattern == bypass_path(descriptor.name):
+                descriptor.output_path_pattern = bypass_path(name)
             descriptor.name = name
 \end{codiceInterno}
 

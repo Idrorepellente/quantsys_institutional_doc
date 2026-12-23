@@ -16,10 +16,10 @@ entrambe \cod{trend\_vol}, con parametri diversi.
 
 \begin{codiceInterno}{python}{Il contratto della regola}{regime/logics/\_\_init\_\_.py:9}
     META = {
-        "key": "mia_regola",
-        "label": "La mia regola",
-        "description": "a cosa serve",
-        "defaults": {"finestra": 60},
+        "key": "my_rule",
+        "label": "My rule",
+        "description": "what it is for",
+        "defaults": {"window": 60},
     }
 
     def compute(close: pd.Series, p: dict) -> pd.Series:
@@ -91,15 +91,15 @@ META = {
               r"(EUR|USD|GBP|JPY|CHF|AUD|NZD|CAD|SEK|NOK)$",
               r"^[A-Z]{3}/[A-Z]{3}$",
               r"^DXY$"],
-    "priority": 10,          # valutato per primo: pattern molto specifico
+    "priority": 10,          # evaluated first: a very specific pattern
     "enabled": True,
     "params": {
         "vol_window": 21,
         "min_obs": 252,
-        # banda ampia + isteresi lunga: un regime deve essere uno STATO, non
-        # una reazione. Valori strutturali, non tarati sui dati.
-        "calm_quantile": 0.30,      # sotto questo quantile: risk-on
-        "stress_quantile": 0.80,    # sopra questo quantile: risk-off
+        # wide band + long hysteresis: a regime has to be a STATE, not a reaction.
+        # Structural values, not tuned on the data.
+        "calm_quantile": 0.30,      # below this quantile: risk-on
+        "stress_quantile": 0.80,    # above this quantile: risk-off
         "hysteresis_days": 10,
     },
 }
@@ -131,7 +131,7 @@ compare con un nome e si cerca con un altro.
 I \cod{params} dichiarati dal mercato scavalcano i \cod{defaults} dichiarati
 dalla regola, e il punto in cui accade è uno solo:
 
-\begin{codiceInterno}{python}{Dove i due artefatti si incontrano}{regime/logics/\_\_init\_\_.py:99}
+\begin{codiceInterno}{python}{Dove i due artefatti si incontrano}{regime/logics/\_\_init\_\_.py:126}
 def apply(logic_key: str, close, params: dict | None = None):
     if logic_key not in REGISTRY:
         raise KeyError(f"unknown regime rule: '{logic_key}' "
@@ -142,13 +142,24 @@ def apply(logic_key: str, close, params: dict | None = None):
     return entry["fn"](close, p)
 \end{codiceInterno}
 
+\subsection{Dall'agente e dal marketplace}
+
+Una regola arriva nel registro anche senza scriverla a mano. L'agente la scrive
+come gli altri artefatti (zona \file{regime/logics/} di
+\file{dashboard/agent.py}) e chiama \simbolo{reload\_logics}: compare subito in
+\percorso{Settings \freccia Market rules \freccia Rules}. Sul marketplace è il
+tipo \cod{REGIME}: si vende da sola, e viaggia con un progetto insieme ai
+mercati delle classi che il progetto usa (\vediSez{pacchetti-completi}). Una
+regola comprata non prende mai il posto di una con la stessa chiave: la
+propria vince, e si sceglie prima di installare.
+
 \begin{pratica}{Aggiungere un regime}
 \begin{enumerate}
-  \item \file{regime/logics/mia\_regola.py}: \cod{META} di soli letterali con
+  \item \file{regime/logics/my\_rule.py}: \cod{META} di soli letterali con
         \cod{key} uguale al nome del file, e \cod{compute(close, p)} che
         restituisce \cod{'bull'}/\cod{'neutral'}/\cod{'bear'} allineati a
         \cod{close}, causali, con isteresi.
-  \item \file{regime/markets/mio\_mercato.py}: \cod{META} con almeno
+  \item \file{regime/markets/my\_market.py}: \cod{META} con almeno
         \cod{key} e \cod{logic}; la regola nominata deve \emph{già} esistere.
   \item Scaricare le serie dei driver:
         \file{python scripts/download\_regime\_drivers.py}.

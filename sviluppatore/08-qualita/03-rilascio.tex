@@ -1,6 +1,7 @@
 % ===========================================================================
 %  sviluppatore/08-qualita/03-rilascio.tex
 % ===========================================================================
+\lyraPosto{0.3\textheight}
 \section{Impacchettare e rilasciare}\label{sez:rilascio}
 
 \subsection{Un comando solo}
@@ -19,9 +20,21 @@ l'installatore per il sistema corrente (\file{.exe}, \file{.dmg},
 \file{AppImage}). Servono Python~3.13, dalla 3.13.7, con le dipendenze del
 progetto e \pkg{pyinstaller}, e Node.js~18 o successivo; ogni build produce
 il pacchetto del sistema su cui gira, quindi l'installatore per Windows si fa
-su Windows e il \file{.dmg} su un Mac. Con CPython 3.13.6 la build si ferma
+su Windows, l'\file{AppImage} su Linux (basta WSL2 sullo stesso PC) e il
+\file{.dmg} su un Mac. Con CPython 3.13.6 la build si ferma
 prima di PyInstaller (\simbolo{check\_python\_tls}): un'app costruita con lui
 non si collegherebbe mai a dxFeed né a Finnhub (\vediSez{tempo-reale-apertura}).
+
+\noindent
+Prima di costruire, \file{build\_app.py} controlla altre due cose. Che le icone,
+la schermata d'avvio e i segni dell'installer vengano dal logo di adesso, e se no
+le rifà (\simbolo{allinea\_logo}, \vediSez{logo}). E, su Windows, che
+\pkg{MetaTrader5} si importi (\simbolo{check\_metatrader5}): è fra i requisiti
+con il marcatore \cod{sys\_platform == "win32"}, ma un ambiente di prima può non
+averlo, e senza il pacchetto l'app installata si costruiva lo stesso, senza il
+conto reale. Che cosa dire quando manca lo decide
+\file{live/brokers/mt5\_modulo.py}: chi ha l'app installata non deve leggere di
+\cod{pip}.
 
 \subsection{Che cosa entra nel pacchetto}
 
@@ -45,8 +58,9 @@ porta anche le due guide dell'agente che stanno fuori da quelle cartelle,
 \file{indicators/INDICATOR\_TEMPLATE.md} e \file{regime/GUIDE\_REGIMI.md}:
 l'agente legge le guide dal codice installato (\vediSez{agente}), e prima,
 nell'app installata, quelle due non le aveva. Porta anche il testo di
-\file{data/fonti/}, perché lo Studio mostri le porte di sistema nell'app
-installata (\vediSez{fonte-studio}).
+\file{data/sources/}, perché lo Studio mostri le porte di sistema nell'app
+installata (\vediSez{fonte-studio}), e la guida delle fonti
+(\file{DATA\_SOURCE\_TEMPLATE.md}).
 
 \subsection{La firma}
 
@@ -93,7 +107,7 @@ python build/prova_app_installata.py dist/lyra-backend
 
 \noindent
 Uno spazio di lavoro nuovo, un impostore sulla \num{5000} che risponde
-\cod{403} a tutto come AirPlay, e \num{33} controlli: porta libera e
+\cod{403} a tutto come AirPlay, e \num{35} controlli: porta libera e
 identità del server, gettone e \cod{Host}, il backtest di una strategia
 scritta dall'utente fino ai risultati con l'eseguibile come interprete, gli
 script del sistema trovati nel pacchetto, gli artefatti solo dallo spazio di
@@ -108,8 +122,10 @@ lightweight-charts, CodeMirror, il generatore di QR) sono in
 \file{dashboard/static/vendor/}, con la versione nel percorso: l'app non
 chiede nulla alla rete per disegnare. Lightweight Charts (5.3.0) ha
 accanto \file{LICENSE} e \file{NOTICE}: la licenza chiede di nominare
-TradingView con un collegamento, e il logo che la libreria mette sui grafici
-(\cod{attributionLogo}) resta acceso apposta.
+TradingView con un collegamento. Il logo sui grafici è spento
+(\cod{attributionLogo: false}), e l'attribuzione sta in fondo al pannello delle
+impostazioni della View e sotto il grafico di ogni asset: chi li tocca non la
+tolga.
 
 \subsection{Dove finiscono i dati dell'utente}
 
@@ -190,7 +206,8 @@ Le beta (\cod{1.1.0-beta.1}) escono come pre-release e le ricevono solo le
 copie su una beta, che poi passano alla finale; solo \cod{-beta.N} e
 \cod{-alpha.N}, perché \pkg{electron-updater} con altri nomi (\cod{-rc.1})
 non porta mai quelle copie alla finale. Con più sistemi nella stessa versione,
-\cod{--keep-draft} su ciascuno e \cod{--finish-draft X.Y.Z} alla fine.
+\cod{--keep-draft} su ciascuno e \cod{--finish-draft X.Y.Z} alla fine, una build
+dopo l'altra: due insieme possono creare due bozze, e se ne pubblica una sola.
 
 \subsection{Il caricamento che riprende}\label{sez:rilascio-caricamento}
 

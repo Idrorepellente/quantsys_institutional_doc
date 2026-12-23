@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/overlays.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: overlays/OVERLAY_TEMPLATE.md dell'app (sha256 bc743391f748).
+%  Fonte: overlays/OVERLAY_TEMPLATE.md dell'app (sha256 f8bcf7c20f38).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -57,7 +57,7 @@ Allowed imports: the same as all artifact code, which runs in Lyra's sandbox
 scikit-learn estimators), the computational standard library (\cod{math},
 \cod{statistics}, \cod{typing}, \cod{logging}, ...) and Lyra's SDK (\cod{core.node\_data},
 \cod{reporting.metrics}, ...). Forbidden: files (\cod{open}, \cod{pathlib}, \cod{pd.read\_*}),
-\cod{os}, \cod{sys}, network (a local model is asked through \cod{core.llm\_locale.ask}),
+\cod{os}, \cod{sys}, network (a local model is asked through \cod{core.local\_llm.ask}),
 \cod{eval}/\cod{exec}.
 
 \chapter{Conforming example}\label{overlay:conforming-example}
@@ -241,7 +241,7 @@ declares the category it reads (\mdCodiceLungo{\textquotedbl{}required\_\allowbr
 and its cadence, and reads it through the SDK
 (\mdCodiceLungo{core.\allowbreak{}node\_\allowbreak{}data.\allowbreak{}daily\_\allowbreak{}total(\allowbreak{}\textquotedbl{}news\_\allowbreak{}volume\textquotedbl{},\allowbreak{} \textquotedbl{}articles\textquotedbl{})}: for every day, the
 sum over all the files and how many files have that day), in backtest and
-live. The category has its own source (\cod{data/fonti/news\_volume.py}: the
+live. The category has its own source (\mdCodiceLungo{data/\allowbreak{}sources/\allowbreak{}news\_\allowbreak{}volume.\allowbreak{}py}: the
 articles GDELT counts, the same number in the archive and live), which the
 system keeps up to date --- no port needed.
 

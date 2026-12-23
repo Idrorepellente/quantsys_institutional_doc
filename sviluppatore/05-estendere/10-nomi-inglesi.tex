@@ -1,0 +1,92 @@
+% ===========================================================================
+%  sviluppatore/05-estendere/10-nomi-inglesi.tex
+% ===========================================================================
+\section{Il confine in inglese}\label{sez:confine-inglese}
+
+Il codice di Lyra è scritto in italiano: nomi, commenti, registri interni,
+prove. Quello che un artefatto importa, riceve o si vede scrivere è in inglese,
+senza eccezioni: l'SDK, il contratto delle fonti, i modelli di Studio, il codice
+dei blocchi e della genetica, la libreria, le guide, i prompt dell'agente e i
+messaggi che un backtest stampa. Un artefatto si vende e si compra, lo legge chi
+non parla italiano e lo prende a esempio un modello che ne scrive un altro: un
+\cod{guardia.installa()} in un modello finisce in tutte le strategie che ne
+nascono.
+
+\begin{center}
+\begin{tabular}{@{}L{48mm}L{90mm}@{}}
+\toprule
+\textbf{Il confine} & \textbf{Dove si passa da una lingua all'altra} \\
+\midrule
+\rigaTenue
+SDK (\vediSez{sandbox}) & \file{core/guard.py}, \file{core/local\_llm.py},
+  \file{data/storage.py}, \file{data/yahoo.py}, \file{data/source\_api.py},
+  \file{data/heatmap\_series.py}, \file{data/footprint\_series.py}: moduli
+  piccoli, in inglese, sopra il codice interno \\
+Contratto delle fonti & \file{data/fonti/\_confine.py}: \cod{announce},
+  \cod{progress}, \cod{should\_stop}, le chiavi di \cod{info}, dei risultati e
+  di \cod{download\_info} \\
+\rigaTenue
+File di una strategia genetica & \file{genetic/file\_strategia.py}:
+  \file{gp\_schedule.py}, \file{gp\_retraining.json}, \file{gp\_meta.json} e le
+  loro chiavi \\
+Codice generato & i compilatori dei blocchi (\file{adapters/}),
+  \file{genetic/export.py}, i modelli di Studio, il lanciatore
+  (\simbolo{sandbox.lanciatore}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Il codice interno continua a usare le sue chiavi: il passaggio avviene in un
+posto solo per confine, quando si legge e quando si scrive.
+
+\subsection{I nomi di prima}
+
+Fino al 22 dicembre 2026 una parte di quei nomi era in italiano, e artefatti
+scritti allora stanno sui computer di chi usa l'app e nel marketplace. Restano
+validi:
+
+\begin{itemize}
+  \item i moduli di prima rimandano ai nuovi (\file{core/llm\_locale.py},
+        \file{data/heatmap\_serie.py}, \file{data/footprint\_serie.py},
+        \file{data/fonti/rete.py}, \file{data/scarica\_yahoo.py}), e l'analisi
+        del codice li ammette: sono elencati, uno per uno, in
+        \cod{SDK\_NOMI\_DI\_PRIMA} (\file{core/analisi\_codice/regole.py});
+  \item una fonte con \cod{annuncia}, \cod{avanzamento} e \cod{ferma} gira come
+        prima: \file{\_confine.py} guarda quali nomi chiede.
+\end{itemize}
+
+\noindent
+All'avvio (\simbolo{core.workspace.prepare}) ciò che Lyra stessa aveva scritto
+si aggiorna da sé, e nessun calcolo cambia: i lanciatori
+(\simbolo{sandbox.rinnova\_lanciatori}), le strategie genetiche
+(\file{genetic/aggiorna\_installate.py}, con la copia in
+\file{.lyra/genetiche\_modello\_<n>/}), i moduli compilati dai blocchi
+(\file{adapters/compilati\_in\_inglese.py}), le copie della libreria e delle
+guide che nessuno ha toccato (\file{core/libreria\_rinnovata.py}, con le
+impronte di prima in \file{libreria\_rinnovi.json}). Ciò che la persona ha
+cambiato, e ciò che ha comprato, resta com'è.
+
+\subsection{La prova}
+
+\file{tests/prova\_nomi\_inglesi.py} guarda solo il confine --- superficie
+dell'SDK, modelli, codice generato davvero dai compilatori, libreria, guide,
+prompt --- e fallisce se ci torna una parola italiana. Le parole stanno in
+\file{tests/parole\_italiane.txt}: quelle frequenti in italiano e non in
+inglese. Se la prova segnala una parola inglese, si toglie dall'elenco, non dal
+controllo.
+
+\begin{pratica}{Aggiungere qualcosa che un artefatto vede}
+\begin{enumerate}
+  \item Nome, parametri, chiavi, docstring ed errori in inglese, dal primo
+        giorno: un nome uscito in italiano non si toglie più, si può solo
+        aggiungerne un altro accanto.
+  \item Se il calcolo è interno, un modulo piccolo in inglese che lo chiama,
+        come \file{data/storage.py}; il codice interno non cambia.
+  \item La voce in \cod{SDK} (o \cod{SDK\_FONTE}), poi la mappa e la versione
+        delle regole (\vediSez{sandbox}), nell'app e nel sito.
+  \item La riga nella guida dell'agente: ciò che non sta nelle guide, l'agente
+        non lo usa.
+  \item \file{tests/prova\_nomi\_inglesi.py}.
+\end{enumerate}
+\end{pratica}

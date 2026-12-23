@@ -6,8 +6,8 @@ Il PDF delle strategie ha due parti, perche' una strategia si scrive in due
 modi alternativi: in Python o come grafo di nodi.
 
 Le altre guide delle strategie (GUIDE_REGIME, GUIDE_HEDGING, GUIDE_STRATEGIE_MMS,
-GUIDE_VOLUME_PROFILE) sono in italiano e l'agente non le legge: restano nel
-progetto come Markdown, e la guida dello sviluppatore le elenca.
+GUIDE_VOLUME_PROFILE) l'agente non le legge: restano nel progetto come
+Markdown, e la guida dello sviluppatore le elenca.
 
 I testi sono in inglese, come i Markdown e come la User guide.
 """

@@ -18,10 +18,10 @@ accanto. Ciascuno rimanda al punto della guida che lo spiega.
 \endhead
 
 \rigaTenue
-Metà dell'interfaccia è sparita dopo una modifica
-  & Un modulo \file{ui\_ext\_*} solleva all'import, e il \cod{try} unico
-    impedisce anche agli altri di caricarsi. Nel registro:
-    \cod{v2 page extensions not loaded}. \vediSez{ui-ext} \\
+Una pagina o un pannello è sparito dopo una modifica
+  & Un modulo \file{ui\_ext\_*} solleva all'import: gli altri si caricano lo
+    stesso. Nel registro: \cod{page extension <nome> not loaded}.
+    \vediSez{ui-ext} \\
 
 Una strategia non compare nell'elenco
   & \file{python tests/diagnostica\_strategie.py}, che stampa l'errore di
@@ -42,6 +42,16 @@ Una modalità di pesatura compare ma risponde \cod{400}
 Il backtest si ferma alla prima barra con \cod{TypeError}
   & La firma di \cod{generate\_signals} usa nomi di parametro diversi da
     quelli attesi. \vediSez{decisione-esecuzione} \\
+
+Il backtest finisce subito, senza risultati e senza errore
+  & Righe \cod{[TF]} nel registro: gli asset non hanno dati a quel timeframe, o
+    non nel periodo (\file{execution/dati\_mancanti.py}). \vediSez{timeframe} \\
+
+\rigaTenue
+Un artefatto scritto fuori si ferma su un nome dell'SDK
+  & Il nome è cambiato, o non è mai stato dell'SDK: l'analisi dice file e riga.
+    I nomi italiani di prima sono ammessi, elencati uno per uno.
+    \vediSez{confine-inglese} \\
 
 Lo Sharpe è straordinario
   & Prima di festeggiare: lookahead. Si legge oltre \cod{t\_decision},
@@ -64,8 +74,9 @@ Il marketplace è vuoto in locale e pieno sul sito
     il token dell'utente. \vediSez{ponte} \\
 
 Un download dati fallisce solo su una macchina
-  & Canale~\num{2}: la chiave non è arrivata. Le variabili d'ambiente le
-    gestisce il sito. \vediSez{due-meta} \\
+  & Manca la chiave: \percorso{Profile \freccia Brokers and data keys} di quella
+    macchina. Le chiavi non passano da un computer all'altro né dal sito.
+    \vediSez{due-meta} \\
 
 \rigaTenue
 Una pagina mostra «nessun acquisto» a chi ne ha

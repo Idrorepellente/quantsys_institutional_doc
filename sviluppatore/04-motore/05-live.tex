@@ -2,10 +2,6 @@
 %  sviluppatore/04-motore/05-live.tex
 % ===========================================================================
 \section{Lo stesso calcolo, su un conto vero}\label{sez:live}
-% Sezione fitta di tabelle che non si spezzano: con il fondo pagina
-% allineato, lo spazio avanzato finiva attorno a una tabella. Qui il fondo
-% resta libero; alla fine della sezione si torna all'allineamento del libro.
-\raggedbottom
 
 \pkgLive{} non è un secondo motore: è lo stesso, con un broker al posto dei
 dati storici. Il valore di tutto il progetto dipende da questa frase, e il
@@ -514,8 +510,8 @@ Il live fa girare strategie e progetti con le regole del codice degli
 artefatti (\vediSez{sandbox}): il codice calcola e basta. I dati ausiliari che
 una strategia si procura da sé li scrive la sua porta dei dati
 (\file{data\_port.py}, l'unico file che può usare la rete e i moduli
-\pkg{data}; per esempio \simbolo{data.scarica\_yahoo.barre\_chiuse} e
-\simbolo{data.estendi}) in \file{data/live/<strategia>/}, con il deposito
+\pkg{data}; per esempio \simbolo{data.yahoo.closed\_bars} e
+\simbolo{data.storage.append\_rows}) in \file{data/live/<strategia>/}, con il deposito
 intatto; la strategia li legge con \simbolo{core.node\_data.custom\_rows}
 \cod{(categoria, campo, file)}: le righe grezze alla loro frequenza, con
 l'unione di \file{data/live} e il taglio di \cod{fine\_visibile} (nel replay e
@@ -523,7 +519,7 @@ nel backtest sulle barre del live vede solo ciò che c'era). Una simulazione
 completa con la guardia accesa dà le stesse operazioni del backtest
 (\file{tests/prova\_live\_sandbox.py}, con le strategie della prova del live
 in \file{tests/fixtures/strategie\_live/}). Una strategia che interroga un
-modello locale lo fa con \simbolo{core.llm\_locale.ask}, con le risposte in
+modello locale lo fa con \simbolo{core.local\_llm.ask}, con le risposte in
 cache: con temperatura 0 e seme fisso backtest e live leggono le stesse
 risposte.
 
@@ -979,6 +975,15 @@ imponeva \num{60} secondi, e un runner giornaliero rifaceva lo stesso ciclo
 ogni minuto.
 
 \noindent
+Sotto il minuto (\vediSez{timeframe}) un quarto di barra non ha senso: il
+runner fa un ciclo per barra, allineato alla chiusura
+(\simbolo{attesa\_prossima\_barra}), e i dati si dicono fermi dopo
+\num{120}~secondi. Le barre al secondo MT5 non le dà: le costruisce
+\file{live/brokers/mt5\_secondi.py} dai tick (prezzo medio, l'offset del
+server, il volume vero o il numero di tick); Dukascopy dà \cod{S1} e
+\cod{S30}, e \cod{S5} e \cod{S15} si raggruppano dal secondo.
+
+\noindent
 Ogni runner gira in un thread suo, con un proprio event loop
 \cod{asyncio}: le librerie asincrone --- il data feed dell'order flow
 (\vediSez{orderflow-vivo}) --- ne vogliono uno, e un thread che non è il
@@ -1058,5 +1063,3 @@ chiude, con il collegamento.
 \bottomrule
 \end{tabular}
 \end{center}
-
-\flushbottom

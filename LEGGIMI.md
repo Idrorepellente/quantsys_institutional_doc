@@ -28,7 +28,7 @@ make pulisci         # toglie gli intermedi, tiene i PDF
 
 Serve una TeX Live (o MiKTeX) con `latexmk` e LuaLaTeX. Nient'altro: niente
 Python per compilare, niente `--shell-escape`, nessun carattere da installare
-(Source Serif 4, Inter e IBM Plex Mono stanno in `comune/caratteri/`, con le
+(Source Serif 4, Geist e Geist Mono stanno in `comune/caratteri/`, con le
 loro licenze). È il motivo per cui il codice è composto con `listings` e non
 con `minted`.
 
@@ -100,22 +100,22 @@ Tutto l'aspetto sta in `comune/`, un file per cosa:
 
 | File | Che cosa decide |
 |---|---|
-| `caratteri.tex` | Source Serif 4 per il testo, Inter per titoli, didascalie, testate e voci dell'interfaccia (il carattere dell'app e del sito), Inter Display per i titoli grandi, IBM Plex Mono per il codice; le lettere delle formule dal testo, i simboli da Latin Modern Math |
-| `colori.tex` | la tavolozza dell'app (`ui-system.css`, tema chiaro): l'inchiostro e un solo accento, il blu della selezione |
-| `impaginazione.tex` | gabbia (152 mm di giustezza, margine esterno più largo), interlinea, microtype, testate e piè di pagina (`\lyraTestate{nome}`), elenchi, didascalie |
-| `titoli.tex` | parti, capitoli (il numero in blu, il titolo in Inter Display), sezioni con il numero appeso nel margine, indice |
+| `caratteri.tex` | Source Serif 4 per il testo, Geist per titoli, didascalie, testate e voci dell'interfaccia, Geist Mono per il codice (i caratteri dell'app); le lettere delle formule dal testo, i simboli da Latin Modern Math |
+| `colori.tex` | la tavolozza dell'app (`nitido-token.css`, tema chiaro): l'inchiostro e un solo accento, il ciano, profondo per il testo e luminoso per i pulsanti |
+| `impaginazione.tex` | gabbia (152 mm di giustezza, margine esterno più largo), interlinea, microtype, testate e piè di pagina (`\lyraTestate{nome}`), elenchi, didascalie; dove finisce una pagina (dove finisce il testo, senza spazi allargati) e quanto posto possono prendere le figure |
+| `titoli.tex` | parti, capitoli (il numero nell'accento, il titolo in Geist leggero), sezioni con il numero appeso nel margine, indice |
 | `riquadri.tex` | i quattro riquadri, con l'etichetta scritta |
-| `copertina.tex` | la copertina di tutte le guide (`\lyraCopertina`) e la pagina che la segue |
+| `copertina.tex` | la copertina di tutte le guide (`\lyraCopertina`), con il logo dell'app (`logo.png`), e la pagina che la segue |
 | `stile-codice.tex` | blocchi di codice, `\cod{}`, `\file{}`, i commenti citati |
 | `stile-tikz.tex` | il vocabolario delle figure |
 | `macro.tex` | le abbreviazioni del progetto |
 | `stile-md.tex` | ciò che serve in più alle guide degli artefatti |
 
 Per cambiare l'aspetto di tutte e sette le guide si cambia uno di questi file
-e nient'altro. I caratteri di Inter sono stati riportati a 1000 unità per
-quadratone (`fontTools`, `scale_upem`): con le 2048 dell'originale LuaLaTeX
-scrive nel PDF larghezze che i lettori di testo prendono per spazi, e la
-ricerca di un titolo nel PDF non lo trovava.
+e nient'altro. Un carattere nuovo deve avere 1000 unità per quadratone (Geist
+le ha; altrimenti `fontTools`, `scale_upem`): con 2048 LuaLaTeX scrive nel PDF
+larghezze che i lettori di testo prendono per spazi, e la ricerca di un titolo
+nel PDF non lo trova.
 
 ## Gli strumenti
 
@@ -228,7 +228,7 @@ Sono quattro e devono restare quattro. Un documento con nove tipi di riquadro
 è un documento in cui nessun riquadro significa qualcosa.
 
 Ognuno porta in testa la sua etichetta (NOTA, PERCHÉ COSÌ, IN PRATICA,
-ATTENZIONE; in inglese NOTE, WHY, IN PRACTICE, WARNING) e un colore: blu,
+ATTENZIONE; in inglese NOTE, WHY, IN PRACTICE, WARNING) e un colore: ciano,
 grigio, verde, ruggine. Il titolo si può lasciare vuoto (`\begin{nota}{}`):
 resta l'etichetta. Un argomento facoltativo passa opzioni al riquadro, per
 esempio `\begin{nota}[compatto]{}` dove la pagina deve stare in una facciata.

@@ -25,7 +25,7 @@
 #
 #  Serve: una TeX Live (o MiKTeX) con latexmk e LuaLaTeX. Nient'altro — niente
 #  Python, niente --shell-escape, nessun carattere da installare: Source Serif
-#  4, Inter e IBM Plex Mono stanno in comune/caratteri/ (anche le guide degli
+#  4, Geist e Geist Mono stanno in comune/caratteri/ (anche le guide degli
 #  artefatti: i loro sorgenti generati sono nel repository). È il motivo per cui
 #  il codice è composto con listings e non con minted: una documentazione che
 #  non compila sulla macchina di chi la riceve non è documentazione.
@@ -137,6 +137,9 @@ controlla: ascii all
 	@echo "  ==> righe troppo lunghe (overfull > 15pt)"
 	@grep -h "Overfull \\\\hbox ([0-9]\{2,\}" *.log 2>/dev/null | \
 	   sed 's/^/      /' | head -20 || echo "      nessuna"
+	@echo "  ==> pagine da cui esce il contenuto (overfull vbox > 5pt)"
+	@grep -aoh "Overfull .vbox ([0-9.]*pt too high)" *.log 2>/dev/null | \
+	   awk -F'[(p]' '$$2 + 0 > 5 { print "      " $$0; n++ } END { if (!n) print "      nessuna" }'
 
 # I blocchi di codice devono essere in puro ASCII: un carattere accentato li
 # dentro ferma la compilazione con un messaggio che indica il file .listing

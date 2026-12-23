@@ -33,12 +33,13 @@ tradotto porta \cod{data-i18n-skip}.
     \file{data\_eventi.css}); \file{static/js/data\_finestrella.js} è la
     finestrella comune sotto i bottoni della card, per \voce{Settings} e
     \voce{Events}.
-  \item[Config] Tre sezioni (Portfolio and ensemble, Asset categories, Asset
-    universe, con i conteggi); i due riquadri a righe con \voce{Save} e
-    \voce{Reload} subito sotto; le categorie a righe con \voce{Delete} o
-    «system»; l'universo con i filtri del riepilogo come bottoni e l'origine di
-    ogni asset in parole («Built in», «Built in, registered», «Added», «Files
-    only»). Fogli: \file{config.css} e \file{config\_asset.css}.
+  \item[Config] Tre sezioni: Pages (l'interruttore della Overview, salvato
+    subito in \file{app\_pages.json}, \vediSez{overview-pagina}), Portfolio and
+    ensemble, con i due riquadri a righe e \voce{Save} e \voce{Reload} subito
+    sotto, e Asset categories, a righe con \voce{Delete} o «system». La
+    categoria di ogni asset si cambia nella sua pagina
+    (\vediSez{asset-universe}). Fogli: \file{config.css} e
+    \file{config\_asset.css}.
   \item[Market rules] Le schede Markets e Rules (\cod{role="tab"}, frecce da
     tastiera), l'elenco a sinistra e il dettaglio a destra; su uno schermo da
     scrivania la pagina sta nella finestra e scorrono elenco e dettaglio. Il
@@ -86,13 +87,13 @@ per modulo (\file{login.html}, \file{register.html}, \file{verify.html},
 rotte di \file{auth.py} usano \cod{render\_template} con le variabili di prima
 (il file perde 256 righe di markup); gli id che gli script usano sono gli stessi.
 
-L'impianto è quello dell'app: a sinistra la cornice scura nel colore della
-barra laterale, con il marchio sobrio e il segno di Lyra Capital in filigrana
-(\file{logo.svg} come maschera); a destra la tela del tema con il modulo, largo
-al più 368~px; sotto 880~px la cornice diventa una barra in alto di 44~px. I
-fogli sono \file{static/css/auth.css} (colori dei due temi, impianto, cornice,
-finestra stretta) e \file{static/css/auth\_form.css} (titoli, campi, pulsanti,
-messaggi, Google, attesa ed esito). I messaggi sono riquadri con un'icona
+L'impianto è quello dell'app: a sinistra una cornice nei colori del tema,
+con il nome e il logo grande; a destra la tela con il modulo, largo al più
+368~px; sotto 880~px la cornice diventa una barra in alto di 44~px. I fogli
+sono \file{static/css/auth.css} (impianto, cornice, finestra stretta),
+\file{static/css/auth\_form.css} (titoli, campi, pulsanti, messaggi, Google,
+attesa ed esito) e \file{static/css/nitido/nitido-accesso.css} (l'aspetto,
+\vediSez{aspetto}). I messaggi sono riquadri con un'icona
 (errore, attenzione, informazione), in cima; dopo un accesso rifiutato le
 strade per uscirne stanno dentro l'errore. Le etichette sono legate ai campi.
 
@@ -106,16 +107,12 @@ browser di sistema usa lo stesso layout, e i file statici passano il controllo
 del gettone (\file{accesso\_locale.py}), quindi fogli e logo arrivano anche lì.
 \end{attenzione}
 
-\subsection{Il marchio e la ricerca}
+\subsection{La ricerca}
 
-Il marchio della barra in alto e della barra laterale (\cod{.lyra-wm} in
-\file{ui-v2.css}) è LYRA CAPITAL in Inter Tight maiuscolo con spaziatura, LYRA
-semibold e CAPITAL regular, come nel sito; il carattere a pennello non c'è
-più, e \file{caratteri.css} (generato da \file{scripts/genera\_caratteri.py})
-porta solo Inter Tight e JetBrains Mono. Nella tendina della ricerca in alto
-la voce evidenziata prendeva il fondo pieno dalla regola dei gruppi esclusivi
-di \file{ui-system.css} (\cod{.ui-exclusive .active}, un discendente): ora la
-regola vale solo per i figli diretti (\cod{.ui-exclusive > .active}).
+Nella tendina della ricerca in alto la voce evidenziata prendeva il fondo pieno
+dalla regola dei gruppi esclusivi di \file{ui-system.css}
+(\cod{.ui-exclusive .active}, un discendente): ora la regola vale solo per i
+figli diretti (\cod{.ui-exclusive > .active}).
 
 \subsection{Le prove}
 

@@ -127,6 +127,8 @@ default del codice, usati quando una chiave manca, sono diversi e stanno in
 \end{center}
 
 \noindent
-Le chiavi dei servizi esterni --- Polygon, FRED, Stripe, SMTP, Google,
-Postgres --- \emph{non} stanno qui: le gestisce il sito e arrivano alla metà
-locale attraverso il canale~\num{2} (\vediSez{due-meta}).
+Le chiavi dei servizi del sito --- Stripe, SMTP, Google, Postgres --- \emph{non}
+stanno qui: restano sul sito. Quelle dei dati --- Polygon, FRED, Finnhub e
+quelle chieste da una fonte --- si inseriscono nel Profilo
+(\vediSez{nuova-fonte}); una variabile con lo stesso nome vale solo se nel
+Profilo la chiave non c'è.

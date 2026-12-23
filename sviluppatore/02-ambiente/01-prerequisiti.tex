@@ -56,8 +56,9 @@ di che cosa è responsabile ogni dipendenza. Quattro di essi vanno guardati:
     \pkg{python-dotenv}.
   \item[Il live] \pkg{websockets}, per il data feed dell'order flow (dxFeed
     via dxLink, \vediSez{orderflow-vivo}) e per il tempo reale della View;
-    \pkg{MetaTrader5}, solo su Windows, per il conto reale. Interactive Brokers non è più nella beta, e
-    con lui \pkg{ib\_insync}.
+    \pkg{MetaTrader5} per il conto reale, che \file{requirements.txt} installa
+    solo su Windows (il pacchetto non esiste per gli altri sistemi).
+    Interactive Brokers non è più nella beta, e con lui \pkg{ib\_insync}.
   \item[L'export] \pkg{XlsxWriter}, per le cartelle Excel dei risultati: se
     manca dall'ambiente da cui l'app gira, il messaggio dice di rifare
     \cod{pip install -r requirements.txt}.

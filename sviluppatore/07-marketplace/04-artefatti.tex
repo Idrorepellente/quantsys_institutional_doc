@@ -5,7 +5,7 @@
 
 \subsection{Un filtro all'ingresso}
 
-\begin{codiceInterno}{python}{La scelta, scritta dove si applica}{dashboard/community.py:1817}
+\begin{codiceInterno}{python}{La scelta, scritta dove si applica}{dashboard/community.py:1753}
         # -- CHI PUO' PUBBLICARE ---------------------------------------
         # Solo amministratori e abbonati, anche per gli artefatti
         # gratuiti. Il motivo non e' il denaro: e' che chi pubblica
@@ -55,6 +55,49 @@ riceveva \cod{simboli\_bars} invece di \cod{simboli\_barre}. Nella pagina
 \file{tests/prova\_pubblica\_contenuto.py} prova che le due pubblicazioni
 passano o si fermano per le stesse ragioni.
 
+\subsection{Pacchetti completi}\label{sez:pacchetti-completi}
+
+Un artefatto deve girare sul computer di chi lo compra come su quello di chi lo
+vende. Che cosa entra nel pacchetto lo decide
+\file{dashboard/marketplace\_pacchetti.py}, e la raccolta e le candidature
+leggono con le stesse funzioni:
+
+\begin{center}
+\begin{tabular}{@{}L{34mm}L{104mm}@{}}
+\toprule
+\textbf{Tipo} & \textbf{Che cosa viaggia, oltre ai suoi file} \\
+\midrule
+\rigaTenue
+\cod{STRATEGY} & gli indicatori della libreria che il codice legge per nome
+  (\cod{indicator("x")}, \cod{indicator\_series}, \cod{exports\_of}), anche
+  dentro le copie di una strategia genetica, e quelli che leggono a loro volta;
+  le categorie di dati dell'autore, con la loro fonte; di una genetica
+  \file{gp\_retraining.json} e \file{gp\_meta.json}, senza i quali non si
+  riaddestrerebbe più \\
+\cod{PROJECT} & le strategie, la modalità di pesatura, gli overlay, i mercati
+  delle classi di asset che usa con le loro regole, e le dipendenze di tutti.
+  Mai le metriche, né un indicatore che nessuno legge: sono strumenti della
+  View e dei report \\
+\rigaTenue
+\cod{DATA\_CATEGORY} & \file{data/<categoria>/}: \file{category.json} (tipo,
+  timeframe, eventi, valori dei parametri che la fonte dichiara) e
+  \file{\_source.py}. I dati mai: li scarica la fonte da chi compra, con le sue
+  chiavi (\vediSez{fonte-pubblicabile}) \\
+\cod{REGIME} & la regola (\file{regime/logics/<chiave>.py}); nella vetrina si
+  chiama \voce{Market rules} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Un file che non sta nella cartella dell'artefatto porta il percorso dalla radice
+(\file{indicators/rsi.py}): l'installazione lo mette dove stava. Le dipendenze
+si scrivono solo se mancano; una categoria nasce vuota, con le impostazioni del
+venditore. Una categoria presa a sua volta nel marketplace viaggia senza fonte,
+con il rimando al suo prodotto: è lavoro di un altro. Il tipo
+\cod{DATA\_CATEGORY} sta nell'enum del database, che lo schema del sito
+(\percorsoHTTP{/api/app/schema}) estende da sé: il sito va pubblicato con l'app.
+
 \subsection{I conflitti si dicono prima}
 
 \rotta{GET}{/api/marketplace/<id>/conflicts} risponde a «che cosa esiste già con
@@ -62,7 +105,11 @@ lo stesso nome». Si chiama \emph{prima} di installare, e serve a non scoprire
 dopo che un'installazione ha scavalcato una strategia su cui si stava
 lavorando. Il nome canonico di un artefatto è il nome della sua cartella
 (\vediSez{due-forme}): due artefatti con lo stesso nome sono la stessa
-cartella.
+cartella. Chi installa sceglie un nome nuovo (\cod{rename}, il predefinito), di
+sostituire (\cod{overwrite}) o di lasciar stare (\cod{skip}). Ciò che si
+sostituisce non si perde: va in \file{output/\_cestino/} con la data
+(\file{core/cestino.py}), la stessa cartella dove l'agente mette ciò che
+cancella.
 
 \subsection{La raccolta e le candidature}
 

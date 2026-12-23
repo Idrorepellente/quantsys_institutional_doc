@@ -41,7 +41,7 @@
   %  sinistra, ed è l'unico.
   \foreach \y/\n/\xa/\xb/\testo in {
       -3/1/50/106/{identità e permessi},
-     -12/2/106/50/{chiavi e impostazioni},
+     -12/2/106/50/{account e catalogo},
      -21/3/50/106/{artefatti}} {
     \draw[flusso] (\xa,\y) -- (\xb,\y);
     \node[passo] at (46,\y) {\n};
@@ -50,8 +50,8 @@
 
   % ---------- le due note che chiudono il discorso -------------------------
   \node[nota, text width = 50mm, align = center] at (22,-66)
-    {I dati di mercato e i risultati dei backtest\\
-     non lasciano mai questa metà.};
+    {I dati di mercato non lasciano mai\\
+     questa metà, le chiavi nemmeno.};
   \node[nota, text width = 44mm, align = center] at (128,-40)
     {Qui stanno gli account, i pagamenti\\
      e il catalogo del marketplace.};

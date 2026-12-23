@@ -7,7 +7,11 @@ L'agente della pagina Agent lavora con un modello di Ollama --- il modello
 locale dell'utente, spesso piccolo --- e con gli strumenti del sistema. Tutto
 quello che legge (prompt, guide, esiti degli strumenti) è in inglese: due
 lingue nello stesso contesto confondono un modello piccolo più di qualunque
-istruzione.
+istruzione. È in inglese anche ciò che scrive, commenti compresi, in qualunque
+lingua gli si parli: un artefatto si può vendere (\vediSez{confine-inglese}).
+Scrive ogni tipo di artefatto: strategie, a codice o a blocchi, modalità di
+pesatura, overlay, metriche, indicatori, market rules e categorie di dati con la
+loro fonte.
 
 \begin{center}
 \begin{tabular}{@{}L{44mm}R{12mm}L{82mm}@{}}
@@ -15,17 +19,22 @@ istruzione.
 \textbf{Modulo} & \textbf{KB} & \textbf{Che cosa fa} \\
 \midrule
 \rigaTenue
-\file{agent.py} & \num{105} & Rotte della chat, caso d'uso, prompt, ciclo
+\file{agent.py} & \num{112} & Rotte della chat, caso d'uso, prompt, ciclo
   collegato alla scrittura, reti di sicurezza dopo il ciclo, salvataggio. \\
-\file{agent\_guide.py} & \num{32} & Quali \emph{sezioni} delle guide entrano
+\file{agent\_guide.py} & \num{35} & Quali \emph{sezioni} delle guide entrano
   nel prompt, il contratto per caso d'uso, \cod{read\_guide}. \\
 \rigaTenue
-\file{agent\_tools.py} & \num{40} & Protocollo, registro, ciclo, fusibile. \\
-\file{agent\_tools\_sistema.py} & \num{101} & Gli strumenti sul sistema vivo. \\
+\file{agent\_tools.py} & \num{41} & Protocollo, registro, ciclo, fusibile. \\
+\file{agent\_tools\_sistema.py} & \num{112} & Gli strumenti sul sistema vivo. \\
 \rigaTenue
-\file{agent\_verifiche.py} & \num{41} & La prova di un artefatto scritto. \\
-\file{agent\_blueprint.py} & \num{40} & Il grafo di nodi: catalogo, formato a
+\file{agent\_verifiche.py} & \num{49} & La prova di un artefatto scritto. \\
+\file{agent\_blueprint.py} & \num{17} & Il grafo di nodi: catalogo, formato a
   righe, compilazione. \\
+\rigaTenue
+\file{agent\_dati.py} & \num{16} & Le categorie di dati che crea: cartella,
+  tipo, fonte, scaricamento di prova. \\
+\file{agent\_turni.py} & \num{4} & Il turno in corso, per chi cambia pagina e
+  torna: i passi, la fine, l'errore. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -116,7 +125,10 @@ Nell'ordine:
     descrittore, la firma di \cod{build} e la scoperta del registro, perché
     eseguire \cod{build} è già il backtest; weight mode e overlay
     girano su stream sintetici (l'overlay anche contro lo sguardo in avanti);
-    metrica e indicatore nel loro runtime; la regola di regime su una serie;
+    metrica e indicatore nel loro runtime; la regola di regime su una serie; la
+    fonte di una categoria con uno scaricamento vero di trenta giorni che non
+    scrive niente (una chiave che manca o un fornitore muto non la respingono:
+    l'esito lo dice);
   \item se la prova non passa si \emph{torna indietro}, alla versione di prima
     o a niente, e al modello arrivano l'errore con file e riga, il perché,
     che cosa fare e, quando c'è, lo scheletro giusto.

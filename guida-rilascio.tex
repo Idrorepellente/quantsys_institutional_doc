@@ -59,21 +59,6 @@
 \newcommand{\casella}{\tikz[baseline = 0pt]\draw[lyraAccentoScuro, line width = 0.6pt,
   rounded corners = 0.8pt] (0,-0.1ex) rectangle (1.45ex,1.35ex);}
 
-% --- le pagine finiscono dove finisce il testo -------------------------------
-%  Con il fondo pagina allineato (il comportamento del libro a due facciate)
-%  TeX allarga gli spazi attorno a tabelle e riquadri per arrivare in fondo,
-%  e una pagina con una tabella e un riquadro grandi si riempie di vuoti.
-%  Questo documento ne ha molti: meglio un fondo pagina libero.
-\raggedbottom
-%  Con il fondo libero, però, la penalità negativa che LaTeX mette davanti a
-%  ogni titolo (\@secpenalty, -300) rende quel punto il migliore per andare a
-%  capo pagina anche a metà foglio: un titolo seguito da una tabella finiva
-%  sulla pagina dopo lasciando mezza pagina vuota. A zero, la pagina va a capo
-%  davanti a un titolo solo quando quello che segue non ci sta.
-\makeatletter
-\@secpenalty = 0
-\makeatother
-
 % --- intestazioni -----------------------------------------------------------
 \lyraTestate{Dalla build al rilascio}
 

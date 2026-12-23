@@ -3,9 +3,12 @@
 % ===========================================================================
 \section{La Overview}\label{sez:overview-pagina}
 
-La pagina che si apre per prima. \file{templates/home.html},
+La pagina che si apre per prima, finché non la si spegne in
+\percorso{Settings \freccia Config \freccia Pages}
+(\file{dashboard/pagine\_app.py}, \rotta{GET/POST}{/api/pages}): spenta, esce
+dalla testata e \percorsoHTTP{/} porta alla View. \file{templates/home.html},
 \file{static/js/home.js}, \file{static/css/home.css}; la rotta è
-\simbolo{index} in \file{dashboard/app.py}. Mostra il valore fuori campione di
+\simbolo{index} in \file{dashboard/routes/overview.py}. Mostra il valore fuori campione di
 un progetto con SPY e il drawdown, le metriche scelte, i pesi, gli anni, i
 passi della guida e la tabella di tutti gli stream. I numeri arrivano tutti
 dalle API che usa anche il resto dell'interfaccia: la pagina non calcola
@@ -107,11 +110,13 @@ conseguenze pratiche:
 \file{home.js} tiene uno stato \cod{S} e una funzione di disegno per ogni
 parte; nessuna parte legge il DOM di un'altra.
 
-\begin{center}
-\begin{tabular}{@{}L{46mm}L{92mm}@{}}
+\begin{longtable}{@{}L{46mm}L{92mm}@{}}
 \toprule
 \textbf{Fonte} & \textbf{Che cosa ne esce} \\
-\midrule
+\midrule\endfirsthead
+\toprule
+\textbf{Fonte} & \textbf{Che cosa ne esce} \\
+\midrule\endhead
 \rigaTenue
 \percorsoHTTP{/api/a/overview?spark=1} & Le righe della tabella: Sharpe, CAGR,
   drawdown, correlazione con SPY, fold, PSR, e la curva in 64 punti (solo
@@ -133,8 +138,7 @@ parte; nessuna parte legge il DOM di un'altra.
   & Le metriche personalizzate, i loro valori sul progetto, l'anteprima nel
   costruttore. \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}
 
 \noindent
 La rotta passa allo script anche i nomi dei modi di pesatura

@@ -64,7 +64,7 @@ native lasciano la pagina senza fuoco.
 \paragraph{A tutto schermo.}\label{sez:agente-schermo} \file{static/js/agent\_schermo.js},
 con il pulsante \cod{\#agFull} nell'intestazione della chat. La classe
 \cod{ag-schermo-intero} su \cod{<html>} rende \cod{\#agent-root} fisso su
-tutta la finestra (\cod{z-index} 1500: sopra la barra laterale e quella in
+tutta la finestra (\cod{z-index} 1500: sopra la testata e la barra in
 alto, sotto la conferma e gli avvisi, a 10000 e 9999), e si chiede lo schermo
 intero del sistema per tutta la pagina, non per la sola chat: il browser
 mostra solo l'elemento a schermo intero e i suoi discendenti, e la conferma,
@@ -142,7 +142,8 @@ pulsante è spento si scrive sopra il pulsante.
     campi di una promossa --- metriche, curva, mutazioni, mattoni,
     divisione --- che prima mancavano. \percorsoHTTP{/genetic/api/strategies}
     legge le due forme dello storico e aggiunge \cod{approved} e
-    \cod{regola}.
+    \cod{regola}. Nel file le chiavi sono in inglese; dentro Lyra restano quelle
+    di sempre, e il passaggio è in \file{genetic/file\_strategia.py}.
   \item[Gli indicatori dell'utente] Un indicatore con \cod{PRIMITIVE} è un
     mattone in più (\cod{ind\_<nome>}, spento di serie). La strategia che lo
     usa importa \file{gp\_primitives.py}, che porta il codice

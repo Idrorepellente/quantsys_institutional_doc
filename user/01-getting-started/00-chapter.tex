@@ -102,8 +102,9 @@ The folder is in a place that Windows and macOS do not show:
 \end{itemize}
 
 \noindent
-Open it from Lyra: \percorso{Settings \freccia Lyra folder} (also in the
-preferences of your profile), then \pulsante{Open folder}.
+Open it from Lyra: in the account menu at the top right, \percorso{Settings
+\freccia Lyra folder} (also in the preferences of your profile), then
+\pulsante{Open folder}.
 \pulsante{Copy path} copies where it is, to paste it somewhere else.
 
 \begin{figure}[htbp]
@@ -132,8 +133,8 @@ it stays open, it looks for a new version; when there is one it downloads it
 in the background, and the bell at the top shows \voce{Update available}. The
 new version installs when you close Lyra: the next time you open it, you have
 it. To have it right away, click that item in the bell, or
-\pulsante{Restart and update} in \percorso{Settings \freccia Updates}: Lyra
-closes, installs the new version and opens again. Your Lyra folder ---
+\pulsante{Restart and update} in \percorso{Settings \freccia Updates}, in the
+account menu: Lyra closes, installs the new version and opens again. Your Lyra folder ---
 strategies, data, projects, settings --- is not touched: it is not part of the
 program.
 
@@ -179,49 +180,92 @@ one: your Lyra folder stays as it is.
 
 \section{The menu}\label{sez:menu}
 
-The bar on the left is always there. It widens when you hover over it with
-the mouse and shows the names of the items.
+The pages are in the bar at the top, which is always there: the logo, then
+the pages by name, with a thin line between one group and the next. A cyan
+line marks the page you are on.
 
-\begin{figure}[htbp]
-  \centering
-  \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
-  {\color{lyraGrigioChiaro}\fbox{\includegraphics[width = 0.26\linewidth]
-    {figure/schermate/menu.png}}}
-  \caption{The menu, widened. Below \voce{Overview} the items are in four
-           groups --- \voce{Build}, \voce{Test}, \voce{Run}, \voce{Share}.
-           \voce{Settings} sits at the bottom.}
-  \label{fig:menu}
-\end{figure}
+\figuraSchermata{1.0}{figure/schermate/menu.png}
+  {The pages in the bar at the top, in the order you use them: the home
+   screen, what you build with, the results, the live, the community.}
+  {menu}
 
 \begin{center}
-\begin{tabular}{@{}L{26mm}L{18mm}L{90mm}@{}}
+\begin{tabular}{@{}L{30mm}L{18mm}L{86mm}@{}}
 \toprule
-\textbf{Item} & \textbf{Group} & \textbf{What it is for} \\
+\textbf{Page} & \textbf{Group} & \textbf{What it is for} \\
 \midrule
 \rigaTenue
 \voce{Overview} & --- & The home screen: how everything is going, on one
-  page. \\
-\voce{Studio} & Build & Where strategies are built. \\
-\rigaTenue
+  page (\vediCap{overview}). You can do without it
+  (\vediSez{config-pages}). \\
 \voce{View} & Build & The charts, with what the strategy did drawn on
-  top. \\
-\voce{Streams} & Test & The results: one card per strategy. \\
+  top (\vediSez{view}). \\
 \rigaTenue
-\voce{Projects} & Test & Combinations of several strategies. \\
-\voce{Live} & Run & The link to a real account. \\
+\voce{Asset universe} & Build & The instruments you have downloaded and the
+  ones you follow live, as a list or as a heatmap, and a page for each of
+  them (\vediCap{asset-universe}). \\
+\voce{Studio} & Build & Where strategies are built
+  (\vediCap{studio}). \\
 \rigaTenue
+\voce{Streams} & Test & The results: one card per strategy
+  (\vediCap{streams}). \\
+\voce{Projects} & Test & Combinations of several strategies
+  (\vediCap{projects}). \\
+\rigaTenue
+\voce{Live} & Run & The link to a real account (\vediCap{live}). \\
 \voce{Community} & Share & The strategy marketplace, messages, feedback and
-  your own account. \\
-\voce{Settings} & --- & Data, parameters, market regimes. \\
+  your own account (\vediCap{community}). \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\begin{nota}{Top right}
-The magnifying glass searches the whole application; the bell shows finished
-jobs and messages; the sun switches between light and dark; the last item is
-the way into your account.
+\noindent
+On the right, the icons. Rest the pointer on one to read its name:
+
+\begin{center}
+\begin{minipage}[c]{0.56\linewidth}
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 3pt]
+  \item[Sliders] \voce{Settings}: parameters, data, market regimes
+    (\vediCap{settings}).
+  \item[Heart] \voce{Support}: how to support the project.
+  \item[Magnifying glass] Searches the whole application.
+  \item[Bell] Finished jobs and messages.
+  \item[Sun or moon] Switches between light and dark. Until you choose, Lyra
+    follows your system.
+  \item[Your name] The account menu: profile, security, purchases,
+    subscription, the \voce{Settings} window and \voce{Sign out}
+    (\vediCap{account}).
+\end{description}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.40\linewidth}
+  \centering
+  \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+  {\color{lyraGrigioChiaro}\fbox{\includegraphics[width = \linewidth]
+    {figure/schermate/menu-account.png}}}
+  \captionof{figure}{The icons and the account menu.}
+  \label{fig:menu-account}
+\end{minipage}
+\end{center}
+
+\begin{nota}{Two things called Settings}
+The icon with the sliders opens the \voce{Settings} \emph{pages}, where you
+tell the system what to work with. The \voce{Settings} item of the account
+menu opens a small \emph{window} about the application itself: theme, text
+size, updates, the Lyra folder.
 \end{nota}
+
+\noindent
+\textbf{On a narrower window} the names give way to the icons of the same
+pages, and the name appears under the pointer; narrower still, the button
+with three lines opens the whole menu.
+
+\textbf{More than one window.} In the desktop application a page can have a
+window of its own: drag its name out of the bar and drop it on the desktop,
+or onto another Lyra window. It is the way to keep the View on a second
+screen while you work in Studio.
+
+\textbf{While a page loads}, grey shapes with the outline of what is coming
+take its place, and fill in as the data arrive.
 
 \noindent
 \textbf{Back and forward} work as in a browser: \texttt{Alt+}$\leftarrow$ and

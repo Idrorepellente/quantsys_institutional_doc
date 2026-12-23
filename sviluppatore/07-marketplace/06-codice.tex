@@ -43,14 +43,20 @@ nessuno basta da solo.
   (\file{data\_port.py}) hanno un profilo loro: possono procurare dati e
   scriverli in \pkg{data/}, e nient'altro (\vediSez{nuova-fonte}). Nel marketplace
   non entrano: un artefatto con una porta che va in rete non si vende.
+\item[Le fonti delle categorie]
+  (\file{data/<categoria>/\_source.py}) che si pubblicano hanno il terzo profilo,
+  \cod{FONTE}: calcolo, più la rete verso i server che dichiarano, attraverso
+  Lyra e nient'altro (\vediSez{fonte-pubblicabile}). Comprata, una fonte gira
+  sotto la guardia: legge solo il proprio codice, non i dati, non le altre
+  fonti, e non scrive.
 \end{description}
 
 \subsection{Primo strato: l'analisi statica}
 
 Il pacchetto \file{core/analisi\_codice/} (\file{regole.py} le liste e i
 giudizi, \file{mappa.py} la mappa dei moduli e il passo di una catena,
-\file{analisi.py} un file, \file{artefatto.py} un artefatto intero; regole
-versione~3) gira quando il codice si scrive (Studio, agente, blocchi,
+\file{analisi.py} un file, \file{artefatto.py} un artefatto intero,
+\file{fonti.py} ciò che una fonte dichiara; regole versione~5) gira quando il codice si scrive (Studio, agente, blocchi,
 import), quando si pubblica (rotta e pagina \voce{Sell}: chi vende vede
 subito cosa non va) e, soprattutto, \textbf{all'installazione sul computer di
 chi compra}, prima di scrivere un solo file. Lo stesso pacchetto gira nel
@@ -76,18 +82,21 @@ controllato.
   \cod{core.indicator\_pool}, \cod{data\_series}, \cod{custom\_series},
   \cod{custom\_rows}, \cod{daily\_counts}, \cod{daily\_total},
   \cod{data\_available} e \cod{FIELDS} di \cod{core.node\_data},
-  \cod{ask} e \cod{models} di \cod{core.llm\_locale} (sotto),
+  \cod{ask} e \cod{models} di \cod{core.local\_llm} (sotto),
   \cod{BlueprintStrategy} di \cod{core.blueprint},
   \cod{chart} di \cod{core.chart}, gli indicatori dell'utente di
-  \cod{core.custom\_indicators} (anche \cod{valori\_pit}, che la genetica
-  usa, e \cod{native\_indicator}, il decoratore delle copie che Optimize
-  scrive), \cod{heatmap} di \cod{data.heatmap\_serie} e \cod{footprint} di
-  \cod{data.footprint\_serie} (in sola lettura, dal deposito o dal vivo del
+  \cod{core.custom\_indicators} (anche \cod{pit\_values} e
+  \cod{series\_from\_code}, che la genetica usa, e \cod{native\_indicator}, il
+  decoratore delle copie che Optimize scrive), \cod{heatmap} di
+  \cod{data.heatmap\_series} e \cod{footprint} di
+  \cod{data.footprint\_series} (in sola lettura, dal deposito o dal vivo del
   runner), \cod{features.feature\_engine}, \cod{features.panel\_features},
   \cod{reporting.metrics}, tre funzioni di \cod{regime.logics.\_base} e
   \cod{get\_zones\_at} di \cod{volume\_profile}. \cod{approaches.descriptor}
   non c'è più: il codice di un approccio pubblicato prima si converte
-  all'installazione (\vediSez{strategia-bypass}). Gli import relativi solo dentro la cartella
+  all'installazione (\vediSez{strategia-bypass}). L'SDK è tutto in inglese; i
+  nomi italiani di prima del 22 dicembre 2026 restano ammessi, elencati in
+  \cod{SDK\_NOMI\_DI\_PRIMA} (\vediSez{confine-inglese}). Gli import relativi solo dentro la cartella
   dell'artefatto; mai un altro artefatto, mai sé stesso per nome.
 \item[Le catene risolte]
   \cod{pd.core.config\_init.os.system} passa per nomi innocui e arriva a
@@ -105,7 +114,7 @@ controllato.
   riservati (\cod{"\{0.\_\_globals\_\_\}"}); nomi di metodi passati come
   stringa (\cod{df.agg("to\_csv")}); assegnazioni e metodi che cambiano oggetti
   condivisi di Lyra (\cod{UNIVERSE.clear()}, \cod{np.mean = \ldots}).
-\item[Le regole della versione 3]
+\item[Dalla versione 3]
   Gli attributi letti dai \cod{case} di un \cod{match} (per nome e per
   posizione: per posizione solo i tipi predefiniti), le metaclassi (tranne
   \cod{ABCMeta}), \cod{type()} a tre argomenti, \cod{ABC.register},
@@ -119,15 +128,17 @@ controllato.
   \cod{random.Random}, \cod{np.errstate}, \cod{decimal.localcontext});
   \cod{ndarray.dump}, \cod{savefig}; i parametri di LightGBM che nominano file
   o macchine. Un import del pacchetto di un altro artefatto dice come si
-  importano i propri file.
+  importano i propri file. La versione~4 legge il file con la codifica che
+  leggerebbe Python (una dichiarazione in testa faceva analizzare un codice ed
+  eseguirne un altro); la~5 ha i nomi inglesi dell'SDK.
 \end{description}
 
 \noindent
 È volutamente severa: un falso allarme si risolve riscrivendo una riga, un via
 libera sbagliato no. Ogni rifiuto dice file, riga e cosa fare invece.
-\file{tests/campioni\_marketplace.py} raccoglie le vie di fuga note (\num{89})
-e gli esempi di calcolo che devono passare; undici artefatti di calcolo della
-libreria passano.
+\file{tests/campioni\_marketplace.py} raccoglie le vie di fuga note
+(\num{122}) e gli esempi di calcolo che devono passare (\num{26}); la prova
+controlla anche che gli artefatti di calcolo della libreria passino.
 
 \begin{attenzione}{Le parole generiche si controllano solo sui moduli}
 \cod{load}, \cod{config}, \cod{style}, \cod{options} sono pericolosi come
@@ -212,7 +223,8 @@ ctypes, frame, marshal & mai \emph{chiesti da lui}: threadpoolctl dentro
 \noindent
 Ogni blocco alza \cod{PermissionError} con il nome dell'artefatto e finisce in
 \cod{ultimi\_blocchi()}, visibile in \rotta{GET}{/api/marketplace/diagnostica}.
-L'hook si installa prima di qualunque artefatto: dall'avvio dell'app, dai pacchetti
+L'hook si installa (per il codice generato con \cod{core.guard.install()}, in
+inglese come tutto ciò che si legge in Studio) prima di qualunque artefatto: dall'avvio dell'app, dai pacchetti
 degli artefatti (\pkgStrategie, \pkgOverlay, \pkgPesi, \pkg{metrics/},
 \pkg{regime/}), dai runtime degli indicatori e delle metriche, dal
 lanciatore, dall'installazione dal marketplace e da \cod{run\_walkforward},
@@ -243,7 +255,7 @@ misura.
   (scritto se manca) e scrive solo i file della sua cartella, qualunque cosa
   dichiari il descrittore; i \file{.pyc} degli artefatti non si usano.
 \item[La sola rete concessa al calcolo]
-  è l'Ollama locale, con \simbolo{core.llm\_locale.ask} (la domanda, il
+  è l'Ollama locale, con \simbolo{core.local\_llm.ask} (la domanda, il
   modello, e \cod{system}, \cod{json\_format}, \cod{temperature} a 0,
   \cod{seed} a 0, \cod{max\_tokens} a 512, \cod{timeout} a 300~s,
   \cod{cache} acceso) e \simbolo{models}: solo \cod{/api/generate} e

@@ -148,7 +148,7 @@ verifica stanno in \vediSez{fedelta}.
 \subsection{Il codice della pagina, un file per responsabilità}
 
 Il grafico era un file solo, \file{static/js/visual.js}, quattromila righe
-in un'unica IIFE. Ora sono cinquantasette file in \file{static/js/visual/},
+in un'unica IIFE. Ora sono sessantadue file in \file{static/js/visual/},
 che \file{templates/visual.html} carica in ordine, per famiglie:
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
@@ -178,14 +178,16 @@ che \file{templates/visual.html} carica in ordine, per famiglie:
     \vediSez{view-replay-condiviso}).
   \item[Il resto del grafico] \file{editor\_indicatori.js},
     \file{confronto.js}, \file{colori.js}, \file{footprint.js},
-    \file{eventi\_asse.js}, \file{eventi\_scelta.js} (\vediSez{view-eventi}).
+    \file{indicatori\_flusso.js}, \file{eventi\_asse.js},
+    \file{eventi\_scelta.js} (\vediSez{view-eventi}).
   \item[Il tempo reale e l'order flow] \file{vivo\_sovrapposizioni.js},
     \file{vivo\_barre.js}, \file{conto\_alla\_rovescia.js},
-    \file{flusso\_comune.js}, \file{libro\_dom.js}, \file{mappa\_dati.js},
-    \file{mappa\_liquidita.js}, \file{tipi\_flusso.js},
-    \file{credenziali\_dx.js}, \file{tempo\_reale.js}, \file{simboli\_reali.js},
-    \file{scarica\_reale.js}, \file{sorgente.js} (\vediSez{tempo-reale}); e
-    \file{avvio.js}.
+    \file{flusso\_comune.js}, \file{libro\_dati.js}, \file{libro\_dom.js},
+    \file{profondita.js}, \file{grafico\_libro.js}, \file{mappa\_dati.js},
+    \file{mappa\_liquidita.js}, \file{tipi\_flusso.js}
+    (\vediSez{view-libro}), \file{credenziali\_dx.js}, \file{tempo\_reale.js},
+    \file{simboli\_reali.js}, \file{scarica\_file.js}, \file{scarica\_reale.js},
+    \file{sorgente.js} (\vediSez{tempo-reale}); e \file{avvio.js}.
 \end{description}
 
 \noindent
@@ -416,6 +418,56 @@ proxy MMS), \cod{real} o \cod{proxy}. Il libro vero ha i canali \cod{bid} e
 e scrive nella riga di stato da dove viene la griglia. Il libro, la sua forma
 sul disco e chi lo legge sono in \vediSez{orderflow-vivo}.
 
+\subsection{L'order flow: il delta e le viste del libro}\label{sez:view-libro}
+
+\paragraph{Delta e delta cumulato.} Nel menu \voce{Indicators}, sezione
+\voce{Order flow}. Li calcola \file{dashboard/indicatori\_flusso.py} dal
+footprint dell'asset --- scaricato, o in tempo reale da dxFeed --- con le regole
+di \cod{fp.delta} e \cod{fp.cvd} dell'SDK (\vediSez{indicatori-valori}): una
+strategia vede i numeri della View. Il cumulato riparte ogni giorno, ogni
+settimana sul D1. Una memoria per fonte evita di rileggere anni di righe a ogni
+cambio di timeframe; nel replay contano solo le barre di base finite entro
+l'istante. Dove l'order flow non c'è la voce è grigia e dice perché; accesa
+resta voluta, e torna da sé sull'asset che lo ha.
+
+\paragraph{Tre viste, un libro.} \voce{Market book}, \voce{Liquidity map} e
+\voce{Chart and book} stanno sempre nel menu del tipo di grafico
+(\file{visual/tipi\_flusso.js}): senza un libro sono grigie, con il motivo.
+Il libro arriva da due posti, e chi lo disegna non sa quale:
+
+\begin{center}
+\begin{tabular}{@{}L{46mm}L{92mm}@{}}
+\toprule
+\textbf{Dove} & \textbf{Che cosa} \\
+\midrule
+\rigaTenue
+\file{data/flusso\_vista.py} & Sceglie la fonte: il mercato in tempo reale per
+  un simbolo \cod{dx:}, il deposito per un asset scaricato con un libro
+  (Databento, Tardis, un download di dxFeed). \\
+\file{data/flusso\_deposito.py} & Il libro del deposito con lo stesso JSON del
+  tempo reale: com'era alla fine dell'ultimo minuto finito, o a $T$ nel replay;
+  gli scambi vengono dal footprint. \\
+\rigaTenue
+\file{dashboard/routes/flusso.py} & \rotta{GET}{/api/orderflow/book/<symbol>} e
+  \rotta{GET}{/api/orderflow/map/<symbol>}. \\
+\file{visual/libro\_dati.js} & Il libro nel browser, uno per grafico: lo
+  ascoltano \file{libro\_dom.js} (il market book) e \file{grafico\_libro.js}
+  con \file{profondita.js} (\voce{Chart and book}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\voce{Chart and book} non è un altro grafico: le candele, gli indicatori, i
+disegni e il replay restano, a destra compare un libro compatto e sul riquadro
+dei prezzi, contro la scala, la sua profondità. Sotto i \num{640}~pixel resta
+solo la profondità. Il guscio sa quanto posto toglie da
+\simbolo{chartMetrics}. Nella mappa le colonne si leggono per istante di
+inizio: \simbolo{visibili} restituisce sempre inizi di colonna, anche quando il
+bordo cade a metà, perché le linee del bid e dell'ask li cercano a passi.
+Prove: \file{tests/prova\_flusso\_vista.py},
+\file{tests/e2e\_flusso\_vista.js}.
+
 \subsection{Il volume profile: istogramma, POC e zone}\label{sez:view-volume-profile}
 
 \simbolo{compute\_vp\_zones} in \file{dashboard/visual\_debug.py} costruisce
@@ -481,7 +533,7 @@ server locale, che cambia); un'altra finestra parte da una scheda sola, copia
 di ciò che la principale ha a vista, e non le scrive addosso. Le preferenze
 della View si scrivono sotto un lucchetto e sostituendo il file. Non c'è la
 divisione in più grafici nella stessa pagina: per vederne più d'uno si stacca
-la View dalla barra laterale dell'app desktop. Su una finestra stretta la barra
+la View dalla testata dell'app desktop, trascinandone la voce. Su una finestra stretta la barra
 in alto si compatta per gradi (le sole icone, poi i timeframe in un menu:
 \file{visual\_chrome.js}, \file{visual\_compatta.css}).
 \percorsoHTTP{/visual/<strategia>?source=live} apre la scheda della strategia,
@@ -495,7 +547,7 @@ tutte le altre aperte --- finestre staccate, schede del browser, schede della
 View. Ognuna segue lo stesso istante $T$ sul suo asset e timeframe (la barra
 che contiene $T$ è in formazione, \vediSez{view-replay-istante}); le
 operazioni del replay restano di ciascuna. Lo fa andare una View sola: le
-altre seguono e mostrano ⏸, il loro ⏸ ferma chi lo fa andare, e un passo in
+altre seguono e mostrano il pulsante di pausa, che ferma chi lo fa andare, e un passo in
 un'altra prende il comando. Una View senza dati a $T$ resta fuori e ci entra
 quando $T$ ci arriva (o cambiando asset); una aperta durante il replay ci
 entra subito; una scheda nascosta lo raggiunge tornando a vista.
@@ -611,7 +663,11 @@ spengono con il perché nella riga di stato.
 pallini) da quelli che non ci sono («Data not found», un segno fermo e il
 motivo); tiene anche la riga di stato del tempo reale. Il server dice se la
 storia sta arrivando (\simbolo{Storia.in\_corso\_per}, \simbolo{Mercato.attesa},
-\cod{attesa} nella risposta del grafico). \voce{Center}, accanto a
+\cod{attesa} nella risposta del grafico). Un terzo caso è l'installazione
+nuova, senza nessun asset (\simbolo{senzaDati}): «No data found», una frase e il
+pulsante che porta a \percorsoHTTP{/data\#dtxPrezzi}; finché il riquadro si vede
+l'elenco si riguarda ogni cinque secondi, così il primo scaricamento apre il
+grafico da sé. \voce{Center}, accanto a
 \voce{Fit} (\file{visual/centra.js}), mette le ultime barre e l'ultimo prezzo a
 metà altezza, con la scala automatica attorno a lui finché chi guarda non
 sposta la vista; si applica anche a ogni apertura e ricaricamento.

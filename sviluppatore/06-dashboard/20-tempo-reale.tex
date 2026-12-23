@@ -39,11 +39,13 @@ una borsa sola: il prezzo è quello del mercato, il volume una sua parte.
 
 \subsection{Il pacchetto \pkg{data/tempo\_reale}}
 
-\begin{center}
-\begin{tabular}{@{}L{30mm}L{108mm}@{}}
+\begin{longtable}{@{}L{30mm}L{108mm}@{}}
 \toprule
 \textbf{Modulo} & \textbf{Che cosa fa} \\
-\midrule
+\midrule\endfirsthead
+\toprule
+\textbf{Modulo} & \textbf{Che cosa fa} \\
+\midrule\endhead
 \rigaTenue
 \file{simboli.py} & I nomi. Il simbolo della View è \cod{rt:} più quello di
   Finnhub (\cod{rt:AAPL}, \cod{rt:OANDA:EUR\_USD},
@@ -89,8 +91,7 @@ una borsa sola: il prezzo è quello del mercato, il volume una sua parte.
   (permessi 600: al browser solo le ultime quattro cifre e l'ultimo
   controllo, che vale per la chiave di adesso) e i recenti. \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}
 
 \subsection{La storia e la copertura}
 
@@ -121,8 +122,14 @@ serie è quella registrata.
 \end{enumerate}
 
 \noindent
-Yahoo si chiede in sottofondo (\simbolo{Storia.prepara}): il grafico compare
-subito con ciò che c'è e si completa quando la storia arriva. Il minuto dei
+Yahoo si chiede in sottofondo (\simbolo{Storia.prepara}), e la rotta del grafico
+aspetta la storia prima di rispondere, al più \num{15}~secondi da quando è stata
+chiesta (\simbolo{aspetta\_storia}, \cod{ATTESA\_GRAFICO\_S}): prima rispondeva
+subito con le poche barre registrate, e un attimo dopo la serie si ricaricava
+intera davanti a chi guardava. Se la storia tarda di più il grafico si apre con
+ciò che c'è, la riga di stato lo dice e la serie si completa dopo. Uno strumento
+già aperto cambia senza attesa; il market book e la mappa non aspettano
+(\cod{?storia=subito}). Il minuto dei
 simboli sui grafici si richiede ogni tre minuti, solo l'ultimo giorno
 (\simbolo{Storia.rinnova}); subito, se il simbolo si riprende dopo un po' o
 dopo un collegamento caduto per più di un minuto: la copertura avanza e il
@@ -240,11 +247,13 @@ richiesta delle candele e l'apertura del flusso non va persa.
 
 Cinque file in \file{static/js/visual/}, caricati prima di \file{avvio.js}:
 
-\begin{center}
-\begin{tabular}{@{}L{40mm}L{98mm}@{}}
+\begin{longtable}{@{}L{40mm}L{98mm}@{}}
 \toprule
 \textbf{File} & \textbf{Che cosa fa} \\
-\midrule
+\midrule\endfirsthead
+\toprule
+\textbf{File} & \textbf{Che cosa fa} \\
+\midrule\endhead
 \rigaTenue
 \file{sorgente.js} & La scelta della sorgente (\cod{\#vd-src}), ricordata in
   \cod{localStorage["vd-sorgente"]} con l'ultimo strumento e timeframe;
@@ -270,8 +279,7 @@ Cinque file in \file{static/js/visual/}, caricati prima di \file{avvio.js}:
   della barra in formazione al più ogni 2 secondi, volume profile, MMS e
   heatmap alle barre nuove al più ogni 5; un gruppo alla volta. \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}
 
 \noindent
 La vista si apre sulle ultime 160 barre, con lo spazio a destra
@@ -399,11 +407,29 @@ sistema e il tutto si verifica sui rendimenti delle barre in comune; un
 secondo fornitore si accoda solo dopo l'ultima barra del file. L'order flow di
 dxFeed va in file a parte (\file{al\_deposito\_flusso.py}: \file{data/footprint/<NOME>/M1},
 \file{data/heatmap/<NOME>/M1}), senza mescolarsi con quello di un'altra fonte.
-L'esito è per timeframe, o la causa. Le registrazioni dello streaming dei due
+Sotto il minuto le barre vengono dalle registrazioni
+(\file{al\_deposito\_secondi.py}). L'esito è per timeframe, o la causa.
+
+Lo stesso dialogo può scrivere \voce{A file on this computer}
+(\file{data/tempo\_reale/al\_file.py}, \file{static/js/visual/scarica\_file.js},
+\rotta{POST}{/api/realtime/export}): uno \file{.zip} con le stesse cartelle e
+lo stesso formato del deposito e un \file{README.txt} che dice come si legge.
+Contiene solo ciò che il tempo reale ha --- le barre chiuse del grafico, il
+footprint registrato e quello ricostruito dallo storico delle operazioni, al
+più sette giorni, il libro registrato --- e non passa dalle regole del
+deposito: niente concatenazione, niente vuoti riempiti da altri. Il formato è
+lo stesso perché il codice è lo stesso: le funzioni che scrivono
+(\file{data/assets\_layout.py}, \file{data/footprint.py},
+\file{data/libro.py}) accettano una \cod{radice} diversa. È un lavoro della
+coda, con \voce{Stop}; il server tiene gli ultimi tre file. Le registrazioni dello streaming dei due
 fornitori sono cartelle distinte (\cod{AAPL} e \cod{dx:AAPL} hanno nomi di file
 diversi); quelle di dxFeed hanno in più \cod{colpi}, \cod{bbo}, \cod{mappa} e
 \cod{libro}. Sotto l'etichetta del prezzo, il tempo che manca alla prossima
-candela (\file{static/js/visual/conto\_alla\_rovescia.js}). L'agente scrive
+candela (\file{static/js/visual/conto\_alla\_rovescia.js}). Con un feed in
+differita il conto toglie il ritardo all'orologio del computer: lo stima
+\file{data/datafeed/ritardo.py}, come per i runner, solo sugli scambi dal
+vivo, e viaggia in ogni barra del flusso (\cod{r}). Senza, con il demo di
+dxFeed la candela risultava già chiusa e il conto non compariva. L'agente scrive
 codice solo sugli asset scaricati: in tempo reale \voce{Code it with the
 agent} è spento, e lo dice.
 

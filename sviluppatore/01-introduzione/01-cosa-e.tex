@@ -10,7 +10,7 @@ l'operatività \term{live} devono produrre la stessa decisione a partire dagli
 stessi dati, e tenere allineate due strade che calcolano la stessa cosa costa
 più codice che scriverne una.
 
-Tre numeri, per dare la scala prima dei dettagli:
+Qualche numero, arrotondato, per dare la scala prima dei dettagli:
 
 \begin{center}
 \begin{tabular}{@{}L{44mm}R{20mm}L{62mm}@{}}
@@ -18,19 +18,21 @@ Tre numeri, per dare la scala prima dei dettagli:
 \textbf{Misura} & \textbf{Valore} & \textbf{Dove sta} \\
 \midrule
 \rigaTenue
-File, in tutto        & \num{806}      & dei quali \num{544} Python \\
-Righe Python          & \num{119084}   & \num{28494} nella sola \pkgDashboard \\
+File, in tutto        & \num{1560}     & dei quali un migliaio Python \\
+Righe Python          & \num{259000}   & \num{55000} nella \pkgDashboard,
+                                         \num{74000} nelle prove \\
 \rigaTenue
-Righe di sorgente     & \num{175225}   & Python, JavaScript, CSS, HTML,
+Righe di sorgente     & \num{384000}   & Python, JavaScript, CSS, HTML,
                                          YAML, Markdown \\
-Rotte HTTP            & \num{249}      & \pkgDashboard, undici moduli \\
+Rotte HTTP            & \num{351}      & \pkgDashboard, cinquantacinque
+                                         moduli (\vediSez{rotte}) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \noindent
-Circa il \num{40}\,\% del sorgente è interfaccia: \num{28494} righe di Python
-più \num{42072} fra template e file statici. Non è uno squilibrio. Il valore
+Più di un terzo del sorgente è interfaccia: \num{55000} righe di Python più
+\num{85000} fra JavaScript, fogli di stile e template. Non è uno squilibrio. Il valore
 del prodotto sta nel poter costruire una strategia senza scrivere Python, e
 quella possibilità costa pagine, editor, validatori e un sistema a plugin.
 

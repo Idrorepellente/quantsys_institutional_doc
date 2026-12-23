@@ -33,7 +33,7 @@ decisione, e si calcola sempre, nel backtest come nel live.
 \textbf{Dove} & \textbf{Che cosa} \\
 \midrule
 \rigaTenue
-\file{data/footprint\_serie.py} & \simbolo{Base}, \simbolo{OrderFlow},
+\file{data/footprint\_series.py} & \simbolo{Base}, \simbolo{OrderFlow},
   \simbolo{Fabbrica}, \simbolo{per\_indicatore}: l'order flow sulle candele. \\
 \file{data/footprint\_vivo.py} & \simbolo{aggiorna}: i minuti appena chiusi da
   Dukascopy, nel live. \\
@@ -46,7 +46,7 @@ decisione, e si calcola sempre, nel backtest come nel live.
   \simbolo{usa\_order\_flow}. \\
 \rigaTenue
 \file{core/custom\_indicators.py} & \simbolo{indicator},
-  \simbolo{indicator\_series}, \simbolo{serie\_da\_codice}, la
+  \simbolo{indicator\_series}, \simbolo{series\_from\_code}, la
   \simbolo{Cache}, il contesto (\simbolo{entra}/\simbolo{esci}). \\
 \file{data/vivo\_debug.py} & \simbolo{Registrazione}, la lettura per View e
   pagina Data, la cancellazione. \\
@@ -127,7 +127,7 @@ letti (per percorso, \cod{mtime} e dimensione, fino a \num{12000000} righe): la
 View, il backtest per ogni asset e il live a ogni barra rileggono gli stessi
 file.
 
-\paragraph{Su ogni timeframe.} \simbolo{heatmap\_serie.Fabbrica} chiamava
+\paragraph{Su ogni timeframe.} \simbolo{heatmap\_series.Fabbrica} chiamava
 \cod{normalizza\_tf} appena creata, anche se il codice non leggeva \cod{hm}:
 un indicatore su S1 si fermava con «unknown timeframe 'S1'», e lo stesso su
 S5--S30, MN1 e Y1. Ora \simbolo{tf\_per\_indicatore} risolve il timeframe solo
@@ -135,8 +135,8 @@ quando serve: sotto il minuto o oltre la settimana \cod{hm} e \cod{fp} sono
 vuoti (NaN) con una nota che dice perché; senza timeframe le candele di un
 secondo non si leggono più come M1; la fabbrica tagliata della prova di
 causalità (\cod{fino\_a}) tiene il timeframe chiesto (sul mese prima ricavava
-W1). Nelle strategie \simbolo{indicator}, \simbolo{serie\_da\_codice} e
-\simbolo{valori\_pit} girano al timeframe della strategia, anche su candele al
+W1). Nelle strategie \simbolo{indicator}, \simbolo{series\_from\_code} e
+\simbolo{pit\_values} girano al timeframe della strategia, anche su candele al
 secondo; un indicatore scritto guardando S1 e letto da una strategia M5 conta
 barre, non secondi: è la natura del codice vettoriale.
 
@@ -203,8 +203,8 @@ per tutto il run: un calcolo per asset, poi una \cod{searchsorted} per
 lettura; gli array sono in sola lettura, così \simbolo{indicator\_series}
 restituisce una vista senza copiare. Al primo calcolo la prova di
 causalità: se non passa la voce va in modo \enquote{barra per barra}
-(\simbolo{\_valori\_pit}: il calcolo con le sole barre fino alla decisione,
-l'ultimo tenuto), più lento ma uguale al live, e \cod{avvisa} lo dice una
+(\simbolo{\_pit\_values}: il calcolo con le sole barre fino alla decisione,
+l'ultimo tenuto), più lento ma uguale al live, e \cod{warn} lo dice una
 volta. Nel live le candele cambiano a ogni barra: si tiene solo il calcolo più
 recente per indicatore e asset, e il file dell'indicatore si riguarda ogni
 dieci secondi (cambiato: si ricalcola e lo si dice). Anche un errore resta in
@@ -334,7 +334,7 @@ altri (\simbolo{chiave\_indicatore} li separa); un vero/falso vale 1/0.
 \simbolo{\_features\_for} esegue ogni indicatore una volta con l'asset e il
 timeframe del lavoro: l'order flow c'è. \file{gp\_primitives.py} non porta
 più un runtime in miniatura: porta la copia del codice degli indicatori e una
-funzione per valore che chiama \simbolo{serie\_da\_codice}, cioè il runtime
+funzione per valore che chiama \simbolo{series\_from\_code}, cioè il runtime
 vero attraverso la cache del contesto (un calcolo per asset, causalità
 compresa). Le strategie generate prima continuano con il loro file.
 

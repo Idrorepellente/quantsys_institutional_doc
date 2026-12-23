@@ -114,8 +114,9 @@ its category: sources in blue, market data in teal, indicators in violet,
 calculations in slate, conditions in amber, orders in green and red.
 
 Next to the name, two settings belong to the board and are saved with it:
-the \voce{Timeframe} the strategy decides on --- the periods of its blocks
-count bars of that timeframe --- and the \voce{Markets} it trades. A link
+the \voce{Timeframe} the strategy decides on, from one second to one day ---
+the periods of its blocks count bars of that timeframe --- and the
+\voce{Markets} it trades. A link
 carries a number or a yes/no, and an input accepts only the kind it expects;
 a block left unconnected is dropped. An exit based on the ATR can have a
 take-profit, a stop-loss or both; a block can also give a price level. An
@@ -338,8 +339,11 @@ write stays at the bottom.
 
 \paragraph{What the agent does with a request.}
 The agent writes strategies (also those that compute their own returns),
-weight modes, overlays, metrics, indicators and regime rules. Strategies can
-also be drawn with blocks: ask for it (\enquote{with blocks}, \enquote{as a
+weight modes, overlays, metrics, indicators, market rules and data
+categories: for a category it also writes the source that downloads it, and
+tries it on thirty days before keeping it. Whatever language you write in, the
+code it writes is in English --- names, comments, messages --- so that it can
+be shared and sold like any other. Strategies can also be drawn with blocks: ask for it (\enquote{with blocks}, \enquote{as a
 blueprint}) and the agent builds the node graph instead of the code, and the
 result opens on the Blueprint board.
 
@@ -439,8 +443,7 @@ message; without one it is five, and never more than twenty.
 The numbers measured on the hidden data are in the box, and only there: they
 never go back to the model, so it cannot tune on them. \enquote{Continue},
 \enquote{try again} or \enquote{five more attempts} pick up the target of the
-turn just closed. Automatic publishing never decides on a run cut short by a
-target.
+turn just closed.
 
 \begin{nota}{A larger model reads more}
 The agent reads the parts of the guides that matter for your request, as
@@ -630,9 +633,12 @@ number that does not add up).
         starting with a letter. It becomes the name of the strategy.
   \item \textbf{Data} --- the \voce{Universe} is \voce{All assets},
         some \voce{Categories} (those without market data are greyed out),
-        or \voce{One symbol}. Then the \voce{Timeframe}, and how many
-        assets of the universe each candidate is scored on
-        (\voce{Assets tested}).
+        or \voce{One symbol}. Then the \voce{Timeframe} --- first the unit,
+        \voce{Seconds}, \voce{Minutes}, \voce{Hours} or \voce{Day}, then
+        the value --- and how many assets of the universe each candidate is
+        scored on (\voce{Assets tested}). Under each value, how many assets
+        of the universe have its data: a value nobody has is off, and says
+        why; with only some of them, the evolution uses those.
   \item \textbf{Split} --- each asset's history is cut in time order: the
         evolution learns on the first part (\voce{Training}), chooses on the
         second (\voce{Evaluation}) and confirms on the last (\voce{Test}).
@@ -689,6 +695,14 @@ While the evolution runs, the box on the right shows the generation, the time
 elapsed and the time left. The chart is the part to watch: two lines, the
 best fitness on the \textbf{training} data and on the \textbf{evaluation}
 data. Move the mouse over it to read each generation.
+
+\begin{attenzione}{Bars under one minute}
+With a timeframe in seconds the page shows a warning: the time a strategy
+needs to decide and to get its order to the broker can be longer than the bar
+itself. Results of that kind may be impossible to obtain in the live, however
+good they look. The history of seconds is also short, so the three parts of
+the split are counted in bars instead of days.
+\end{attenzione}
 
 \begin{perche}{The distance between the two lines}
 If the training line keeps rising and the evaluation line stays where it
@@ -814,9 +828,9 @@ strategy that passes is installed by itself, and appears in
 \voce{Run backtest} and in \voce{View} like any other.
 
 \figuraSchermata{0.85}{figure/schermate/genetic-result.png}
-  {A run that did not pass the filter: no asset of the category passed the
-   checks on the evaluation data. The numbers are still there to read, and
-   the strategy can be installed anyway.}
+  {A run that did not pass the filter: one asset passed the checks on the
+   evaluation data, and the category needed two. The numbers are still there
+   to read, and the strategy can be installed anyway.}
   {genetic-result}
 
 \noindent
@@ -860,8 +874,8 @@ bought in the marketplace, and two more follow it when the code runs
 
 An artifact written somewhere else --- in another editor, received as a
 \file{.zip}, downloaded --- does not have to be copied by hand into the right
-folder. Each family has its import button next to the search, in the
-column on the left (\vediSez{studio-list}). The window shows the shape that
+folder. Each family except \voce{Data sources} has its import button next to
+the search, in the column on the left (\vediSez{studio-list}). The window shows the shape that
 family expects and what you can choose.
 
 \figuraSchermata{0.8}{figure/schermate/studio-import-dialog.png}
@@ -901,14 +915,15 @@ If the choice also holds artifacts of another family, it says so, with a link
 to the right section.
 
 \figuraSchermata{0.8}{figure/schermate/studio-import-preview.png}
-  {What a .zip holds: four strategies, all new, and a metric to import from
+  {What a .zip holds: four strategies, all new --- two of them with a data
+   port, which the window points out --- and a metric to import from
    \voce{Metrics}.}
   {studio-import-preview}
 
 \noindent
 Untick what you do not want, then \pulsante{Import}. Something with the same
 name as an artifact already in the system is unticked: ticking it replaces
-the old one, which is kept as a copy in the \file{.studio\_import/sostituiti}
+the old one, which is kept as a copy in the \file{.studio\_import/replaced}
 folder of the application. A strategy that a live runner uses, or whose
 backtest is running, is not replaced. At the end the window says, for each
 artifact, whether the system loads it --- strategies are in

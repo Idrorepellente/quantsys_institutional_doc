@@ -83,7 +83,7 @@ corretta la causa, si rilancia lo stesso comando.
 \multicolumn{3}{@{}l}{\textit{\small La build}}\\[2pt]
 \rigaTenue
 \messaggio{La prova del backend costruito non e' passata} & Una delle
-  \num{33} verifiche sull'eseguibile è fallita. & Le righe \cod{FAIL} sopra
+  \num{35} verifiche sull'eseguibile è fallita. & Le righe \cod{FAIL} sopra
   dicono quale. Correggi e rilancia. \\
 \messaggio{Segreti nei valori compilati di dashboard/config.py} & Un segreto
   scritto nel codice finirebbe in ogni copia. & Toglilo da
@@ -93,6 +93,15 @@ corretta la causa, si rilancia lo stesso comando.
 \messaggio{Indirizzo del sito duplicato fuori da dashboard/config.py} & Un
   modulo ha un indirizzo del sito tutto suo. & Usa \cod{BASE\_URL} di
   \file{dashboard/config.py}. \\
+\messaggio{MetaTrader5 non si importa in questo Python} & L'ambiente è di prima:
+  il pacchetto non c'è. Senza, le copie non userebbero un conto vero. &
+  Rilancia l'installazione delle dipendenze con l'ambiente attivo
+  (\vediSez{dipendenze}). \\
+\rigaTenue
+\messaggio{Logo: \ldots} & Il logo nuovo non va: non è un SVG che si legge, ha
+  il fondo pieno, è vuoto, pesa più di 1~MB; o manca \pkg{resvg-py}. & Il
+  motivo è nella riga. Correggilo, o rimetti quello di prima
+  (\vediSez{cambiare-logo}). \\
 \messaggio{PyInstaller non installato} & L'ambiente non è attivo, o
   PyInstaller non c'è. & Attiva l'ambiente; se non basta, rifai
   l'installazione delle dipendenze (\vediSez{dipendenze}). \\

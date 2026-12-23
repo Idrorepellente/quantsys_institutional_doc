@@ -2,10 +2,6 @@
 %  user/06-live/00-chapter.tex
 % ===========================================================================
 \chapter{Live}\label{cap:live}
-% A chapter full of boxes that do not break: with the page bottom aligned,
-% all the spare space ended up between two paragraphs. Here the bottom stays
-% ragged; at the end of the chapter the book's alignment comes back.
-\raggedbottom
 
 This is the page where a strategy stops being an exercise. A runner always
 starts in simulation: it works out the orders on the connected account and
@@ -40,10 +36,10 @@ come from in the live, since the broker does not send them
 (\vediSez{orderflow-feed}).
 
 \noindent
-The panel on the right shows which of them are in place: the
-\pulsante{Save runner} button stays off until all of them are. Below it, a line
-says what the orders will be like, already in the colour they will have on
-the runner's card.
+The panel on the right shows which of them are in place. Pressing
+\pulsante{Save runner} before all of them are says what is missing, and takes
+you there. Once a broker is chosen, a line says what the orders will be like,
+already in the colour they will have on the runner's card.
 
 \figuraSchermata{0.5}{figure/schermate/live-empty.png}
   {A project made of two empty streams. The list says how many streams of
@@ -148,8 +144,8 @@ stock panel.
   \item What the broker does not have --- a symbol it does not quote,
         history it does not go back to --- comes from the \textbf{data of
         the backtest} and from the \textbf{providers}: Yahoo Finance,
-        Dukascopy and Polygon (Polygon with \cod{POLYGON\_API\_KEY} in the
-        \file{.env} of the application). Each is asked only for what it
+        Dukascopy and Polygon (Polygon with a key of your own,
+        \vediSez{data-keys}). Each is asked only for what it
         can give: Yahoo has hourly bars for two years and minute bars for a
         few weeks, Dukascopy only currencies, Polygon only the markets of
         your plan.
@@ -292,7 +288,7 @@ cards, with two positions: \voce{Simulation}, the starting one, and
         that says what changes.
   \item Read it, tick the box and press \pulsante{Enable real orders}: the
         button stays off until the box is ticked.
-  \item \pulsante{Save runner}. The \voce{REAL ORDERS} label appears in red on
+  \item \pulsante{Save runner}. The \voce{Real orders} label appears in red on
         the runner's card.
 \end{enumerate}
 For a runner that is already saved, use \voce{Switch to real orders\ldots}
@@ -333,8 +329,8 @@ leaves the account more exposed than before.
 \end{nota}
 
 \noindent
-The mode is always visible: on the runner's card (\voce{SIMULATION} or
-\voce{REAL ORDERS}) and on every line of the journal. It can only be changed
+The mode is always visible: on the runner's card (\voce{Simulation} or
+\voce{Real orders}) and on every line of the journal. It can only be changed
 with the runner stopped, and going back to simulation with \voce{Back to
 simulation} asks for no confirmation. The \pulsante{RUN} button of a runner
 with real orders is red and asks once more before starting.
@@ -405,8 +401,8 @@ and the mode in which it happened:
 At the start, the maintenance lines say which data the runner keeps up to
 date: one line per category, with the components that read it, the source,
 how often --- and, if something is missing, what: \enquote{data · macro
-(macro\_regime): FRED and Yahoo · macro series, every day --- needs
-FRED\_API\_KEY in the .env of the app}. The updates then run in the
+(macro\_regime): FRED and Yahoo · macro series, every day --- the FRED API key
+is missing: \ldots} (\vediSez{data-keys}). The updates then run in the
 background, without holding up the cycles; when one brings new rows, the
 journal says how many and the runner decides again straight away with them.
 The same error is written once, not at every attempt. The cards on
@@ -601,7 +597,7 @@ An order \emph{skipped}
 
 \section{The simulator}\label{sez:simulator}
 
-The \voce{TEST SIMULATOR} panel at the top says how long a simulated day
+The \voce{TEST simulator} panel at the top says how long a simulated day
 lasts --- in the screenshot, two seconds --- and how much time it will cover
 in all. Pressing \pulsantesec{Config} changes the pace.
 
@@ -653,7 +649,7 @@ button shows how many there are (\voce{Symbols · 2}).
 
 Once saved, the runner appears in the list at the bottom right, with the
 commands to start and stop it. The two counters at the top ---
-\voce{RUNNING} and \voce{STOPPED} --- say how many are in each state.
+\voce{Running} and \voce{Stopped} --- say how many are in each state.
 
 \figuraSchermata{0.5}{figure/schermate/live-runner.png}
   {Three saved runners: two on MetaTrader 5, in simulation and with real
@@ -665,7 +661,11 @@ commands to start and stop it. The two counters at the top ---
 The first cycle starts at once. The following ones follow the shortest bar
 among those the runner watches, a quarter of a bar at a time: for daily
 strategies, one cycle every six hours. Asking the broker more often would
-produce identical cycles.
+produce identical cycles. Below one minute there is one cycle for each bar,
+right after its close; on MetaTrader 5 those bars are built from the ticks of
+the terminal, because the broker does not send them. Whether the order still
+arrives in time is the question to ask of such a strategy
+(\vediSez{run-timeframe}).
 
 \noindent
 With real orders, \pulsante{RUN} asks for confirmation once more and says
@@ -685,5 +685,3 @@ the second sees a position it does not expect and closes it. The page says
 so in step~\num{3}, and does not let a second runner start on the same
 broker while the first is running.
 \end{attenzione}
-
-\flushbottom

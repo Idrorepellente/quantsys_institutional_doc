@@ -3,11 +3,14 @@
 % ===========================================================================
 \chapter{Settings and data}\label{cap:settings}
 
-The \voce{Settings} item gathers three tabs: \voce{Config}, \voce{Data} and
-\voce{Market rules}. They are the three places where you tell the system
-what to work with, and within which limits. The three pages share one
-layout: the index of the sections on the left, and each section with a line
-that says what it is for. (An administrator also finds \voce{Admin} here.)
+The icon with the sliders, at the top right, opens the \voce{Settings}:
+three tabs, \voce{Config}, \voce{Data} and \voce{Market rules}. They are the
+three places where you tell the system what to work with, and within which
+limits. The pages share one layout: the index of the sections on the left, and
+each section with a line that says what it is for. (An administrator also
+finds \voce{Admin} here.) What concerns the application itself --- theme,
+text size, updates --- is in the \voce{Settings} window of the account menu
+(\vediSez{speed}).
 
 \section{Data: bringing in the prices}\label{sez:data}
 
@@ -67,7 +70,7 @@ queue is cancelled before it starts. \pulsantesec{Remove} and
 \pulsantesec{Clear finished} take finished ones off the list.
 
 \figuraSchermata{0.9}{figure/schermate/data-download-progress.png}
-  {A download of twelve currency pairs at the sixth: the share done, the
+  {A download of twelve currency pairs at the fifth: the share done, the
    pair, and the time left.}
   {data-download-progress}
 
@@ -520,8 +523,8 @@ before --- the folder then grows as long as the application stays open. The
 choice applies at once, also to the runners already on.
 
 \figuraSchermata{1.0}{figure/schermate/data-live-cleanup.png}
-  {Saving off, cleanup once an hour. One runner is on; the last cleanup, five
-   minutes ago, removed the six files left by the one stopped three hours
+  {Saving off, cleanup once an hour. One runner is on; the last cleanup, a
+   few minutes ago, removed the six files left by the one stopped three hours
    ago, together with the bars the strategies can no longer ask for.
    \pulsante{Clean now} does it at once.}
   {data-live-cleanup}
@@ -588,25 +591,37 @@ doubt, leave the file in \file{data/live}: a check the next day, when the
 provider has the period, may fill it.
 \end{attenzione}
 
-\section{Config: the limits}\label{sez:config}
+\section{Config: the pages and the limits}\label{sez:config}
 
-These are the parameters that apply to every calculation. The page has the
-same layout as Data: the index on the left --- \voce{Portfolio and
-ensemble}, \voce{Asset categories}, \voce{Asset universe}, with how many
-there are --- and the sections one under the other.
+Which pages the application has, and the parameters that apply to every
+calculation. The page has the same layout as Data: the index on the left ---
+\voce{Pages}, \voce{Portfolio and ensemble}, \voce{Asset categories} --- and
+the sections one under the other.
 
 \figuraSchermata{1.0}{figure/schermate/config.png}
-  {The parameters, in rows: on the left the name, what it does and its unit,
-   because the difference between \num{0.12} and \num{12} is a factor of a
-   hundred; on the right the field. \pulsante{Save} and \pulsantesec{Reload}
-   come after the two boxes, at the end of the section.}
+  {The top of Config: the switch of the Overview, then the parameters, in
+   rows --- on the left the name, what it does and its unit, because the
+   difference between \num{0.12} and \num{12} is a factor of a hundred; on
+   the right the field. \pulsante{Save} and \pulsantesec{Reload} come after
+   the two boxes, at the end of the section.}
   {config}
 
-\begin{center}
-\begin{tabular}{@{}L{44mm}L{94mm}@{}}
+\paragraph{Pages.}\label{sez:config-pages} \voce{Overview} on or off. Off, it
+leaves the menu, and Lyra opens on the \voce{View}: useful when you live on
+the charts and look at the portfolio only now and then. The choice counts at
+once, and nothing is lost: switched on again, the Overview is as you left it.
+
+\paragraph{Portfolio and ensemble.} The limits every strategy works within,
+in the backtests and in the live.
+
+\begin{longtable}{@{}L{44mm}L{94mm}@{}}
 \toprule
 \textbf{Field} & \textbf{What it limits} \\
-\midrule
+\midrule\endfirsthead
+\toprule
+\textbf{Field} & \textbf{What it limits} \\
+\midrule\endhead
+
 \multicolumn{2}{@{}l}{\textit{\small Portfolio \& allocator}}\\[2pt]
 \rigaTenue
 \voce{Initial capital} & The capital the calculations start from. \\
@@ -643,8 +658,7 @@ there are --- and the sections one under the other.
   positions overlap more, at that moment, than their weights assume. Never
   scales up (\vediSez{project-overlap}). On by default. \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}
 
 \begin{attenzione}{\voce{Target volatility} also acts on the real account}
 It is not a display setting. The same factor that normalises the streams in
@@ -659,21 +673,13 @@ comparable with those made with another. After changing it, run the
 backtests again: until you do, the pages show the results of the old way.
 \end{attenzione}
 
-\noindent
-\voce{Asset categories} lists the categories of instruments, one per row:
-the name and its key, what it is for, its instruments and how many.
-\pulsantesec{Delete} removes a category you added; those of the system say
-\voce{system}. A new category is available at once, here and on the Data
-page, and a strategy can declare it and restrict itself to it.
-
-\voce{Asset universe} is every instrument the system knows, with its
-category, its timeframes and where it comes from: \voce{Built in},
-\voce{Built in, registered} (registered when its data arrived),
-\voce{Added}, or \voce{Files only} --- files on disk that no list knows. A
-search, the filters by category and by data, and the buttons above the table
-narrow it: \voce{Without a category} in red, \voce{Without data} in amber.
-The category decides which strategies can use an instrument: if one is
-misclassified, change its category in the table.
+\paragraph{Asset categories.}\label{sez:config-categories} The categories of
+instruments, one per row: the name and its key, what it is for, its
+instruments and how many. \pulsantesec{Delete} removes a category you added;
+those of the system say \voce{system}. A new category is available at once,
+here and on the Data page, and a strategy can declare it and restrict itself
+to it. Which instruments belong to it is decided one by one in the
+\voce{Asset universe} (\vediSez{assets-list}).
 
 \section{Market rules: the regimes}\label{sez:regimes}
 
@@ -743,4 +749,6 @@ costs without taking a position.
 markets that use it: one file per rule, which receives the driver series and
 returns the states. \voce{New rule}, at the top of the list, opens the
 template in the editor: give it a name and press \pulsante{Create rule}.
-\pulsantesec{Delete} removes a rule that no market uses.
+\pulsantesec{Delete} removes a rule that no market uses. A rule can also come
+from the AI agent, which writes one from a description
+(\vediSez{studio-agent}), or from the marketplace (\vediSez{mkt-data}).

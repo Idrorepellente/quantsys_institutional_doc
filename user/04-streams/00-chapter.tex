@@ -63,6 +63,34 @@ card --- in the live it needs the data feed all the same.
 \end{enumerate}
 \end{pratica}
 
+\subsection{The timeframe, and the data it needs}\label{sez:run-timeframe}
+
+A strategy says in its code, or on its board, which bars it decides on: from
+\voce{S1}, one second, through the minutes and the hours, to \voce{D1}, one
+day. The backtest needs those bars, or finer ones that divide them exactly:
+an hour can be built from the minutes, a minute cannot be built from the
+hours.
+
+When the data of that timeframe are missing the backtest does not fail:
+
+\begin{itemize}
+  \item an instrument without them is left out, and the log says which ones
+        and why;
+  \item if nothing is left to trade, or too few instruments for a strategy
+        that has to choose among them, the run ends at once, without trades
+        and without an error, and the log gives the reason;
+  \item without the benchmark at that timeframe the backtest goes on, with no
+        alpha and no beta.
+\end{itemize}
+
+\begin{attenzione}{Bars under one minute}
+The card of a strategy that decides every few seconds carries a warning. In
+the live, computing the decision and getting the order to the broker can take
+longer than the bar: what the backtest shows may be impossible to obtain. The
+history of seconds is also short --- it is what the real time recorded
+(\vediSez{view-realtime}) --- so such a backtest rests on hours, not on years.
+\end{attenzione}
+
 \subsection{How far it has got}\label{sez:run-progress}
 
 Above the log, a bar says what the backtest is doing --- \voce{Loading data},
@@ -516,13 +544,13 @@ like windows on a desktop. They stay in rows, up to three side by side.
 
 \figuraSchermata{1.0}{figure/schermate/stream-layout.png}
   {Moving a panel. Where it was, a dashed outline; under the pointer, a small
-   copy; the blue frame shows where it will land --- here the right third of
+   copy; the cyan frame shows where it will land --- here the right third of
    the row, next to two other panels.}
   {stream-layout}
 
 \begin{itemize}
   \item \textbf{Move.} Take a panel by its title bar --- the strip with its
-    name --- and drag it. A blue frame shows where it will go: next to the
+    name --- and drag it. A cyan frame shows where it will go: next to the
     panels of a row (\voce{Left half}, \voce{Middle third}\ldots), or a
     line \voce{New row} above or below a row. Let go, and the panels slide
     into place. \voce{Esc} cancels. Near the top or the bottom of the window
@@ -631,9 +659,9 @@ them can be reduced when you want to see what is underneath:
 \begin{itemize}
   \item \textbf{The bar at the top} --- what you are looking at
     (\voce{Downloaded} or \voce{Real-time}, \vediSez{view-realtime}), the
-    instrument, the timeframe, the type of chart, \voce{Indicators},
-    \voce{Replay} and the strategy whose trades you are looking at. The
-    timeframes are those of the instrument (below).
+    instrument, the timeframe, the type of chart, \voce{Indicators}
+    (\vediSez{view-indicators}), \voce{Replay} and the strategy whose trades
+    you are looking at. The timeframes are those of the instrument (below).
   \item \textbf{The drawing tools}, down the left side: lines, the brush,
     the ruler, Fibonacci, the R:R, the Volume Profile over a range, the bin,
     \pulsantesec{Fit} and \pulsantesec{Center} (\vediSez{view-drawings}) and,
@@ -681,6 +709,18 @@ reduce motion, the dots stay still. Data that are not there say so instead:
 downloaded, an instrument the provider does not send. If the data arrive
 later, the chart draws them.
 
+\paragraph{Nothing downloaded yet.} On a new installation the View has nothing
+to draw and says so: \voce{No data found}, with
+\pulsante{Open Settings $\rightarrow$ Data}, which takes you where the
+prices are downloaded (\vediSez{data}). You can come straight back: the page
+looks again every few seconds, and opens the first chart by itself as soon as
+an instrument has arrived.
+
+\figuraSchermata{0.86}{figure/schermate/view-no-data.png}
+  {The View before any download: what is missing, and the button that takes
+   you to it.}
+  {view-no-data}
+
 \paragraph{Fit and Center.} \pulsantesec{Fit} shows everything there is.
 \pulsantesec{Center}, next to it, puts the last candles on screen with the
 last price halfway up, and keeps the price scale around it until you move the
@@ -715,8 +755,8 @@ The browser remembers how you left the panels, and how tall the editor was.
 
 \paragraph{The Volume Profile.} The tool with the horizontal bars, in the
 column on the left, measures how much was traded at each price over a part of
-the chart. Choose it: the button stays pressed while you choose, and a blue
-line follows the mouse on the bar under it, with the label \voce{Range
+the chart. Choose it: the button stays pressed while you choose, and a line
+follows the mouse on the bar under it, with the label \voce{Range
 start}. Click where the range starts and where it ends. It draws three
 things:
 
@@ -784,11 +824,59 @@ the panes of the indicators.
 No gesture locks the chart: after any drawing, or a gesture interrupted
 halfway, the zoom and the scroll work as before.
 
+\subsection{The Indicators menu}\label{sez:view-indicators}
+
+\pulsantesec{Indicators}, in the bar at the top, switches on and off what is
+drawn with the candles. A click on a name does it; the small gear next to a
+name has its settings, such as the periods of an average.
+
+\begin{center}
+\begin{minipage}[c]{0.47\linewidth}
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 3pt]
+  \item[\voce{Built-in}] The arrows of the trades (\vediSez{view-trades}),
+    the volume, two moving averages, the VWAP and the ATR.
+  \item[\voce{Order flow}] \voce{Delta} and \voce{Cumulative delta} (below).
+  \item[\voce{Strategy}] What the chosen strategy drew, when it draws
+    (\vediSez{view-plots}).
+  \item[\voce{Python library}] The indicators you have written
+    (\vediSez{view-indicator-values}).
+\end{description}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}
+  \centering
+  \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+  {\color{lyraGrigioChiaro}\fbox{\includegraphics[width = \linewidth]
+    {figure/schermate/view-indicators-menu.png}}}
+  \captionof{figure}{The \voce{Indicators} menu.}
+  \label{fig:view-indicators-menu}
+\end{minipage}
+\end{center}
+
+\paragraph{Delta and cumulative delta.} The \emph{delta} of a bar is what was
+bought at the ask minus what was sold at the bid: who was in a hurry, in one
+number. The \emph{cumulative delta} adds it up bar by bar and starts from zero
+each day --- each week on daily bars. A price that rises while the cumulative
+delta falls is a rise nobody is pushing.
+
+\figuraSchermata{1.0}{figure/schermate/view-delta.png}
+  {The E-mini S\&P 500 at five minutes with \voce{Delta} and
+   \voce{Cumulative delta} in panes of their own. The line goes back to zero
+   at the start of the new day.}
+  {view-delta}
+
+\noindent
+They come from the footprint: downloaded, uploaded or streaming from dxFeed
+(\vediSez{data-footprint}). Where there is none --- an instrument without
+order flow, prices from Finnhub, a timeframe finer than the minute or larger
+than the day --- the two names are greyed out and say why. If they were on,
+they come back by themselves on the next chart that has the data. In the
+replay they count only the bars finished by that moment.
+
 \subsection{Markets in real time}\label{sez:view-realtime}
 
 The View also follows the markets while they trade: US stocks, forex,
-crypto and, with dxFeed, futures, from one-second candles up. At the start of the bar at the top you
-choose what to look at: \voce{Downloaded}, the data you have downloaded, as
+crypto and, with dxFeed, futures, from one-second candles up. At the start of
+the bar at the top you choose what to look at: \voce{Downloaded}, the data you have downloaded, as
 always, or \voce{Real-time}. The dot on \voce{Real-time} says how the
 stream is doing: amber while it connects, green and pulsing while prices
 arrive, red if something is wrong --- hovering on it says what.
@@ -808,6 +896,11 @@ account or your broker's --- futures, stocks and forex, with their order flow
 (\vediSez{data-realtime}). Without either, \voce{Real-time} opens a window
 that says what each one gives and takes you there; dxFeed can be connected
 from the window itself, with the address and the token, or with the demo.
+
+\figuraSchermata{0.72}{figure/schermate/view-realtime-providers.png}
+  {The first time you press \voce{Real-time}: the two providers, what each
+   one gives and how to connect it.}
+  {view-realtime-providers}
 
 \paragraph{The instruments.} In real time \voce{Change instrument} has a tab
 for each provider. \voce{dxFeed} lists the instruments of its order flow and
@@ -830,9 +923,13 @@ the free plan follows up to 50 at once.
 \paragraph{The chart.} It starts with the history --- the data you have
 downloaded, then the provider's own --- and goes on with the trades as they
 happen; it opens on the latest candles, with room on the right for the ones
-that arrive. The candle in formation moves at every trade, the volume with
+that arrive. It waits for the history before drawing, so that it is drawn
+once and whole; if the provider takes longer than fifteen seconds it opens
+with what there is, and the line at the bottom says \enquote{The history is
+still loading}. The candle in formation moves at every trade, the volume with
 it, and under the label of the last price a countdown says how long is left
-before the next candle. Below one minute (\voce{1s}, \voce{5s}, \voce{15s}, \voce{30s}) the time
+before the next candle --- on the clock of the feed: where the prices arrive
+fifteen minutes late, as with the dxFeed demo, so does the countdown. Below one minute (\voce{1s}, \voce{5s}, \voce{15s}, \voce{30s}) the time
 axis shows the seconds; those candles start with the stream, because nobody
 publishes a history that fine.
 
@@ -851,15 +948,35 @@ reason \pulsantesec{Code it with the agent} is off: the agent works on
 downloaded instruments.
 
 \paragraph{Downloading what you follow.} \pulsante{Download}, the arrow in
-the bar at the top, brings the instrument into your downloaded data, at the
-timeframes you choose: a new file, or the new bars added to the one you
-have. A gap between the two is filled from the providers of the system, and
-the whole is checked on the bars they have in common; the window says how it
-went, timeframe by timeframe, or why not. From dxFeed it can bring the order
-flow too --- the footprint and the book recorded while you watched --- into
-files of their own. Finnhub and dxFeed record into separate folders; their
-candles end up in one file per timeframe, the second provider appended after
-the last bar of the first, checked on the returns they have in common.
+the bar at the top, saves what the stream has given you. At the top of the
+window you choose where.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Your downloaded data}] Into the data of the system, at the
+    timeframes you choose, from one second to one day: a new file, or the new
+    bars added to the one you have. A gap between the two is filled from the
+    providers of the system, and the whole is checked on the bars they have in
+    common; the window says how it went, timeframe by timeframe, or why not.
+    From dxFeed it can bring the order flow too --- the footprint and the book
+    recorded while you watched --- into files of their own. Finnhub and dxFeed
+    record into separate folders; their candles end up in one file per
+    timeframe, the second provider appended after the last bar of the first,
+    checked on the returns they have in common. The timeframes in seconds are
+    the bars recorded while you watched: it is how a strategy that decides
+    every few seconds gets its data (\vediSez{run-timeframe}).
+  \item[\voce{A file on this computer}] A \file{.zip} for other uses, to open
+    in a program of your own: the same folders and the same format as the data
+    of the system, with a \file{README.txt} that says what is inside and how
+    to read it. It holds what the real time has --- the closed bars of the
+    chart with their history, the footprint, the recorded book --- and nothing
+    else: no gap is filled, and the data of the system stay as they are.
+    \pulsantesec{Save again} saves it once more; Lyra keeps the last three.
+\end{description}
+
+\figuraSchermata{0.56}{figure/schermate/view-download-file.png}
+  {\pulsante{Download}, to a file: the timeframes, the order flow, and for
+   each of the two what was recorded and from when.}
+  {view-download-file}
 
 \begin{nota}{Downloaded and real time do not mix}
 Changing source removes the instruments added with \pulsantesec{+}. Back on
@@ -877,37 +994,59 @@ part of it, and the View brings it to the scale of the history (at first with
 an estimate, then with the ratio measured on the minutes that both have), so
 that the volume of the candles does not drop where the stream begins.
 
-\subsection{Order flow from dxFeed}\label{sez:view-orderflow}
+\subsection{The order book: three more types of chart}\label{sez:view-orderflow}
 
-On an instrument of dxFeed the type of chart offers, besides
-\voce{Candles} and \voce{Footprint}, two views of the order book.
+Besides \voce{Candles} and \voce{Footprint}, the type of chart offers three
+ways to look at the orders that are waiting. They work on an instrument
+streaming from dxFeed, and on the downloaded data that have a book --- a file
+you uploaded or a download from dxFeed (\vediSez{data-orderbook}). Where there
+is no book they are greyed out, and say why.
 
-\begin{itemize}
-  \item \textbf{Market book} --- a ladder of prices, one tick per row,
-    centred on the price: on the left the orders waiting to buy, on the right
-    those waiting to sell, and at the sides the volume traded at each price
-    in the bar in progress, sold at the bid and bought at the ask. The best
-    bid and ask are full, the last trade is circled in the colour of the side
-    that took the initiative. The wheel moves the ladder; a double click
-    centres it again.
-  \item \textbf{Liquidity map} --- the book over time: a column for each bar
-    of the timeframe, a row for each tick, and each cell as bright as the
-    size waiting there. Over it, the lines of the best bid and ask, and a
-    bubble for each trade, as large as its volume and in the colour of its
-    side (grey when the side is not known). The wheel widens or narrows the
-    columns, dragging goes back in time, a double click returns to the
-    present --- or to the moment of the replay.
-\end{itemize}
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Market book}] A ladder of prices, one tick per row, centred on
+    the price: on the left the orders waiting to buy, on the right those
+    waiting to sell, and at the sides the volume traded at each price in the
+    bar in progress, sold at the bid and bought at the ask. The best bid and
+    ask are full, the last trade is circled in the colour of the side that
+    took the initiative. The wheel moves the ladder; a double click centres it
+    again.
+  \item[\voce{Liquidity map}] The book over time: a column for each bar of the
+    timeframe, a row for each tick, and each cell as strong as the size
+    waiting there. Over it, the lines of the best bid and ask, and a bubble for
+    each trade, as large as its volume and in the colour of its side (grey when
+    the side is not known). The wheel widens or narrows the columns, dragging
+    goes back in time, a double click returns to the present --- or to the
+    moment of the replay.
+  \item[\voce{Chart and book}] The chart as it is, with its indicators, its
+    drawings and its replay, and next to it a narrow book: bid, price and ask,
+    with the total waiting on each side. The same sizes are drawn on the price
+    pane too, against the scale, so that you see at a glance which levels the
+    price is coming to. On a narrow window the book goes and the depth on the
+    chart stays.
+\end{description}
 
 \figuraSchermata{1.0}{figure/schermate/view-liquidity-map.png}
   {The liquidity map of the E-mini S\&P 500 from dxFeed, at five seconds:
    the book over time, the best bid and ask, the trades as bubbles.}
   {view-liquidity-map}
 
+\figuraSchermata{1.0}{figure/schermate/view-chart-and-book.png}
+  {\voce{Chart and book} on downloaded data: the book on the right, its depth
+   on the price pane, red the orders waiting to sell and green those waiting to
+   buy.}
+  {view-chart-and-book}
+
+\figuraSchermata{1.0}{figure/schermate/view-market-book.png}
+  {The market book of the same moment. Under it, where the data come from and
+   the time they refer to.}
+  {view-market-book}
+
 \noindent
-The two views have no indicators or drawings, and work in the replay. A
-book exists only while the instrument is followed: Lyra records it while you
-watch, and a period it did not see is shown as a gap.
+\voce{Market book} and \voce{Liquidity map} have no indicators or drawings;
+all three work in the replay. On downloaded data, outside the replay, they
+show the book at the end of the data. A book exists only while the instrument
+is followed: Lyra records it while you watch, and a period it did not see is
+shown as a gap. None of them sends orders: they are there to be read.
 
 \begin{nota}{When the order flow does not come}
 dxFeed does not say \enquote{this is not in your subscription}: it stays
@@ -1018,9 +1157,8 @@ as for a backtest.
 
 Each trade is an arrow: up and green to buy, down and red to sell, with the
 side and the quantity (\texttt{B 364}). Price and reason are in the legend at
-the top when the cursor is on the candle. \voce{Trade details on the chart}
-in the \voce{Positions} group of the panel writes them next to every arrow
-instead.
+the top when the cursor is on the candle. \voce{Trade markers}, in the
+\voce{Indicators} menu, hides the arrows.
 
 \subsection{Trading by hand in the replay}\label{sez:view-replay}
 
@@ -1155,13 +1293,13 @@ result arrives as a card in the chat.
 \figuraSchermata{0.72}{figure/schermate/agent-fidelity.png}
   {A strategy measured against a replay on QQQ. It makes every entry and exit
    you made, on the same bar, and the three kept hidden too; but it also trades
-   in the choppy stretches you sat out (the orange circles), so its precision
-   is 62\%.}
+   in the choppy stretches you waited out (the orange circles), so its
+   precision is 33\%.}
   {agent-fidelity}
 
 \begin{itemize}
   \item \textbf{\voce{Reproduced}} --- your points the strategy hits, on the
-    same bar or one bar away: \texttt{8 / 8} means all of them.
+    same bar or one bar away: \texttt{4 / 4} means all of them.
   \item \textbf{\voce{At least (95\%)}} --- how much those points prove. Three
     trades reproduced perfectly prove little: at least 44\%. Thirty prove a
     lot: at least 89\%. It grows with the number of trades you give, and it is
@@ -1334,9 +1472,9 @@ edge, and another click does not count meanwhile; without data they turn off,
 and the line at the bottom says why.
 
 \figuraSchermata{1.0}{figure/schermate/view-orderbook.png}
-  {The real order book of the E-mini S\&P 500 at fifteen minutes: the
-   brighter a cell, the more size was waiting at that price. The line at the
-   bottom says where the book comes from.}
+  {The real order book of the E-mini S\&P 500 at fifteen minutes: pale blue
+   where little was waiting, through yellow, to red where most was. The line
+   at the bottom says where the book comes from.}
   {view-orderbook}
 
 \noindent

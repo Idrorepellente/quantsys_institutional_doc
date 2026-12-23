@@ -4,8 +4,7 @@
 \chapter{Community}\label{cap:community}
 
 It is the area where users meet, and the only one in the application that
-needs an account. In the menu it sits under \voce{Share}; the page has four
-tabs:
+needs an account. In the menu it is the last page; it has four tabs:
 
 \begin{center}
 \begin{tabular}{@{}L{34mm}L{104mm}@{}}
@@ -14,8 +13,8 @@ tabs:
 \midrule
 \rigaTenue
 \voce{Marketplace} & Buying and selling strategies, projects, overlays,
-  weighting methods and the other building blocks. It is the subject of this
-  chapter. \\
+  weighting methods, market rules, data categories and the other building
+  blocks. It is the subject of this chapter. \\
 \voce{Messages} & Conversations with other users --- for example with the
   author of a strategy --- and your requests to the Lyra team: support
   (\vediSez{support}) and refunds (\vediSez{dispute}). \\
@@ -68,8 +67,8 @@ the system to know who is who.
 Every card starts with what the artifact did out of sample: its
 \textbf{equity curve}, green if it ended above where it started, red if
 below. The dashed line is the starting level. Building blocks that have no
-backtest of their own --- overlays, weight modes, metrics, indicators,
-regime rules --- show the icon of their type instead.
+backtest of their own --- overlays, weight modes, metrics, indicators, market
+rules, data categories --- show the icon of their type instead.
 
 Under the curve come the name, the author and the version, the author's
 summary, and three numbers measured out of sample: \textbf{Sharpe},
@@ -176,9 +175,11 @@ needs auxiliary data), \voce{Content} and \voce{Comments}.
 \end{pratica}
 
 \begin{nota}{Before installing, the conflicts}
-If something with the same name already exists in the system, the
-application says so \emph{before} writing. It is worth reading: an
-installation that overwrites a strategy you were working on is lost work.
+If something with the same name already exists in the system, the application
+says so \emph{before} writing, and lets you choose: install under another
+name, replace yours, or leave it. What \pulsantesec{Replace mine} takes away
+is not thrown out: it goes to \file{output/\_cestino}, in the Lyra folder,
+where you can take it back by hand.
 \end{nota}
 
 \noindent
@@ -197,22 +198,25 @@ empty series: what it does on your computer has nothing to do with the
 author's results.
 
 \figuraSchermata{1.0}{figure/schermate/marketplace-aux.png}
-  {An artifact that reads two categories of auxiliary data. Before buying or
-   installing, the page says which ones, where they go and who keeps them up
-   to date.}
+  {An artifact that reads two categories of auxiliary data: one of the
+   author's, included with its source, and one of the system. Before buying or
+   installing, the page says where they go, which servers they come from and
+   which keys they need.}
   {marketplace-aux}
 
 \begin{itemize}
   \item \textbf{In the storefront}, the card says \voce{Needs data:} with the
     categories.
-  \item \textbf{On the artifact's page}, the \voce{Auxiliary data} panel lists
+  \item \textbf{On the artifact's page}, the \voce{Data it needs} section lists
     them with the warning \enquote{If you do not hold this data, it is not
     guaranteed to work}: for each one the folder (\voce{data/earnings}) and who
     keeps it up to date --- a system category the application can download
-    (with the provider's key, when it needs one), one the application
-    computes from the prices, or one of the author's, whose files are not in
-    the download. \voce{At a glance} repeats them; \voce{None} means the
-    artifact reads only prices.
+    (with the provider's key, when it needs one), one the application computes
+    from the prices, or \voce{Included}: a category of the author's, which
+    comes with the artifact together with the source that downloads it. The
+    line says which servers that source connects to, and which key it asks for.
+    \voce{At a glance} repeats the categories; \voce{None} means the artifact
+    reads only prices.
   \item \textbf{When you sell}, the page that publishes shows the same
     categories before you press the button: it is what buyers will read.
 \end{itemize}
@@ -220,6 +224,31 @@ author's results.
 \noindent
 The categories are read from the artifact's own code, not declared by the
 author: for a project they are those of all its strategies.
+
+\paragraph{Everything it needs comes with it.}\label{sez:complete-package} An
+artifact travels complete. A strategy brings the categories of the author's
+it reads, each with its source, and the indicators it reads by name; one born
+in Genetics also brings the settings it retrains with. A project brings all of
+its pieces: strategies, overlays, weight mode, the market rules of the markets
+it trades. Of these, only what you do not have yet is installed. A category
+arrives empty, with its settings: its source fills it on your computer, at the
+first update or backtest (\vediSez{data-sources}).
+
+\subsection{Data categories and market rules for sale}\label{sez:mkt-data}
+
+Two of the types in the storefront are not strategies.
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Data categories}] A category of data with the source that
+    downloads it: what you buy is the code, not the data, which come to your
+    computer from the provider, with your key when it wants one. The page
+    says, before you buy, which servers the source connects to, which keys it
+    asks for and the settings it leaves to you. Once installed, the category
+    is in \percorso{Settings \freccia Data} and in Studio like the others.
+  \item[\voce{Market rules}] A rule that says in which state a market is
+    (\vediSez{regimes}). Once installed, it is in \percorso{Settings
+    \freccia Market rules \freccia Rules}, ready to be chosen for a market.
+\end{description}
 
 \subsection{What an artifact's code can do on your computer}\label{sez:bought-code}
 
@@ -230,7 +259,11 @@ account and your own strategies are. So the code of every artifact
 network, no programs, no looking inside Python, no changes to the rest of the
 system. The rule is the same whatever the code comes from --- the
 marketplace, the Studio, the blocks, the agent, an import, a file changed by
-hand --- and three checks make sure of it.
+hand --- and three checks make sure of it. The one exception is the source of
+a data category, which exists to use the network: one you bought reaches only
+the servers it declares, over a secure connection, gets only the keys it asked
+for among those you have saved, and can neither read your files nor write its
+own.
 
 \begin{enumerate}
   \item \textbf{Before it is installed or saved}, Lyra reads the code ---
@@ -265,7 +298,9 @@ that the backtest and the live read the same ones.
 What you installed from the marketplace is someone else's work: it does not
 appear among the things you can publish, a project that contains it cannot
 be published, and it cannot be submitted as a candidate
-(\vediSez{candidates}).
+(\vediSez{candidates}). A strategy of yours that reads a data category you
+bought can be sold: the category does not travel with it, and the page tells
+the buyer which one is needed.
 \end{nota}
 
 \subsection{If a purchase does not show up}
@@ -306,8 +341,8 @@ artifact from your system, no empty streams, the code check, the performance
 from the backtest, the description and the video, the price, the payout
 account, the plan. The checks on what you publish are the same \emph{for
 free and for a price}, in the same order and with the same words: no empty
-streams, code that only computes, a backtest --- for strategies and projects
----, and data that reach close to today. The price decides only how you are
+streams, code that only computes, a backtest --- of the strategy, or of every
+strategy of the project ---, and data that reach close to today. The price decides only how you are
 paid: a price needs a payout account, verified, with two-step verification
 (\vediSez{security}), and for now one-off purchases --- recurring payments are
 not active yet.
@@ -349,7 +384,8 @@ cannot be made of empty streams: in «Live test», «live\_test\_rules» and
 Buyers check the code before installing it (\vediSez{bought-code}), and the
 page that publishes runs the same check first: the \voce{Code check} line
 reads \enquote{Computation only: buyers can install it}, or lists the lines
-to fix, with file and line. Until it passes,
+to fix, with file and line. For a data category it says which servers its
+source reaches. Until it passes,
 \pulsante{Publish} is refused --- an artifact nobody could install is not
 worth putting in the storefront. What marketplace code may use: the standard
 library for computation, numpy, pandas, scipy, scikit-learn, statsmodels and
