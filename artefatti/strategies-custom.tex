@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/strategies-custom.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 32d7c7c3a149).
+%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 fcf24a1d1e7f).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -986,8 +986,20 @@ rsi_14 = (100 - 100 / (1 + up / dn)).iloc[-1]
 
 For a D1 strategy recomputing a window at every bar costs little. When it does
 not (long windows on intraday bars, many symbols), compute the whole series
-once --- on the first call, or from data passed by \cod{prepare\_extra\_data} --- and
-read it with \cod{.loc[:t\_decision]} afterwards.
+once and read it with \cod{.loc[:t\_decision]} afterwards. Keep it together with the
+last bar it was computed on: in a backtest the bars are all there from the
+start, live a new one arrives at every step and a series computed on the first
+call would stay behind.
+
+\begin{mdCodice}{python}{Python}
+def _ema(self, sym, ind, span):
+    last = ind.close.index[-1]
+    cached = self._emas.get((sym, span))             # self._emas = {} in __init__
+    if cached is None or cached[0] != last:          # once in a backtest, every bar live
+        cached = (last, ind.close.ewm(span=span, adjust=False).mean())
+        self._emas[(sym, span)] = cached
+    return cached[1]
+\end{mdCodice}
 
 \section{The indicator pool and \cod{required\_indicators}}\label{custom:the-indicator-pool-and-requiredindicators}
 
@@ -1021,21 +1033,13 @@ declares them is not exercised by the agent's quick check (its walk-forward is
 the test). A strategy that wants the pool builds one of its own (see
 \hyperref[custom:usage-pattern-today]{Usage pattern (today)}).
 
-\section{Registering new built-in indicators}\label{custom:registering-new-built-in-indicators}
+\section{An indicator the pool does not have}\label{custom:an-indicator-the-pool-does-not-have}
 
-If you add one you use often, register it in the global pool:
-
-\begin{mdCodice}{python}{Python}
-# In a module loaded at start-up (e.g. my_extension.py)
-from core.indicator_pool import register_indicator
-
-def _my_oscillator(df, period):
-    # ... compute ...
-    return series
-
-register_indicator("my_osc", _my_oscillator)
-# Now an IndicatorPool can compute "my_osc_14"
-\end{mdCodice}
+Compute it in the strategy, from the bar (see the top of this section), or
+write it as an indicator in the View and read it with \cod{indicator(...)}
+(\hyperref[custom:reading-your-indicators-corecustomindicators]{Reading your indicators}). The pool's
+registry is shared by every strategy, so artifact code can read it but not add
+to it: \cod{register\_indicator} is refused by the code check.
 
 \section{The strategy does not appear in \guillemotleft{}Run backtest\guillemotright{}}\label{custom:the-strategy-does-not-appear-in-run-backtest}
 
@@ -1137,9 +1141,8 @@ on \cod{indicators\_by\_symbol[sym]}. Two supported routes:
 other timeframes to the instance, \mdCodiceLungo{self.\allowbreak{}timeframes[\textquotedbl{}H4\textquotedbl{}][\textquotedbl{}EURUSD\textquotedbl{}]} \textrightarrow{} an
 OHLCV DataFrame, already aligned to the common period. You compute the
 indicator on the \textbf{last closed bar} of that series;
-\item \textbf{a pool of your own} inside the strategy, built on the data that
-\cod{prepare\_extra\_data} passes to the constructor (the pattern at the end of
-this section).
+\item \textbf{a pool of your own} inside the strategy, built on the bars the engine
+passes to it (the pattern at the end of this section).
 \end{itemize}
 
 \section{Syntax}\label{custom:syntax}
@@ -1165,17 +1168,23 @@ With \cod{extra\_timeframes=[\textquotedbl{}H4\textquotedbl{}]} in the DESCRIPTO
 
 \begin{mdCodice}{python}{Python}
 def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+    M5, H4 = pd.Timedelta(minutes=5), pd.Timedelta(hours=4)
     h4 = self.timeframes.get("H4", {}).get("EURUSD")
     if h4 is None:
         return []                                   # not attached: nothing to decide
-    closed = h4.loc[h4.index < t_decision]           # only the H4 bars already closed
+    closed = h4.loc[:pd.Timestamp(t_decision) + M5 - H4]   # only the H4 bars already closed
     sma_h4 = closed["close"].rolling(50).mean().iloc[-1]
     atr_m5 = indicators_by_symbol["EURUSD"].atr.loc[:t_decision].iloc[-1]
     # ... logic ...
 \end{mdCodice}
 
-Whether the bar labelled \cod{t\_decision} is closed depends on how the file
-labels its bars: \cod{strategies/\_mtf\_example/} shows the check for the D1/H4 case.
+\textbf{A bar carries the time it starts.} The H4 bar labelled 12:00 holds the
+trades from 12:00 to 16:00: at 14:30 it is already in the table, with a close
+nobody knows yet. \cod{h4.loc[:t\_decision]} and \mdCodiceLungo{h4.\allowbreak{}index \textless{} t\_\allowbreak{}decision} both let it
+in, and the backtest reads the future. A bar is closed when its start plus its
+length is not after the end of the decision bar, which is what the slice above
+says: start + H4 \ensuremath{\leq} \cod{t\_decision} + M5. \cod{strategies/\_mtf\_example/} does the same
+for D1 and H4.
 
 \section{Anti-leak guarantee (important)}\label{custom:anti-leak-guarantee-important}
 
@@ -1225,41 +1234,39 @@ The system has two indicator infrastructures side by side:
 \item \textbf{\mdCodiceLungo{core.\allowbreak{}indicator\_\allowbreak{}pool.\allowbreak{}IndicatorPool}}: a dynamic string-keyed pool (\cod{sma\_200}, \cod{rsi\_14@H4}, etc.), it supports multi-timeframe and automatic routing per asset class. Not wired into the engine yet.
 \end{itemize}
 
-For a strategy that wants the pool, the clean route today is to \textbf{instantiate \cod{IndicatorPool} internally}, on the data the \cod{prepare\_extra\_data} hook passes to the constructor:
+For a strategy that wants the pool, the clean route today is to \textbf{instantiate \cod{IndicatorPool} internally}, on the bars the engine passes to it:
 
 \begin{mdCodice}{python}{Python}
 from core.indicator_pool import IndicatorPool
 from strategies.base import BaseAtomicStrategy
 
-def prepare_extra_data(cfg: dict) -> dict:
-    from data.loader import load_fx_pair
-    pairs = ["EURUSD", "GBPUSD"]
-    return {"all_data": {p: load_fx_pair(p, interval="M5") for p in pairs}}
+class FXMultiTFTrend(BaseAtomicStrategy):              # timeframe=StrategyTimeframe.M5
+    NAMES = ["atr_14",            # M5 ATR (base)
+             "sma_50@H4",         # SMA on H4 (resample + anti-leak)
+             "sma_200@D1",        # SMA on D1
+             "rsi_14@H4"]
 
-class FXMultiTFTrend(BaseAtomicStrategy):
-    def __init__(self, all_data: dict, base_tf: str = "M5", **params):
+    def __init__(self, **params):
         super().__init__()
-        # A multi-TF pool private to the strategy
-        self._pool = IndicatorPool(data=all_data, base_timeframe=base_tf)
-        self._pool.precompute([
-            "atr_14",            # M5 ATR (base)
-            "sma_50@H4",         # SMA on H4 (resample + anti-leak)
-            "sma_200@D1",        # SMA on D1
-            "rsi_14@H4",
-        ])
+        self._pool, self._pool_last = None, None
+
+    def _multi_tf(self, indicators_by_symbol):
+        last = max(ind.close.index[-1] for ind in indicators_by_symbol.values())
+        if self._pool_last != last:                    # once in a backtest, every bar live
+            self._pool = IndicatorPool(data={s: i.ohlcv() for s, i in indicators_by_symbol.items()},
+                                       base_timeframe="M5")
+            self._pool.precompute(self.NAMES)
+            self._pool_last = last
+        return self._pool
 
     def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
-        # indicators_by_symbol comes from the engine (PrecomputedIndicators),
-        # the multi-TF values come from the internal pool
-        for sym in self._pool.data:
-            sma_d1 = self._pool.get(sym, "sma_200@D1").loc[:t_decision].iloc[-1]
-            sma_h4 = self._pool.get(sym, "sma_50@H4").loc[:t_decision].iloc[-1]
-            rsi_h4 = self._pool.get(sym, "rsi_14@H4").loc[:t_decision].iloc[-1]
+        pool = self._multi_tf(indicators_by_symbol)
+        for sym in indicators_by_symbol:
+            sma_d1 = pool.get(sym, "sma_200@D1").loc[:t_decision].iloc[-1]
+            sma_h4 = pool.get(sym, "sma_50@H4").loc[:t_decision].iloc[-1]
+            rsi_h4 = pool.get(sym, "rsi_14@H4").loc[:t_decision].iloc[-1]
             # ... multi-TF logic ...
 \end{mdCodice}
-
-The keys returned by \cod{prepare\_extra\_data} reach the constructor as keyword
-arguments (see \hyperref[custom:optional-hooks-for-strategies-with-special-needs]{Optional hooks}).
 
 In future the engine may become natively multi-TF by integrating \cod{IndicatorPool} as the default. Until then, the routes above are the supported ones.
 
@@ -1382,7 +1389,7 @@ class FXTrendStrategy(BaseAtomicStrategy):
 Nothing else needs touching: the framework automatically handles:
 
 \begin{enumerate}
-\item \textbf{Data loading}: \cod{load\_universe()} detects FX symbols and loads them from \cod{data/cache\_fx\_d1/} (Dukascopy) instead of yfinance.
+\item \textbf{Data loading}: their bars sit with everyone else's, in \cod{data/assets/\textless{}TF\textgreater{}/}, downloaded from Dukascopy on the Data page.
 \item \textbf{Indicator annualisation}: \cod{realized\_vol} for FX uses 260 bars/year instead of 252 (FX trades 5 days a week without equity holidays).
 \item \textbf{Execution costs}: the engine applies \cod{fx\_spread\_bps=0.5} and \cod{fx\_slippage\_bps=0.5} for every FX trade, instead of the equity \cod{spread\_bps=2.0} / \cod{slippage\_bps=5.0}. The round-trip cost on a major pair is \textasciitilde{}2 bps, reflecting interbank liquidity.
 \end{enumerate}
@@ -1401,240 +1408,107 @@ PortfolioConfig(
 )
 \end{mdCodice}
 
-\begin{mdAttenzione}
-\mdAvviso{} \textbf{WARNING --- intraday strategies (M5/M15/M30/H1)}: point 1 above (data loading via \cod{load\_universe}) loads \textbf{D1} for every symbol (both FX and equity), \textbf{even if the strategy declares \mdCodiceLungo{timeframe=\allowbreak{}StrategyTimeframe.\allowbreak{}M5}}. The descriptor's \cod{timeframe} field is informative, it does NOT drive the loader.
+\section{Intraday strategies: declare the \cod{timeframe}}\label{custom:intraday-strategies-declare-the-timeframe}
 
-An intraday strategy that does not handle the problem explicitly will receive daily data and fail silently: hourly kill zones never fire (a daily timestamp is not inside London 07:00-09:00 UTC), the warm-up on an M5 EMA(200) needs 800 bars but daily gives you \textasciitilde{}250 a year, intra-bar sweep \& reclaim makes no sense. The diagnosis is treacherous: the backtest runs without errors, but makes 0 trades over 0 folds.
-
-\textbf{The solution}: a \cod{prepare\_extra\_data(cfg)} hook that loads the real intraday TF, plus the \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}} key in the return. Documented in:
-
-\begin{itemize}
-\item \textbf{``Intraday FX strategies''} just below (loader: \mdCodiceLungo{load\_\allowbreak{}fx\_\allowbreak{}pair(\allowbreak{}interval=\allowbreak{}\textquotedbl{}M5\textquotedbl{})})
-\item \textbf{``Intraday equity strategies''} (loader: \mdCodiceLungo{load\_\allowbreak{}equity\_\allowbreak{}intraday(\allowbreak{}interval=\allowbreak{}\textquotedbl{}M5\textquotedbl{})})
-\item \textbf{``Internal multi-timeframe''} (the \cod{resample\_to\_tf} utility to derive H1/H4/D1 from M5)
-\end{itemize}
-
-The pattern is asset-agnostic: the fix in the runner (\cod{run\_walkforward.py} section 5b, \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}}) replaces \textbf{any} symbol in the \cod{data} dict, and the engine natively supports heterogeneous TFs (\mdCodiceLungo{backtest/\allowbreak{}engine.\allowbreak{}py:\_\allowbreak{}build\_\allowbreak{}trading\_\allowbreak{}calendar} takes the \cod{union} of the indices; the main loop and mark-to-market skip symbols missing at a given \cod{t}).
-\end{mdAttenzione}
-
-\section{Intraday FX strategies: the M5 pattern with \cod{prepare\_extra\_data}}\label{custom:intraday-fx-strategies-the-m5-pattern-with-prepareextradata}
-
-For any FX strategy trading on a timeframe below D1, you must:
-
-\begin{enumerate}
-\item Download M5 with \mdCodiceLungo{python scripts/\allowbreak{}download\_\allowbreak{}dukascopy\_\allowbreak{}fx.\allowbreak{}py --m5-only --yes} (populates \cod{data/cache\_fx\_m5/}). M5 granularity is the minimum the system supports.
-\item Define a \cod{prepare\_extra\_data(cfg)} hook in the descriptor that loads \cod{cache\_fx\_m5/} with \mdCodiceLungo{load\_\allowbreak{}fx\_\allowbreak{}pair(\allowbreak{}pair,\allowbreak{} interval=\allowbreak{}\textquotedbl{}M5\textquotedbl{},\allowbreak{} start=\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{},\allowbreak{} end=\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{})}.
-\item Pre-compute in the hook any timeframe-sensitive indicators too (e.g. ATR), because the framework's indicator pool will compute them on the D1 data loaded by default.
-\item Make the strategy class accept extra kwargs (\cod{ohlcv\_by\_symbol}, \cod{precomputed\_atr\_by\_symbol}, etc.) that the framework injects automatically into the constructor.
-\item Make the strategy read the data from the kwargs instead of the standard \cod{PrecomputedIndicators} (which stay at D1 granularity).
-\item \textbf{Also return from the hook the special key \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}: dict(\allowbreak{}ohlcv\_\allowbreak{}by\_\allowbreak{}symbol)}}. This is essential, because otherwise the backtest's \cod{data} dict holds the FX pairs at D1 (loaded by \cod{load\_universe}) and the engine iterates over D1 timestamps, preventing any intraday kill zone from firing.
-\end{enumerate}
-
-\subsection{Consistency with the framework's multi-TF design}\label{custom:consistency-with-the-frameworks-multi-tf-design}
-
-The framework \textbf{natively} supports symbols at heterogeneous timeframes in the backtest's \cod{data} dict. The proof is in \cod{backtest/engine.py}:
-
-\begin{itemize}
-\item \cod{\_build\_trading\_calendar} (\textasciitilde{}line 1191): the loop's time axis is the UNION of all the symbols' indices (\cod{union\_idx.union(df.index)}). So if \cod{data[\textquotedbl{}EURUSD\textquotedbl{}]} is M5 and \cod{data[\textquotedbl{}SPY\textquotedbl{}]} is D1, the loop iterates over all the M5 timestamps plus all the daily ones.
-\item Main loop (\textasciitilde{}line 909): \mdCodiceLungo{if t\_\allowbreak{}execution not in df\_\allowbreak{}sym.\allowbreak{}index: continue}. A silent skip for symbols with no bar at a given \cod{t}. So at an M5 timestamp of 09:35 the loop does not trade SPY (which only has the 00:00 daily bar).
-\item Mark-to-market (\textasciitilde{}line 1060): the same protection.
-\end{itemize}
-
-Practical consequence: replacing \cod{data[\textquotedbl{}EURUSD\textquotedbl{}]} from D1 with M5 is \textbf{architecturally legitimate} and breaks nothing. The \cod{indicator@TF} syntax (e.g. \cod{sma\_200@H4}) keeps working and stays orthogonal for higher-TF derivations inside the same strategy.
-
-\textbf{Current design limit} (a future case, not blocking today): if an ensemble combines strategies on the same symbol at different TFs (e.g. \cod{hvn\_hedge\_fx} D1 + \cod{fx\_volumetric\_intraday} M5 on the same EURUSD), \cod{data[\textquotedbl{}EURUSD\textquotedbl{}]} must be at the \textbf{finest TF required} (M5 in this case); the D1 strategy will then have to read from \cod{close@D1} (internal resample) or have its own data access channel. For the single-strategy case this is not a problem.
-
-A bare-bones minimal example (see \mdCodiceLungo{strategies/\allowbreak{}\_\allowbreak{}fx\_\allowbreak{}volumetric\_\allowbreak{}intraday/\allowbreak{}} for a complete implementation):
+The runner reads \cod{timeframe} from the DESCRIPTOR and loads \textbf{those} bars for
+every symbol of the universe: currencies, stocks, ETFs and crypto alike. An M5
+strategy is written like a daily one, with no hook, no loader and no data in the
+constructor. A complete \cod{strategy.py} on 5-minute currencies:
 
 \begin{mdCodice}{python}{Python}
-# strategies/<name>/strategy.py
+"""London breakout on M5 currencies: with the break of the night range, flat at
+the end of the session."""
+import pandas as pd
 
-FX_PAIRS = ["EURUSD", "GBPUSD", "USDJPY", ...]  # the pairs the strategy trades
+from core.types import Side, Signal, StrategyStyle, flat_signal
+from data.universe import AssetClass
+from strategies.base import BaseAtomicStrategy
+from strategies.descriptor import StrategyCategory, StrategyDescriptor, StrategyTimeframe
 
-def prepare_extra_data(cfg: dict) -> dict:
-    """Loads M5 explicitly from cache_fx_m5/ and pre-computes the M5 ATR."""
-    from data.loader import load_fx_pair
-    import pandas as pd
+M5 = pd.Timedelta(minutes=5)
 
-    start = cfg.get("data", {}).get("start_date")
-    end = cfg.get("data", {}).get("end_date")
 
-    ohlcv_by_symbol, atr_by_symbol = {}, {}
-    for pair in FX_PAIRS:
-        df = load_fx_pair(pair, interval="M5", start=start, end=end)
-        if df is None or df.empty:
-            continue
-        ohlcv_by_symbol[pair] = df
-        # ATR(14) on the real M5 bars (NOT on the D1 bars the framework would use)
-        tr = pd.concat([
-            df["high"] - df["low"],
-            (df["high"] - df["close"].shift(1)).abs(),
-            (df["low"]  - df["close"].shift(1)).abs(),
-        ], axis=1).max(axis=1)
-        atr_by_symbol[pair] = tr.rolling(14, min_periods=1).mean()
+class LondonBreakout(BaseAtomicStrategy):
+    def __init__(self, open_hour: int = 7, close_hour: int = 16, atr_mult: float = 1.0):
+        super().__init__()
+        self.open_hour, self.close_hour, self.atr_mult = open_hour, close_hour, atr_mult
 
-    if not ohlcv_by_symbol:
-        raise RuntimeError(
-            "No M5 pair loaded. Run:\n"
-            "    python scripts/download_dukascopy_fx.py --m5-only --yes"
-        )
-    return {
-        # Data passed as kwargs to the strategy's __init__
-        "ohlcv_by_symbol": ohlcv_by_symbol,
-        "precomputed_atr_by_symbol": atr_by_symbol,
-        # SPECIAL KEY read by run_walkforward.py: it replaces, in the backtest's
-        # `data` dict, the DataFrames of these symbols with the real M5 bars.
-        # Without this key, the engine keeps iterating over D1 timestamps
-        # (loaded by load_universe by default) and the hourly M5 kill zones
-        # never fire. The key is removed from the kwargs before they are
-        # passed to the strategy's __init__ (it does not reach the constructor).
-        "__replace_data_for_symbols__": dict(ohlcv_by_symbol),
-    }
+    @property
+    def style(self) -> StrategyStyle:
+        return StrategyStyle.BREAKOUT
+
+    @property
+    def allowed_asset_classes(self) -> set:
+        return {AssetClass.FX_SPOT}
+
+    def reset(self):
+        pass
+
+    def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio) -> list:
+        now = pd.Timestamp(t_execution)                     # UTC
+        in_session = self.open_hour <= now.hour < self.close_hour
+        day = now.normalize()
+        signals = []
+        for sym, ind in (indicators_by_symbol or {}).items():
+            held = sym in portfolio.positions
+            if held and not in_session:
+                signals.append(flat_signal(sym, t_execution, style=self.style))
+            if held or not in_session:
+                continue                                    # nothing to say = hold
+            night = slice(day, day + pd.Timedelta(hours=self.open_hour) - M5)
+            high, low = ind.high.loc[night], ind.low.loc[night]
+            if len(high) < 12:
+                continue                                    # no night, no range
+            close = ind.close.loc[:t_decision].iloc[-1]
+            band = self.atr_mult * ind.atr.loc[:t_decision].iloc[-1]    # ATR of 14 M5 bars
+            side = (Side.LONG if close > high.max() + band else
+                    Side.SHORT if close < low.min() - band else None)
+            if side is not None:
+                signals.append(Signal(symbol=sym, side=side, timestamp=t_execution,
+                                      strength=1.0, style=self.style))
+        return signals
 
 
 DESCRIPTOR = StrategyDescriptor(
-    name="my_fx_intraday",
-    timeframe=StrategyTimeframe.M5,
-    factory=lambda params: MyFXStrategy(**{
-        k: v for k, v in params.items() if not k.startswith("exit_")
-    }),
-    default_params={
-        # ... tunable parameters of the strategy. Do NOT put here parameters
-        # used only by prepare_extra_data (e.g. atr_period): the factory would
-        # pass them to an __init__ that does not accept them -> TypeError.
-    },
-    extra_universe_symbols=FX_PAIRS,
-    # ...
+    name="london_breakout",
+    description="M5 break of the night range, flat at the end of the London session",
+    category=StrategyCategory.INTRADAY_TREND,
+    timeframe=StrategyTimeframe.M5,                         # <- the bars it trades on
+    included_instruments=["EURUSD", "GBPUSD", "USDJPY"],
+    factory=lambda params: LondonBreakout(**{
+        k: v for k, v in params.items() if not k.startswith("exit_")}),
+    default_params={"open_hour": 7, "close_hour": 16, "atr_mult": 1.0},
+    min_lookback_days=300,                                  # bars of the timeframe
+    backtest_script="strategies/london_breakout/run_backtest.py",
+    output_path_pattern="output/strategies/wf_london_breakout_oos_equity*.parquet",
+    stream_category="intraday",
 )
 \end{mdCodice}
 
-In the strategy's \cod{\_\_init\_\_}:
-
-\begin{mdCodice}{python}{Python}
-class MyFXStrategy(BaseAtomicStrategy):
-    def __init__(
-        self,
-        # ... tunable parameters ...
-        ohlcv_by_symbol: Optional[dict] = None,
-        precomputed_atr_by_symbol: Optional[dict] = None,
-    ):
-        super().__init__()
-        # ... parameter assignments ...
-        # Preferred channel: the M5 data pre-loaded by the hook
-        self._ohlcv_by_symbol = ohlcv_by_symbol or {}
-        self._atr_by_symbol = precomputed_atr_by_symbol or {}
-\end{mdCodice}
-
-And when reading data (e.g. inside \cod{generate\_signals}):
-
-\begin{mdCodice}{python}{Python}
-def _ohlcv(self, ind, t_dec, sym):
-    """Reads OHLCV: first from the M5 data loaded by the hook, otherwise from PrecomputedIndicators."""
-    # Channel 1: the real M5 from the hook (preferred)
-    if sym in self._ohlcv_by_symbol:
-        sub = self._ohlcv_by_symbol[sym].loc[:t_dec]
-        return sub["open"], sub["high"], sub["low"], sub["close"], sub["volume"]
-    # Channel 2: fallback on PrecomputedIndicators (usually D1 - degraded mode)
-    return None  # or fallback logic if the strategy also runs on D1
-\end{mdCodice}
-
-\textbf{Common pitfalls this pattern avoids:}
-
-\begingroup\small
-\begin{longtable}{@{}L{\dimexpr 0.305\linewidth-2\tabcolsep\relax}L{\dimexpr 0.305\linewidth-2\tabcolsep\relax}L{\dimexpr 0.391\linewidth-2\tabcolsep\relax}@{}}
-\toprule
-\textbf{Symptom} & \textbf{Cause} & \textbf{Fix} \\
-\midrule\endfirsthead
-\toprule
-\textbf{Symptom} & \textbf{Cause} & \textbf{Fix} \\
-\midrule\endhead
-\bottomrule\endlastfoot
-\mdCodiceLungo{TypeError: \_\allowbreak{}\_\allowbreak{}init\_\allowbreak{}\_\allowbreak{}(\allowbreak{}) got unexpected keyword argument \textquotesingle{}atr\_\allowbreak{}period\textquotesingle{}} & You put \cod{atr\_period} (or another hook-only param) in \cod{default\_params} but \cod{\_\_init\_\_} does not accept it & Remove the param from \cod{default\_params}. The hook reads it from \mdCodiceLungo{cfg[\textquotedbl{}strategy\textquotedbl{}][\textquotedbl{}params\textquotedbl{}]} with a default \\
-\rigaTenue 0 trades over 0 folds, ``Backtest range \textasciitilde{}700 bars/2 years'' & You are receiving D1 (the default loader). \mdCodiceLungo{prepare\_\allowbreak{}extra\_\allowbreak{}data} is missing & Add the hook as above \\
-The log says \mdCodiceLungo{Hook returned kwargs: [.\allowbreak{}.\allowbreak{}.\allowbreak{}]} with M5 loaded, BUT ``Backtest range'' stays at \textasciitilde{}700 bars & The hook loads M5 but does NOT replace the backtest's \cod{data} dict. The engine keeps iterating over D1 & Add the key \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}: dict(\allowbreak{}ohlcv\_\allowbreak{}by\_\allowbreak{}symbol)} to the hook's return \\
-\rigaTenue Endless warm-up, the first signal never emitted & The warm-up threshold \mdCodiceLungo{bias\_\allowbreak{}ema\_\allowbreak{}slow * 4} was sized for M5 (\textasciitilde{}800 bars = 3 days of M5 = fine) but you are receiving D1 (800 bars = 3 years!) & Fix with \mdCodiceLungo{prepare\_\allowbreak{}extra\_\allowbreak{}data} + \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}} as above \\
-The ``London 07:00-09:00 UTC'' kill zone never fires & On D1 every timestamp is 00:00 UTC, so it never falls inside the window & Fix with \mdCodiceLungo{prepare\_\allowbreak{}extra\_\allowbreak{}data} as above \\
-\rigaTenue Crash with \cod{KeyError:\ \textquotesingle{}open\textquotesingle{}} or similar & The pre-loaded data does not have the required column & Check that \cod{load\_fx\_pair} returns a DataFrame with \mdCodiceLungo{[open,\allowbreak{} high,\allowbreak{} low,\allowbreak{} close,\allowbreak{} volume]} as the minimum columns \\
-\end{longtable}
-\endgroup
-
-For a complete reference implementation see \mdCodiceLungo{strategies/\allowbreak{}\_\allowbreak{}fx\_\allowbreak{}volumetric\_\allowbreak{}intraday/\allowbreak{}}.
-
-\section{Intraday equity strategies: the M5 pattern with \cod{load\_equity\_intraday}}\label{custom:intraday-equity-strategies-the-m5-pattern-with-loadequityintraday}
-
-The same \cod{prepare\_extra\_data} + \mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}} pattern applies to intraday \textbf{equity} strategies. The symmetric loader is \cod{load\_equity\_intraday} (a clean alias over \cod{polygon\_loader.load\_minute}, with the same signature as \cod{load\_fx\_pair}):
-
-\begin{mdCodice}{python}{Python}
-from data.loader import load_equity_intraday
-df = load_equity_intraday("SPY", interval="M5", start="2020-01-01", end="2026-01-01")
-\end{mdCodice}
-
-Key differences from the FX case (important):
-
-\begin{enumerate}
-\item \textbf{A different loader}: \mdCodiceLungo{load\_\allowbreak{}equity\_\allowbreak{}intraday(\allowbreak{}symbol,\allowbreak{} interval,\allowbreak{} start,\allowbreak{} end)}. It supports \cod{interval} in \mdCodiceLungo{[\textquotedbl{}M1\textquotedbl{},\allowbreak{} \textquotedbl{}M5\textquotedbl{},\allowbreak{} \textquotedbl{}M15\textquotedbl{},\allowbreak{} \textquotedbl{}M30\textquotedbl{},\allowbreak{} \textquotedbl{}H1\textquotedbl{}]}; \cod{load\_fx\_pair} supports only \cod{[\textquotedbl{}D1\textquotedbl{},\ \textquotedbl{}M5\textquotedbl{}]}.
-\item \textbf{Cache directory}: \cod{cache\_polygon\_m\{N\}/} (N = minutes) instead of \cod{cache\_fx\_m5/}. To populate it: \mdCodiceLungo{python scripts/\allowbreak{}download\_\allowbreak{}polygon\_\allowbreak{}m5.\allowbreak{}py --pairs \textless{}SYMBOL\textgreater{} --minutes 5}.
-\item \textbf{Timezone}: \cod{load\_equity\_intraday} returns \textbf{tz-naive UTC} by default (\cod{normalize\_tz\_to\_utc=True}), for consistency with the rest of the framework. If you want tz-aware US/Eastern (handy for NYSE kill zones), pass \cod{normalize\_tz\_to\_utc=False}.
-\item \textbf{Regular hours}: filters 09:30-16:00 ET by default (\cod{regular\_hours\_only=True}). Pre-market/after-hours excluded. To include them: \cod{regular\_hours\_only=False}.
-\item \textbf{Typical range}: 78 M5 bars a day (equity regular hours) against 288 M5 bars a day (FX, 24 hours).
-\item \textbf{Costs}: the framework applies \cod{spread\_bps=2.0} + \cod{slippage\_bps=5.0} for equity, vs \cod{fx\_spread\_bps=0.5} / \cod{fx\_slippage\_bps=0.5} for FX. Over 1500 trades a year the difference is worth \textasciitilde{}3\% of the annual costs.
-\end{enumerate}
-
-Minimal example for intraday equity (structure identical to the FX case):
-
-\begin{mdCodice}{python}{Python}
-# strategies/<name>/strategy.py
-
-EQUITY_INTRADAY_SYMBOLS = ["SPY", "QQQ", "NVDA", "AAPL", "MSFT", ...]
-
-def prepare_extra_data(cfg: dict) -> dict:
-    """Loads M5 equity from cache_polygon_m5/ and pre-computes the M5 ATR."""
-    from data.loader import load_equity_intraday
-    import pandas as pd
-
-    start = cfg.get("data", {}).get("start_date")
-    end = cfg.get("data", {}).get("end_date")
-
-    ohlcv_by_symbol, atr_by_symbol = {}, {}
-    for sym in EQUITY_INTRADAY_SYMBOLS:
-        try:
-            df = load_equity_intraday(sym, interval="M5", start=start, end=end)
-        except FileNotFoundError:
-            continue
-        if df is None or df.empty:
-            continue
-        ohlcv_by_symbol[sym] = df
-        # ATR(14) on the real M5 bars
-        tr = pd.concat([
-            df["high"] - df["low"],
-            (df["high"] - df["close"].shift(1)).abs(),
-            (df["low"]  - df["close"].shift(1)).abs(),
-        ], axis=1).max(axis=1)
-        atr_by_symbol[sym] = tr.rolling(14, min_periods=1).mean()
-
-    if not ohlcv_by_symbol:
-        raise RuntimeError(
-            "No M5 equity symbol loaded. Run:\n"
-            "    python scripts/download_polygon_m5.py --yes  (needs a Polygon API key)"
-        )
-    return {
-        "ohlcv_by_symbol": ohlcv_by_symbol,
-        "precomputed_atr_by_symbol": atr_by_symbol,
-        # SPECIAL KEY (see the intraday FX section above)
-        "__replace_data_for_symbols__": dict(ohlcv_by_symbol),
-    }
-\end{mdCodice}
-
-The descriptor is \textbf{structurally identical} to the FX case, replacing:
+What changes from a daily strategy:
 
 \begin{itemize}
-\item \mdCodiceLungo{extra\_\allowbreak{}universe\_\allowbreak{}symbols=\allowbreak{}EQUITY\_\allowbreak{}INTRADAY\_\allowbreak{}SYMBOLS} (equity tickers)
-\item \mdCodiceLungo{category=\allowbreak{}StrategyCategory.\allowbreak{}INTRADAY\_\allowbreak{}MEAN\_\allowbreak{}REV} (or similar)
-\item \mdCodiceLungo{timeframe=\allowbreak{}StrategyTimeframe.\allowbreak{}M5}
-\item \mdCodiceLungo{tags=\allowbreak{}[\textquotedbl{}equity\textquotedbl{},\allowbreak{} \textquotedbl{}intraday\textquotedbl{},\allowbreak{} \textquotedbl{}m5\textquotedbl{},\allowbreak{} .\allowbreak{}.\allowbreak{}.\allowbreak{}]}
+\item \textbf{Windows are bars of your timeframe.} \cod{ind.atr} is the ATR of 14 M5 bars and
+an EMA(200) covers 200 \texttimes{} 5 minutes. A day is 288 M5 bars on currencies (24
+hours) and 78 on US stocks (regular hours only). \cod{min\_lookback\_days} counts
+bars too: it is the history the live runner asks for.
+\item \textbf{Times are UTC, without a time zone}, and a bar carries the time it starts.
+New York opens at 14:30 UTC in winter and at 13:30 in summer: for a window in
+local time convert the instant instead of writing the hour in the code.
+\item \textbf{Costs weigh more.} The same costs are paid on much smaller moves: an M5
+strategy on stocks pays 14 bps for every round trip.
 \end{itemize}
 
-\textbf{Pitfalls specific to intraday equity:}
+\begin{mdCodice}{python}{Python}
+ny = pd.Timestamp(t_execution).tz_localize("UTC").tz_convert("America/New_York")
+in_session = (9, 30) <= (ny.hour, ny.minute) < (16, 0)
+\end{mdCodice}
+
+\textbf{Where the bars come from.} \mdCodiceLungo{data/\allowbreak{}assets/\allowbreak{}\textless{}TF\textgreater{}/\allowbreak{}\textless{}symbol\textgreater{}.\allowbreak{}parquet}, downloaded on
+the Data page at the timeframe you need; without that file they are built from
+the nearest finer one on disk (M5 from M1, H4 from H1). A symbol with neither
+is left out and listed in the log; if nothing is left to trade the backtest
+ends without trades and the page says which data is missing.
 
 \begingroup\small
 \begin{longtable}{@{}L{\dimexpr 0.333\linewidth-2\tabcolsep\relax}L{\dimexpr 0.333\linewidth-2\tabcolsep\relax}L{\dimexpr 0.333\linewidth-2\tabcolsep\relax}@{}}
@@ -1645,31 +1519,34 @@ The descriptor is \textbf{structurally identical} to the FX case, replacing:
 \textbf{Symptom} & \textbf{Cause} & \textbf{Fix} \\
 \midrule\endhead
 \bottomrule\endlastfoot
-\mdCodiceLungo{cache\_\allowbreak{}polygon\_\allowbreak{}m5/\allowbreak{}SPY.\allowbreak{}parquet} does not exist & You have not downloaded Polygon M5 & \mdCodiceLungo{python scripts/\allowbreak{}download\_\allowbreak{}polygon\_\allowbreak{}m5.\allowbreak{}py --yes} (needs a Polygon API key, NOT free like Dukascopy FX) \\
-\rigaTenue The 09:30-11:00 ET kill zone does not fire even with M5 loaded & The data is UTC-naive by default, but you are doing \cod{t.hour\ ==\ 9} expecting ET & Pass \mdCodiceLungo{normalize\_\allowbreak{}tz\_\allowbreak{}to\_\allowbreak{}utc=\allowbreak{}False} to the loader and think in ET, or shift the time windows into UTC (e.g. 14:30-16:00 UTC = 09:30-11:00 EDT in summer) \\
-Only \textasciitilde{}78 bars a day & The default \mdCodiceLungo{regular\_\allowbreak{}hours\_\allowbreak{}only=\allowbreak{}True} filters 09:30-16:00 ET & For pre-market/after-hours: \mdCodiceLungo{load\_\allowbreak{}equity\_\allowbreak{}intraday(\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{},\allowbreak{} regular\_\allowbreak{}hours\_\allowbreak{}only=\allowbreak{}False)} \\
-\rigaTenue SPY M5 + SPY D1 conflict in the same ensemble & \cod{data[\textquotedbl{}SPY\textquotedbl{}]} can hold only one TF & An architectural limit of the \cod{data} dict. If SPY is needed at both TFs: either use \mdCodiceLungo{resample\_\allowbreak{}to\_\allowbreak{}tf(\allowbreak{}data[\textquotedbl{}SPY\textquotedbl{}],\allowbreak{} \textquotedbl{}D1\textquotedbl{})} internally in the D1 strategy, or declare only one of the two TFs in \mdCodiceLungo{extra\_\allowbreak{}universe\_\allowbreak{}symbols} \\
+\guillemotleft{}no data\guillemotright{}, or \mdCodiceLungo{[TF] .\allowbreak{}.\allowbreak{}.\allowbreak{} M5 missing} in the log & The bars of that timeframe are not on disk, nor finer ones & Download them on the Data page \\
+\rigaTenue The New York window never fires, or fires an hour off for half the year & Times are UTC, and New York changes hour & Convert the instant, as above \\
+No alpha and beta in the results & The benchmark has no bars at this timeframe & Download it at the same timeframe \\
+\rigaTenue \cod{KeyError} or no signal on some symbols & They have different trading hours: at some instants a symbol has no bar & Read with \mdCodiceLungo{.\allowbreak{}loc[:t\_\allowbreak{}decision]}, never with a fixed position \\
 \end{longtable}
 \endgroup
 
-For an equity reference implementation, \textbf{there is not yet a strategy in the project} (as of this guide): the \cod{\_fx\_volumetric\_intraday} strategy is the template, replacing loader and symbols as above.
+\section{Deriving a higher timeframe yourself: \cod{resample\_to\_tf}}\label{custom:deriving-a-higher-timeframe-yourself-resampletotf}
 
-\section{Multi-timeframe inside a strategy: \cod{resample\_to\_tf}}\label{custom:multi-timeframe-inside-a-strategy-resampletotf}
-
-A strategy receiving data at a given TF (e.g. M5 via \cod{prepare\_extra\_data}) can derive higher TFs internally (H1, H4, D1) with the OHLCV-aware utility:
+\cod{extra\_timeframes} (\hyperref[custom:multi-timeframe-additional-series-extratimeframes]{additional SERIES})
+is the simple way: the runner prepares the series. \cod{resample\_to\_tf} derives one
+from bars you already hold (open=first, high=max, low=min, close=last,
+volume=sum). The target cannot be finer than the source. Read only the bars
+already closed, exactly as with \cod{extra\_timeframes}:
 
 \begin{mdCodice}{python}{Python}
+import pandas as pd
 from data.loader import resample_to_tf
 
-# Inside generate_signals or in __init__:
-m5_df = self._ohlcv_by_symbol[sym]      # base M5
-h1_df = resample_to_tf(m5_df, "H1")     # derived H1 for the higher-TF bias
-d1_df = resample_to_tf(m5_df, "D1")     # derived D1 for the daily levels
+M5, H1 = pd.Timedelta(minutes=5), pd.Timedelta(hours=1)
+
+def _hourly(self, sym, ind, t_decision):
+    last = ind.close.index[-1]
+    cached = self._h1.get(sym)                       # self._h1 = {} in __init__
+    if cached is None or cached[0] != last:          # once in a backtest, every bar live
+        cached = self._h1[sym] = (last, resample_to_tf(ind.ohlcv(), "H1"))
+    return cached[1].loc[:pd.Timestamp(t_decision) + M5 - H1]     # closed bars only
 \end{mdCodice}
-
-The aggregation applied is OHLCV-correct: open=first, high=max, low=min, close=last, volume=sum. \textbf{Constraint}: target TF \textgreater{}= base TF (M5 cannot be derived from D1, the intra-day information does not exist).
-
-For patterns such as ``HTF bias on H4 + entry on M5'' (Setup C of the volumetric forex manual) this is the standard way of working inside the strategy, without having to load two separate caches.
 
 \section{Mixing equity + FX in the same strategy}\label{custom:mixing-equity--fx-in-the-same-strategy}
 
@@ -3142,8 +3019,8 @@ folder) and \cod{cfg[\textquotedbl{}live\textquotedbl{}]\ =\ True}, and passes t
 exactly as the backtest does. It is computed again on a new decision day (on a
 new bar for intraday strategies) and whenever one of the categories in
 \cod{required\_external\_data} receives new rows; if it fails, the strategy keeps
-the data of the previous cycle and the journal says so. The
-\mdCodiceLungo{\_\allowbreak{}\_\allowbreak{}replace\_\allowbreak{}data\_\allowbreak{}for\_\allowbreak{}symbols\_\allowbreak{}\_\allowbreak{}} key is ignored live: the bars come from the feed.
+the data of the previous cycle and the journal says so. The hook brings extra
+data only: the bars are always the runner's, in a backtest and live.
 
 Two consequences for whoever writes a strategy:
 
@@ -3290,13 +3167,14 @@ starts in 2021. Comparing a signal that has existed for three years with one
 that has existed for fifteen would produce a backtest whose first twelve years
 are half blind, without saying so.
 
-If even a single symbol in the universe cannot obtain one of the requested
-timeframes, \textbf{the backtest does not start} and says which one is missing:
-carrying on would skip it in silence, and a cross-sectional strategy would give
-different results without flagging it.
+A symbol that cannot obtain one of the requested timeframes \textbf{is left out of the
+universe}, and the log lists it with what is missing; if too few remain for the
+strategy to choose among, the backtest ends without trades and says why.
 
-Strategies that do not declare \cod{extra\_timeframes} find \cod{self.timeframes}
-containing only their own: nothing changes for them.
+\cod{self.timeframes} holds the extra timeframes only: your own bars are in
+\mdCodiceLungo{indicators\_\allowbreak{}by\_\allowbreak{}symbol[sym].\allowbreak{}ohlcv(\allowbreak{})}. Its bars carry the time they start, so read
+only those already closed: see
+\hyperref[custom:access-from-the-strategy]{Access from the strategy}.
 
 \section{Backtest and live: what changes for the port}\label{custom:backtest-and-live-what-changes-for-the-port}
 
