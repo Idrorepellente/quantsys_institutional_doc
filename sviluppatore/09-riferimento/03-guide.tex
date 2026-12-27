@@ -20,21 +20,22 @@ questa guida lo dice (\vediSez{forma-b}).
 
 \multicolumn{3}{@{}l}{\textit{\small Architettura}}\\[2pt]
 \rigaTenue
-\file{ARCHITETTURA.md} & \num{4979} & Il documento di architettura originale. \\
-\file{README.md} & \num{122} & Il ragionamento dietro il guscio a strati. \\
+\file{ARCHITETTURA.md} & \num{5142} & Com'è fatto e perché, sezione per
+  sezione: il dettaglio dietro questa guida. \\
+\file{README.md} & \num{77} & La porta d'ingresso: avviarla, dove sta che cosa. \\
 \rigaTenue
 \file{MODIFICHE\_QUANTSYS.md} & \num{358} & Storia delle modifiche al motore. \\
 \file{dashboard/MODIFICHE.md} & \num{778} & Storia delle modifiche
   all'interfaccia. \\
 \rigaTenue
-\file{dashboard/MODIFICHE-UI.md} & \num{2584} & Idem, lato grafico. \\
-\file{MODIFICHE\_DASHBOARD\_V2.md} & \num{2483} & Che cosa ha portato la v2:
+\file{dashboard/MODIFICHE-UI.md} & \num{2618} & Idem, lato grafico. \\
+\file{MODIFICHE\_DASHBOARD\_V2.md} & \num{2543} & Che cosa ha portato la v2:
   pagine nuove, finestra dei pagamenti, marchio. \\
 
 \addlinespace
 \multicolumn{3}{@{}l}{\textit{\small Strategie}}\\[2pt]
 \rigaTenue
-\file{GUIDE\_STRATEGIE\_CUSTOM.md} & \num{3251} & \textbf{Il riferimento
+\file{GUIDE\_STRATEGIE\_CUSTOM.md} & \num{3153} & \textbf{Il riferimento
   principale.} Contratto completo, avvio rapido, descrittore campo per
   campo, le strategie con bypass. \\
 \file{GUIDE\_STRATEGIE\_BLUEPRINT.md} & \num{370} & La strategia come grafo
@@ -63,7 +64,7 @@ questa guida lo dice (\vediSez{forma-b}).
 \file{overlays/OVERLAY\_TEMPLATE.md} & \num{235} & Si apre con una tabella
   che separa overlay e strategia con bypass su sei assi. \\
 \rigaTenue
-\file{indicators/INDICATOR\_TEMPLATE.md} & \num{223} & Modello di un
+\file{indicators/INDICATOR\_TEMPLATE.md} & \num{224} & Modello di un
   indicatore. \\
 \file{metrics/METRIC\_TEMPLATE.md} & \num{438} & Modello di una metrica: i dati
   del sistema (\cod{data}), i grafici a più serie, il CAPM come esempio;
@@ -72,7 +73,7 @@ questa guida lo dice (\vediSez{forma-b}).
 \addlinespace
 \multicolumn{3}{@{}l}{\textit{\small Dati}}\\[2pt]
 \rigaTenue
-\file{DATA\_SOURCE\_TEMPLATE.md} & \num{439} & La categoria di dati e la sua
+\file{DATA\_SOURCE\_TEMPLATE.md} & \num{443} & La categoria di dati e la sua
   fonte (\file{\_source.py}): crearla, le fonti che si possono pubblicare, lo
   Studio, update e download dello storico, contratto, parametri, eventi,
   regola dei file, esempi (\vediSez{nuova-fonte}). \\
@@ -92,8 +93,9 @@ questa guida lo dice (\vediSez{forma-b}).
 \addlinespace
 \multicolumn{3}{@{}l}{\textit{\small Rilascio}}\\[2pt]
 \rigaTenue
-\file{build/README.md} & \num{394} & L'impacchettamento. \\
+\file{build/README.md} & \num{404} & L'impacchettamento. \\
 \file{build/RILASCIO.md} & \num{554} & Pubblicare un aggiornamento. \\
+\file{dashboard/electron/README.md} & \num{77} & La finestra desktop. \\
 \rigaTenue
 \file{DOCKER.md} & \num{174} & Avviare con Docker. \\
 
@@ -110,7 +112,7 @@ rimandano a vicenda.
 
 \begin{nota}{Quattro guide anche in PDF}
 Le guide che l'agente legge prima di scrivere un artefatto
-(\file{dashboard/agent\_guide.py}, \cod{GUIDE}) esistono anche in PDF, in
+(\file{dashboard/agente/guide.py}, \cod{GUIDE}) esistono anche in PDF, in
 inglese come i Markdown e impaginate come questi documenti:
 \file{guide-strategies.pdf} (\file{GUIDE\_STRATEGIE\_CUSTOM.md} e
 \file{GUIDE\_STRATEGIE\_BLUEPRINT.md}, una parte ciascuna),

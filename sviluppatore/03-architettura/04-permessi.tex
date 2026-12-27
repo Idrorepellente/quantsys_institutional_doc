@@ -49,7 +49,7 @@ Cercando un decoratore \cod{@login\_required} sulle rotte della dashboard non
 se ne trova quasi nessuno. Non è una dimenticanza: il controllo è uno solo,
 globale, e sta in \file{dashboard/auth.py}.
 
-\begin{codiceInterno}{python}{La guardia, ridotta all'osso}{dashboard/auth.py:1329}
+\begin{codiceInterno}{python}{La guardia, ridotta all'osso}{dashboard/auth.py:1286}
 @app.before_request
 def _require_login():
     if request.endpoint in _PUBLIC_ENDPOINTS or request.path.startswith("/static/"):
@@ -168,8 +168,8 @@ aggira chiamando a mano una query di una versione vecchia.
 
 L'applicazione gira sul computer di chi la usa. Obbligare all'accesso avrebbe
 significato chiedere un account per entrare in casa propria --- per questo
-\file{app.py} (tranne la parte di amministrazione), \file{studio.py},
-\file{genetic.py} e \file{agent.py} sono aperti per intero.
+le pagine di lavoro (\file{routes/} tranne l'amministrazione, \file{studio/},
+\file{genetica/}, \file{agente/}) sono aperte per intero.
 
 Il prezzo è che \textbf{la porta \num{5000} va considerata una console di
 amministrazione}: chi la raggiunge può lanciare backtest, leggere le
@@ -193,8 +193,7 @@ a mano: ciò che non è elencato nasce aperto.
     \percorsoHTTP{/api/f/subscription/invoices}, che rispondono \cod{401}: si vede
     l'impalcatura vuota. \\
 \rotta{GET}{/feedback},\newline\rotta{GET}{/account}
-  & Chiamano \cod{\_uid()} senza verificarne l'esito. Si aprono, ed
-    elencano niente. \\
+  & Non controllano se c'è un utente. Si aprono, ed elencano niente. \\
 \rigaTenue
 \percorsoHTTP{/api/abbonamento*},\newline\percorsoHTTP{/api/e/*}, \percorsoHTTP{/api/f/*},\newline\percorsoHTTP{/api/feedback}
   & Fuori dai prefissi: \emph{ciascuno si difende da sé} con un controllo
@@ -225,10 +224,11 @@ a mano: ciò che non è elencato nasce aperto.
 
 \subsection{Gli endpoint sull'account sono quattro}
 
-\rotta{GET}{/api/account/security} in \file{app.py}, \rotta{GET}{/api/f/account} in
-\file{ui\_ext\_f.py}, \rotta{GET}{/api/e/account-data} in \file{ui\_ext\_e.py} e
-\rotta{POST}{/api/account} in \file{community.py}. Tre moduli, quattro percorsi,
-tre stili di autenticazione diversi. Non è un difetto che rompa qualcosa, ma
+\rotta{GET}{/api/account/security} in \file{routes/account.py},
+\rotta{GET}{/api/f/account} in \file{ui\_ext\_f.py},
+\rotta{GET}{/api/e/account-data} in \file{ui\_ext\_e.py} e
+\rotta{POST}{/api/account} in \file{community/account.py}. Quattro moduli,
+quattro percorsi, tre stili di autenticazione diversi. Non è un difetto che rompa qualcosa, ma
 è il posto dove cercare quando un dato dell'account è aggiornato in una
 schermata e vecchio in un'altra.
 

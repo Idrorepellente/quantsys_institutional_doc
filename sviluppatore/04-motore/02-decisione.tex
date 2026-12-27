@@ -3,13 +3,10 @@
 % ===========================================================================
 \section{Decisione ed esecuzione sono due istanti}\label{sez:decisione-esecuzione}
 
-È la regola più importante del motore, e si riduce a due righe di codice.
+È la regola più importante del motore, e si riduce alla prima riga di una barra.
 
-\begin{codiceInterno}{python}{Le due righe che tengono in piedi tutto}{backtest/engine.py:876}
-            # t_execution = t (open T)
-            # t_decision = data point precedente in all_dates (close T-1)
-            t_execution = t
-            t_decision = all_dates[i - 1]
+\begin{codiceInterno}{python}{La riga che tiene in piedi tutto}{backtest/engine.py:139}
+    t_decision, t = corsa.calendario[i - 1], corsa.calendario[i]
 \end{codiceInterno}
 
 \figuraTikz{decisione-esecuzione}
@@ -27,36 +24,38 @@ backtest che ne esce è eccellente.
 Qui la decisione avviene con i dati disponibili fino alla chiusura di $T-1$ e
 l'ordine viene eseguito al prezzo di apertura di $T$:
 
-\begin{codiceInterno}{python}{La fase di esecuzione}{backtest/engine.py:1073}
-            # ---- EXECUTION PHASE: open T+1 = t_execution ----
-            # Per ogni target ottengo l'open price a t_execution.
-            ...
-                df_sym = data.get(sym)
-                if df_sym is None or t_execution not in df_sym.index:
-                    # Symbol non disponibile, skip silenzioso
-                    continue
-                open_price = float(df_sym.loc[t_execution, "open"])
+\begin{codiceInterno}{python}{La fase di esecuzione}{backtest/barra/esecuzione.py:42}
+    for chiave, peso in obiettivi.pesi.items():
+        simbolo, gamba = parse_alloc_key(chiave)
+        prezzo = prezzo_di(simbolo)
+        if prezzo is None:
+            continue
 \end{codiceInterno}
+
+\noindent
+\cod{prezzo\_di} è una funzione: nel backtest dà l'apertura della barra
+(\cod{corsa.prezzi.apertura}, letta da vettori), nel live il prezzo del broker.
+Chi non ha un prezzo in questa barra non si esegue, e la decisione resta per la
+prossima.
 
 \subsection{La firma che non si può cambiare}
 
 Le strategie ricevono i due istanti come argomenti \emph{nominati}:
 
-\begin{codiceInterno}{python}{Il contratto}{backtest/engine.py:909}
-                        t_decision=t_decision,
-                        t_execution=t_execution,
+\begin{codiceInterno}{python}{Il contratto}{backtest/barra/decisione.py:80}
+        return strat.generate_signals(
+            t_decision=t_decision, t_execution=t_execution, indicators_by_symbol=indicatori,
+            portfolio=vista_marketplace.vista_portafoglio(corsa.portfolio) if comprata else corsa.portfolio)
 \end{codiceInterno}
 
 \noindent
-Il motore li passa per nome, quindi una strategia che chiami i suoi parametri
-in modo diverso fa fermare il backtest alla prima barra con un
-\cod{TypeError}. Il messaggio di errore del motore lo dice esplicitamente,
-ricordando la firma richiesta:
+Il motore li passa per nome, quindi una strategia che chiami i suoi parametri in
+modo diverso fa fermare il backtest alla prima barra con un \cod{TypeError}. Il
+messaggio del motore lo dice, ricordando la firma richiesta:
 
-\begin{codiceInterno}{python}{}{backtest/engine.py:944}
-                        firma = (" Required signature: generate_signals(self, t_decision, "
-                                 "t_execution, indicators_by_symbol, portfolio) -> "
-                                 "list[Signal]." if isinstance(e, TypeError) else "")
+\begin{codiceInterno}{python}{}{backtest/barra/decisione.py:103}
+        firma = (" Required signature: generate_signals(self, t_decision, t_execution, "
+                 "indicators_by_symbol, portfolio) -> list[Signal]." if isinstance(e, TypeError) else "")
 \end{codiceInterno}
 
 \begin{attenzione}{Il bug che migliora i risultati}

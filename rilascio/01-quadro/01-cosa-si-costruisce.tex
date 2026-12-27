@@ -62,6 +62,12 @@ Un file che deve partire si aggiunge al repository (\cod{git add}) prima
 della build. Non entrano mai il tuo \mbox{\file{.env}}, i dati scaricati, i risultati
 dei backtest: restano sul tuo computer.
 
+\begin{attenzione}{Vale anche al contrario}
+Ciò che git conosce in quelle cartelle arriva \emph{in chiaro} sul computer di chi
+installa. Una strategia tua che non vuoi distribuire non va aggiunta a git: fuori da
+git non entra nemmeno compilata nel programma.
+\end{attenzione}
+
 \begin{perche}{Perché solo i file di git}
 Prima entravano le cartelle intere, e con loro quello che chi faceva la build
 aveva lì per caso: archivi esportati, strategie di prova, file di lavoro.

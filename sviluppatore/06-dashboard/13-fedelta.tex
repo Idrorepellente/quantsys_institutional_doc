@@ -24,11 +24,11 @@ più è quella che il modello non ha visto.
   testo per l'agente, la misura, ciò che vede il modello, il riquadro;
   \cod{POST /api/manual-sets}. \\
 \rigaTenue
-\file{execution/run\_walkforward.py} & Con \cod{QS\_FEDELTA}: una passata
+\file{execution/walkforward/fedelta.py} & Con \cod{QS\_FEDELTA}: una passata
   del motore per finestra invece del walk-forward. \\
 \file{core/fedelta.py} & Il confronto, calcolo puro. \\
 \rigaTenue
-\file{dashboard/agent\_tools\_sistema.py} & \cod{manual\_trades},
+\file{dashboard/agente/attrezzi/fedelta.py} & \cod{manual\_trades},
   \cod{measure\_fidelity}. \\
 \file{static/js/agent.js} & Il riquadro \cod{fedelta}. \\
 \bottomrule
@@ -157,7 +157,7 @@ misura non valida.
 \subsection{Che cosa vede il modello}
 
 \cod{manual\_trades} e \cod{measure\_fidelity} rispondono con \emph{testo}: il
-riassunto per il modello (\simbolo{risultato\_per\_il\_modello}) sostituisce
+riassunto per il modello (\file{attrezzi/chiamate.py}) sostituisce
 le liste lunghe con \enquote{shown to the user}, e qui le righe sono proprio
 ciò che serve. Il modello riceve le operazioni del contesto con i numeri delle
 loro barre (\simbolo{caratteristiche}: rendimenti a 1, 5 e 20 barre, distanza

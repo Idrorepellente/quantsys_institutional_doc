@@ -13,39 +13,45 @@ Scrive ogni tipo di artefatto: strategie, a codice o a blocchi, modalità di
 pesatura, overlay, metriche, indicatori, market rules e categorie di dati con la
 loro fonte.
 
+Il pacchetto è \file{dashboard/agente/}. Un messaggio dell'utente è un
+\emph{turno}, e \file{turno.py} si legge come l'elenco di ciò che succede:
+
 \begin{center}
-\begin{tabular}{@{}L{44mm}R{12mm}L{82mm}@{}}
+\begin{tabular}{@{}L{52mm}R{10mm}L{78mm}@{}}
 \toprule
-\textbf{Modulo} & \textbf{KB} & \textbf{Che cosa fa} \\
+\textbf{Moduli} & \textbf{KB} & \textbf{Che cosa fanno} \\
 \midrule
 \rigaTenue
-\file{agent.py} & \num{112} & Rotte della chat, caso d'uso, prompt, ciclo
-  collegato alla scrittura, reti di sicurezza dopo il ciclo, salvataggio. \\
-\file{agent\_guide.py} & \num{35} & Quali \emph{sezioni} delle guide entrano
-  nel prompt, il contratto per caso d'uso, \cod{read\_guide}. \\
+\file{turno}, \file{rotte}, \file{turni\_in\_corso}, \file{chat},
+\file{messaggio} & \num{40} & Il turno, la pagina che lo segue anche quando si
+  cambia pagina e si torna, le conversazioni salvate. \\
+\file{caso\_uso}, \file{prompt}, \file{guide}, \file{storia},
+\file{modello} & \num{69} & Che cosa legge il modello: quale artefatto si sta
+  chiedendo, le sezioni delle guide che ci entrano, la conversazione stretta nel
+  contesto. \\
 \rigaTenue
-\file{agent\_tools.py} & \num{41} & Protocollo, registro, ciclo, fusibile. \\
-\file{agent\_tools\_sistema.py} & \num{112} & Gli strumenti sul sistema vivo. \\
+\file{attrezzi/} (\num{19} file) & \num{140} & Gli strumenti sul sistema vivo, e
+  il ciclo che li esegue. \\
+\file{zone}, \file{blocchi}, \file{scritture} & \num{18} & Dove si può scrivere, e
+  che cosa il turno ha scritto. \\
 \rigaTenue
-\file{agent\_verifiche.py} & \num{49} & La prova di un artefatto scritto. \\
-\file{agent\_blueprint.py} & \num{17} & Il grafo di nodi: catalogo, formato a
-  righe, compilazione. \\
+\file{verifiche/} (\num{10} file) & \num{63} & La prova di un artefatto, un
+  modulo per tipo. \\
+\file{dati}, \file{blueprint} & \num{33} & Le categorie di dati con la loro
+  fonte; il grafo di nodi, dalle righe al codice. \\
 \rigaTenue
-\file{agent\_dati.py} & \num{16} & Le categorie di dati che crea: cartella,
-  tipo, fonte, scaricamento di prova. \\
-\file{agent\_turni.py} & \num{4} & Il turno in corso, per chi cambia pagina e
-  torna: i passi, la fine, l'errore. \\
+\file{recuperi}, \file{correzioni}, \file{sorveglianza}, \file{esiti} & \num{24}
+  & Le reti di sicurezza a fine turno, i backtest lasciati a girare, il verdetto. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \subsection{L'indirizzo di Ollama}\label{sez:agente-ollama}
 
-\simbolo{\_host\_ollama} in \file{agent.py} prende
+\simbolo{indirizzo} in \file{core/local\_llm.py} prende
 \cod{QUANTSYS\_OLLAMA\_HOST}, poi \cod{OLLAMA\_HOST}, altrimenti
-\cod{http://127.0.0.1:11434}, e non usa mai \cod{localhost}
-(\simbolo{\_senza\_localhost}: il nome diventa \cod{127.0.0.1}, porta,
-utente e percorso restano). Ollama ascolta su 127.0.0.1; con \cod{localhost}
+\cod{http://127.0.0.1:11434}, e non usa mai \cod{localhost} (il nome diventa
+\cod{127.0.0.1}; porta, utente e percorso restano). Ollama ascolta su 127.0.0.1; con \cod{localhost}
 Windows prova prima l'indirizzo IPv6 (\cod{::1}), dove nessuno ascolta, e una
 connessione rifiutata su Windows arriva dopo circa due secondi: ogni chiamata
 a Ollama li pagava, e la pagina Genetics li aspettava prima di mostrare i
@@ -53,11 +59,11 @@ mattoni (\vediSez{genetica-caricamento}).
 
 \subsection{Il prompt e il suo budget}
 
-\simbolo{\_system\_prompt\_steps} compone il prompt in quest'ordine: chi è
+\simbolo{prompt.componi} compone il prompt in quest'ordine: chi è
 l'agente, che cosa fa e come lavora, gli strumenti; le sezioni delle guide del
 caso d'uso; l'indice delle sezioni rimaste fuori; il protocollo (codice o
 blueprint); in fondo il \emph{contratto} del caso d'uso
-(\simbolo{agent\_guide.RIEPILOGO}), che dice anche come l'artefatto viene
+(\simbolo{guide.RIEPILOGO}), che dice anche come l'artefatto viene
 provato. L'ultima cosa letta è quella che un modello piccolo segue di più: per
 questo il contratto sta in fondo, e per ogni caso d'uso è il suo (prima in
 fondo c'era sempre quello delle strategie, anche per una metrica).
@@ -75,7 +81,7 @@ decidono tre numeri:
 \rigaTenue
 \cod{LYRA\_AGENT\_NUM\_CTX} & Il contesto del modello in token; predefinito
   \num{16384}. Chi lo alza riceve più guida senza toccare il codice. \\
-\cod{\_NUM\_PREDICT} & \num{4096} token per la risposta. \\
+\cod{LYRA\_AGENT\_NUM\_PREDICT} & \num{4096} token per la risposta. \\
 \rigaTenue
 \cod{\_QUOTA\_PROMPT} & Il prompt prende al più il \perc{45} del contesto, a
   \num{3.2} caratteri per token: con il predefinito circa \num{23500}
@@ -93,7 +99,7 @@ vuol dire aggiornare \simbolo{SELEZIONE}: la prova controlla che ogni sezione
 scelta esista.
 
 La conversazione del turno si stringe \emph{prima} di mandarla
-(\simbolo{\_compatta\_storia}): la richiesta dell'utente resta intera, gli
+(\simbolo{storia.compatta}): la richiesta dell'utente resta intera, gli
 ultimi quattro messaggi pure; dei passi vecchi restano il senso e gli esiti,
 non il codice già scritto (che è sul disco) né i log interi. Senza, Ollama
 butta i messaggi più vecchi per far posto: per primo la richiesta. Dei
@@ -115,10 +121,10 @@ Nell'ordine:
   \item nome, file (metrica, indicatore e regola di regime sono un file solo,
     qualunque nome abbia), codice che non è arrivato, dimensione;
   \item la \emph{sicurezza}, prima di scrivere
-    (\simbolo{agent\_verifiche.sicurezza}): import vietati, file, rete;
+    (\file{verifiche/sicurezza.py}): import vietati, file, rete;
   \item la scrittura, con la copia di ciò che c'era; il \file{run\_backtest.py}
     delle strategie lo scrive il sistema;
-  \item la \emph{prova} (\simbolo{agent\_verifiche.verifica}), l'artefatto
+  \item la \emph{prova} (\simbolo{verifiche.verifica}), l'artefatto
     eseguito come lo esegue il sistema: una strategia si importa, si controlla
     il \cod{DESCRIPTOR} e si chiama \cod{generate\_signals} su barre sintetiche
     come la chiama il motore; di una strategia con bypass si controllano il
@@ -140,7 +146,7 @@ del \emph{Quick start} si vedeva il \cod{DESCRIPTOR} senza la classe.
 
 \subsection{Il ciclo e il fusibile}
 
-\simbolo{agent\_tools.ciclo}: modello \freccia{} blocchi file scritti e provati
+\simbolo{ciclo} (\file{attrezzi/ciclo.py}): modello \freccia{} blocchi file scritti e provati
 subito \freccia{} strumenti \freccia{} esiti nella conversazione \freccia{}
 modello, al più \num{12} passi. Una scrittura respinta fa proseguire il ciclo
 anche senza altre chiamate, perché si corregga nello stesso turno. Il fusibile
@@ -164,12 +170,12 @@ il backtest che prima falliva è giusto.
 
 \subsection{Dopo il ciclo}
 
-\simbolo{api\_chat\_message} recupera ciò che non è passato dal ciclo: una
+\file{recuperi.py} recupera ciò che non è passato dal ciclo: una
 risposta tagliata dentro un blocco file, codice in recinti generici, una
 richiesta di creazione rimasta senza file, un artefatto rimasto respinto (un
 giro di correzione con l'errore vero), un backtest lanciato senza attesa che
 cade nei primi secondi. Una \emph{richiesta di creazione} è un verbo che ha per
-oggetto un artefatto (\simbolo{\_caso\_da\_intento}): il sostantivo più vicino
+oggetto un artefatto (\simbolo{caso\_uso.da\_creare}): il sostantivo più vicino
 al verbo decide, e un progetto o un ensemble non sono artefatti da scrivere ---
 \enquote{make a project with A and B, ERC weights} chiede un progetto, e prima
 faceva generare a forza un weight mode. Se alla fine qualcosa è stato
@@ -178,7 +184,7 @@ modello ha scritto il contrario.
 
 \subsection{Progetti e grafici in chat}
 
-\cod{create\_project} passa da \simbolo{\_crea\_o\_sostituisci\_progetto}, la
+\cod{create\_project} passa da \simbolo{Progetti.crea\_o\_sostituisci}, la
 funzione della pagina Projects: stessi campi e id, lo stesso nome sostituisce,
 e di un progetto esistente restano le impostazioni che l'agente non tocca.
 Il progetto si calcola con la sua configurazione e si disegna;

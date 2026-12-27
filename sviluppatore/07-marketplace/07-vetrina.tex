@@ -53,7 +53,7 @@ diversa a ogni combinazione e il sito le rifiuterebbe tutte. L'API
 tipo (le schede \enquote{Strategies 7, Projects 1\ldots} seguono ricerca e
 prezzo, come i filtri di una piattaforma di trading) e solo dopo tiene il tipo
 scelto. Le curve escono alleggerite a \num{64} punti, con il primo e l'ultimo
-(\simbolo{\_curva\_card}).
+(\simbolo{curva\_card}).
 
 \begin{attenzione}{Le metriche sono stringhe all'italiana}
 Nel database Sharpe, CAGR e drawdown sono scritti come li ha scritti la
@@ -67,7 +67,7 @@ migliaia, il meno tipografico (U+2212).
 
 \subsection{La scheda}
 
-\simbolo{community.\_presentazione} prepara i campi che il modello mostra:
+\simbolo{presentazione} (\file{dashboard/marketplace/presentazione.py}) prepara i campi che il modello mostra:
 tipo, autore con iniziali e tinta, data, prezzo e periodo, i cinque riquadri
 (Sharpe, CAGR, drawdown massimo, rendimento totale dalla curva, mesi
 positivi dai rendimenti mensili). Il modello non ha filtri propri, e si

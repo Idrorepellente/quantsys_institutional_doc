@@ -1,7 +1,7 @@
 """Quali Markdown dell'app diventano quale PDF, e con quale copertina.
 
 Un PDF per artefatto, come i Markdown che l'agente legge prima di scriverlo
-(dashboard/agent_guide.py, GUIDE): strategie, overlay, weight mode, metriche.
+(dashboard/agente/guide.py, GUIDE): strategie, overlay, weight mode, metriche.
 Il PDF delle strategie ha due parti, perche' una strategia si scrive in due
 modi alternativi: in Python o come grafo di nodi.
 

@@ -15,9 +15,9 @@ girano in posti diversi e si parlano attraverso tre soli canali.
 
 È il progetto Python: \pkgCore, \pkgStrategie, \pkgBacktest, \pkgLive,
 \pkgReport, e l'interfaccia Flask in \pkgDashboard. Gira in locale,
-tipicamente su \url{http://127.0.0.1:5000}, e si impacchetta come applicazione
-desktop (\file{desktop\_app.py} apre la stessa dashboard in una finestra
-nativa invece che in una scheda del browser).
+tipicamente su \url{http://127.0.0.1:5000}, dentro una finestra Electron
+(\file{dashboard/electron/}): chi installa l'app riceve la finestra e il server
+insieme, già pronti.
 
 Qui stanno i dati di mercato e i risultati dei backtest. Un prezzo scaricato
 non finisce mai in rete. Un risultato sì, ma solo dentro un artefatto: quando
@@ -54,7 +54,7 @@ Le chiavi non attraversano il confine. Quelle dei servizi del sito (Stripe,
 posta, Postgres) restano sul sito, che quei servizi li chiama da sé; quelle dei
 dati (Polygon, FRED, Finnhub) restano sul computer dell'utente, in
 \percorso{Profile \freccia Brokers and data keys} (\vediSez{dati}). Solo in
-sviluppo, con il sito nella cartella accanto, \file{dashboard/envload.py} ne
+sviluppo, con il sito nella cartella accanto, \file{core/ambiente.py} ne
 legge il \file{.env}.
 
 \begin{nota}{Dove cercare un bug che «sparisce»}
@@ -66,16 +66,3 @@ sul sito è più vecchio di quello dell'app); un
 artefatto installato che non compare è il canale 3 più una delle trappole del
 sistema a plugin (\vediCap{estendere}).
 \end{nota}
-
-\section{Le due applicazioni dentro la metà locale}\label{sez:strangler-intro}
-
-Dentro la metà locale ci sono, a loro volta, due applicazioni web: la
-dashboard Flask storica e un'API FastAPI più recente, avviate separatamente e
-in ascolto su porte diverse. Non è un residuo da ripulire: è una migrazione
-deliberata, il cosiddetto \term{strangler fig}, e il \vediCap{architettura} la
-spiega per esteso.
-
-\figuraTikz{strangler}
-  {Le due applicazioni web della metà locale. Entrambe passano dalle stesse
-   porte e usano lo stesso motore: ciò che cambia è il guscio.}
-  {strangler}

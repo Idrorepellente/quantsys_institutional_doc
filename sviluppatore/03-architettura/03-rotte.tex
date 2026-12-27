@@ -1,42 +1,40 @@
 % ===========================================================================
 %  sviluppatore/03-architettura/03-rotte.tex
 % ===========================================================================
-\section{Le \num{351} rotte, e chi le registra}\label{sez:rotte}
+\section{Le \num{326} rotte, e chi le registra}\label{sez:rotte}
 
-La dashboard Flask ha \num{382} decoratori \cod{@route} che danno
-\num{351} percorsi distinti --- la differenza sono le coppie
-«\cod{GET} in una funzione, \cod{POST} in un'altra». Sono sparsi su
-cinquantacinque moduli, montati in un ordine che conta.
+La dashboard ha \num{359} decoratori \cod{@route} che danno \num{326} percorsi
+distinti --- la differenza sono le coppie «\cod{GET} in una funzione, \cod{POST}
+in un'altra». Sono sparsi su settantatré moduli, montati in un ordine che conta.
 
 \begin{center}
-\begin{tabular}{@{}L{40mm}R{14mm}L{82mm}@{}}
+\begin{tabular}{@{}L{44mm}R{14mm}L{80mm}@{}}
 \toprule
-\textbf{Modulo} & \textbf{Rotte} & \textbf{Come si registra} \\
+\textbf{Dove} & \textbf{Rotte} & \textbf{Come si registra} \\
 \midrule
 \rigaTenue
-\file{routes/*.py} (trentaquattro aree) & \num{216} & \cod{@app.route} dentro
+\file{routes/} (trentasei aree) & \num{188} & \cod{@app.route} dentro
                                         \simbolo{register(app, contesto)} di
                                         ogni area; le chiama
                                         \simbolo{register\_all} \\
-\file{studio.py}          & \num{47}  & \cod{Blueprint("studio")} \\
+\file{studio/rotte/} (sette moduli) & \num{31}  & \cod{Blueprint("studio")} \\
 \rigaTenue
-\file{community.py}       & \num{40}  & \cod{Blueprint("community")},
-                                        senza \cod{url\_prefix} \\
-\file{marketplace\_routes.py} & \num{12} & Agganciate \emph{al blueprint
-                                        community}, non a uno proprio \\
-\rigaTenue
-\file{agent.py}           & \num{10}  & \cod{Blueprint("agent")};
+\file{community/} (dodici moduli) & \num{44}  & \cod{Blueprint("community")},
+                                        senza \cod{url\_prefix}, uno solo per
+                                        tutti (\file{blueprint.py}) \\
+\file{agente/rotte.py}    & \num{9}  & \cod{Blueprint("agent")};
                                         \file{obiettivo/rotte.py} gliene
                                         aggiunge una (\vediSez{agente-obiettivo}) \\
-\file{genetic.py}         & \num{11}  & \cod{Blueprint("genetic")} \\
+\rigaTenue
+\file{genetica/rotte.py}  & \num{11}  & \cod{Blueprint("genetic")} \\
+\file{fedelta\_manuale.py} & \num{1}  & \cod{Blueprint("fedelta\_manuale")}
+                                        (\vediSez{fedelta}) \\
 \rigaTenue
 \file{auth.py}            & \num{8}   & \cod{@app.route} dentro
                                         \simbolo{init\_auth(app)} \\
-\file{fedelta\_manuale.py} & \num{2}  & \cod{Blueprint("fedelta\_manuale")}
-                                        (\vediSez{fedelta}) \\
-\rigaTenue
-\file{ui\_ext\_*.py} (dodici) & \num{33} & Caricate automaticamente
+\file{ui\_ext\_*.py} (dodici) & \num{31} & Caricate automaticamente
                                         (\vediSez{ui-ext}) \\
+\rigaTenue
 \file{accesso\_locale.py} & \num{2}   & \cod{@app.route} dentro
                                         \simbolo{proteggi}, che
                                         \file{scripts/run\_dashboard.py}
@@ -47,19 +45,17 @@ cinquantacinque moduli, montati in un ordine che conta.
 
 \subsection{Le aree di \file{dashboard/routes/}}\label{sez:aree-rotte}
 
-Fino al refactoring, \num{161} rotte stavano dentro una sola funzione,
-\simbolo{create\_app()}, in un \file{app.py} di \num{6083} righe che
-mescolava montaggio, stato e pagine. Ora \file{app.py} è il solo montaggio
-(\num{198} righe), e le rotte sono un modulo per area: \cod{overview},
-\cod{account}, \cod{projects}, \cod{streams}, \cod{ensembles}, \cod{metrics},
-\cod{visual}, \cod{regime}, \cod{admin}, \cod{admin\_feedback},
+\file{app.py} è il solo montaggio, e le rotte sono un modulo per area:
+\cod{overview}, \cod{account}, \cod{projects}, \cod{streams}, \cod{ensembles},
+\cod{metrics}, \cod{visual}, \cod{regime}, \cod{admin}, \cod{admin\_feedback},
 \cod{admin\_raccolta}, \cod{admin\_candidature}, \cod{candidature},
 \cod{messaggi\_supporto}, \cod{messaggi\_rimborsi}, \cod{messaggi\_avviso},
 \cod{marketplace\_moderazione}, \cod{user\_strategies}, \cod{data},
 \cod{data\_parametri}, \cod{data\_eventi}, \cod{chiavi\_dati},
 \cod{data\_live}, \cod{data\_download}, \cod{data\_download\_dx},
-\cod{tempo\_reale}, \cod{tempo\_reale\_scarica}, \cod{flusso},
-\cod{universe}, \cod{asset\_universe}, \cod{jobs}, \cod{runners}, \cod{live} e \cod{system}
+\cod{feed\_custom}, \cod{tempo\_reale}, \cod{tempo\_reale\_scarica},
+\cod{flusso}, \cod{universe}, \cod{asset\_universe}, \cod{jobs},
+\cod{runners}, \cod{runner\_accesi}, \cod{live} e \cod{system}
 (\cod{AREE} in \file{routes/\_\_init\_\_.py}, che si apre con l'elenco degli
 indirizzi di ognuna). Ogni modulo comincia anch'esso con l'elenco dei suoi
 indirizzi ed espone \simbolo{register(app, contesto)}.
@@ -77,14 +73,14 @@ candidature. Gli aiuti
 dell'editor per i file delle strategie sono in
 \file{routes/user\_code\_files.py}.
 
-\begin{nota}{Moduli senza rotte}
-\file{live\_runners.py}, \file{raccolta/} e \file{fila.py} non registrano
-niente: sono moduli di servizio. Il primo lo chiamano \file{routes/runners.py}
+\begin{nota}{Pacchetti senza rotte}
+\file{runner/}, \file{marketplace/}, \file{raccolta/} e \file{fila.py} non
+registrano niente: fanno il lavoro. Il primo lo chiamano \file{routes/runners.py}
 sotto \percorsoHTTP{/api/runners/*} e \percorsoHTTP{/api/brokers/*} e
-\file{routes/data\_live.py}; la raccolta degli artefatti parte all'avvio
-(\simbolo{raccolta.avvia} in \file{app.py}) e ascolta la fine dei lavori
-(\file{ascolto\_lavori.py}), con la fila in sottofondo di \file{fila.py}
-(\vediSez{pubblicare}).
+\file{routes/data\_live.py}; il secondo le rotte di \file{community/}; la
+raccolta degli artefatti parte all'avvio (\simbolo{raccolta.avvia} in
+\file{app.py}) e ascolta la fine dei lavori (\file{ascolto\_lavori.py}), con la
+fila in sottofondo di \file{fila.py} (\vediSez{pubblicare}).
 \end{nota}
 
 \subsection{L'ordine di montaggio}\label{sez:montaggio}
@@ -104,7 +100,7 @@ fa girare le metriche con lo stesso codice della pagina (\vediSez{nuova-metrica}
 
 L'ultimo passo di registrazione è diverso dagli altri: non c'è nessun elenco.
 
-\begin{codiceInterno}{python}{Il meccanismo delle estensioni}{dashboard/app.py:182}
+\begin{codiceInterno}{python}{Il meccanismo delle estensioni}{dashboard/app.py:183}
 def _estensioni_ui(app: Flask, data_layer: DataLayer, base_path: Path) -> None:
     import importlib as _il, pkgutil as _pu, dashboard as _dpkg
     app.config["UI_EXT_FALLITI"] = {}
@@ -127,10 +123,11 @@ Cinque conseguenze, tutte rilevanti per chi estende:
   \item \textbf{Ordine alfabetico garantito} dal \cod{sorted}: \file{a},
         \file{b}, \file{barre\_live}, \file{cartella}, \file{datafeed},
         \file{e}, \file{esporta}, \file{f}, \file{import}, \file{obsolete},
-        \file{stream\_vuoti}. Le lettere sono le prime estensioni, i nomi
+        \file{stream\_vuoti}, \file{studio\_fonti}. Le lettere sono le prime estensioni, i nomi
         interi le più recenti (le barre del live, la cartella di Lyra, il
         feed dell'order flow, l'esportazione dei risultati, l'Import di
-        Studio, le strategie obsolete, gli stream vuoti). Le lettere
+        Studio, le strategie obsolete, gli stream vuoti, le fonti dei dati in
+        Studio). Le lettere
         \file{c} e \file{d} da sole non esistono --- un buco nella serie, non
         un errore.
   \item \textbf{Rotte sull'app, non su un blueprint.} Gli endpoint sono
@@ -172,43 +169,16 @@ dire --- questa lista diventerebbe un elenco di parole riservate da vietare in
 fase di pubblicazione.
 \end{nota}
 
-\subsection{Tre cose morte, da non seguire}
+\subsection{I template}
 
-\begin{description}[leftmargin = 1.6em, style = nextline, itemsep = 5pt]
-  \item[\rotta{POST}{/api/market/publish}]
-    Ritirata. Il docstring dice \cod{"""RITIRATA."""} e la rotta risponde
-    sempre \cod{403}, ma resta registrata e occupa il percorso. La
-    pubblicazione vera è \rotta{POST}{/api/marketplace/publish}, in
-    \file{community.py}.
-  \item[L'endpoint \cod{auth\_google\_token}]
-    Elencato fra quelli pubblici in \file{auth.py}, ma nessuna rotta ha
-    quel nome. Riferimento pendente, innocuo.
-  \item[Il prefisso \percorsoHTTP{/claim}]
-    Elencato fra i percorsi che richiedono un account, ma nessuna rotta
-    comincia con \percorsoHTTP{/claim}: le richieste di rimborso stanno in
-    Messages, e l'indirizzo di prima,
-    \percorsoHTTP{/marketplace/rimborso/<claim\_id>}, porta lì (già coperto dal
-    prefisso \percorsoHTTP{/marketplace}). L'equivoco nasceva dal template di
-    prima, che si chiamava \file{claim.html}.
-\end{description}
-
-\subsection{Un template orfano}
-
-In \file{dashboard/templates/} ci sono \num{39} file, più le pagine di accesso in \file{auth/}. Uno non è raggiunto da
-nessuna rotta e da nessun \cod{include}: \file{server\_runners.html}. I
-runner non stanno più sul server, ma sul computer dell'utente:
-funzionalità rimossa, template rimasto. (Il secondo orfano di prima,
-\file{brokers.html}, non c'è più: se n'è andato con l'adattatore di
-Interactive Brokers, la sua pagina e \file{static/js/brokers.js}.)
-
-\noindent
-Altri sette non sono orfani ma non sono nemmeno pagine: \file{base.html} è
-il genitore di tutte le \num{32} pagine, \file{\_ensemble\_results.html},
-\file{\_nitido\_fogli.html}, \file{\_robustness\_panel.html},
-\file{\_scheletri.html}, \file{\_v2\_profile\_security.html} e
-\file{\_v2\_studio\_bp.html} sono frammenti inclusi. \file{serve\_account.html} è un caso a sé: non lo rende
-nessuna rotta, lo rende la guardia di autenticazione
-(\vediSez{permessi}).
+In \file{dashboard/templates/} ci sono \num{38} file, più le pagine di accesso in
+\file{auth/} e i tre pezzi della testata in \file{guscio/}. Sette non sono pagine:
+\file{base.html} è il genitore di tutte, e i sei che cominciano con un trattino
+basso (\file{\_ensemble\_results.html}, \file{\_nitido\_fogli.html},
+\file{\_robustness\_panel.html}, \file{\_scheletri.html},
+\file{\_v2\_profile\_security.html}, \file{\_v2\_studio\_bp.html}) sono frammenti
+inclusi. \file{serve\_account.html} è un caso a sé: non la rende nessuna rotta,
+la rende la guardia di autenticazione (\vediSez{permessi}).
 
 \begin{attenzione}{\file{live.html} non è la pagina di Studio}
 \file{studio.html} è servito da \percorsoHTTP{/studio} e da

@@ -75,10 +75,11 @@ un solo principale pieno per volta; l'azione ripetuta in ogni scheda
 \subsection{La testata con le pagine}
 
 La barra laterale non c'è più: le pagine stanno nella testata, accanto a
-ricerca, campanella, tema e account. L'elemento è lo stesso di prima ---
-\cod{nav\#qs-sidebar}, con le sue classi e \cod{data-nav-key} ---, spostato in
-\file{base.html}: \file{preload.js} di Electron rende le voci trascinabili in
-un'altra finestra e filtra quelle delle finestre staccate, la ricerca le
+ricerca, campanella, tema e account. Il markup è in
+\file{templates/guscio/barra.html}, incluso da \file{base.html}. L'elemento è lo
+stesso di prima --- \cod{nav\#qs-sidebar}, con le sue classi e
+\cod{data-nav-key} ---: \file{preload.js} di Electron rende le voci trascinabili
+in un'altra finestra e filtra quelle delle finestre staccate, la ricerca le
 indicizza, e nessuno dei due se n'è accorto.
 
 \begin{center}
@@ -100,8 +101,9 @@ sotto i \num{900} px & Il pulsante \cod{\#qs-burger} e una tendina con i gruppi,
 \noindent
 La voce della pagina aperta e il titolo li decide la struttura \cod{\_nav},
 \cod{\_grp}, \cod{\_sec} in testa a \file{base.html}: una pagina nuova ha una
-riga lì e una voce nella \cod{nav}. Ciò che sta sotto la testata parte da
-\cod{var(--qs-tb-h)}, non da un numero.
+riga lì e una voce nella \cod{nav}. La testata resta la stessa mentre si cambia
+pagina, e la voce accesa la sposta la navigazione (\vediSez{pagina-pronta}). Ciò
+che sta sotto parte da \cod{var(--qs-tb-h)}, non da un numero.
 
 \subsection{I caratteri}
 
@@ -137,6 +139,12 @@ python scripts/genera_logo.py --controlla      # viene tutto dal logo di adesso?
         i gruppi \cod{id="grande"} e \cod{id="piccolo"} e una
         \cod{@media (max-width: \ldots)} che li scambia. Nelle pagine la segue il
         browser, nelle icone lo script.
+  \item \textbf{L'icona dell'app} --- desktop, finestre, barra delle applicazioni,
+        installer --- con un logo a colori è il disegno piccolo da solo, a tutta
+        altezza e senza fondo: per \Lyra{} la testa di Talete. Con un logo di un
+        colore solo resta il riquadro, o su uno sfondo come il suo non si vedrebbe
+        (\simbolo{Stile}, \cod{quota\_app}). Le schede del browser e i telefoni
+        tengono il riquadro.
   \item Se il file si sostituisce a mano, le pagine cambiano subito e il resto si
         rifà da sé alla build, al rilascio e all'avvio dai sorgenti:
         \file{icon.svg} porta l'impronta del logo da cui viene.

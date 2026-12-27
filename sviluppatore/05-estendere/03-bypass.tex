@@ -68,10 +68,9 @@ def bypass_path(name: str) -> str:
 
 \noindent
 Il lanciatore \file{run\_backtest.py} è quello di tutte le strategie: il
-walk-forward legge il descrittore, vede il bypass e chiama
-\simbolo{\_esegui\_bypass}, che applica la stessa configurazione e lo stesso
-periodo nascosto di un obiettivo dell'agente (\vediSez{agente-obiettivo}) e
-poi \cod{bypass.esegui}.
+walk-forward legge il descrittore, vede il bypass e, invece dei fold, chiama
+\cod{bypass.esegui} con la stessa configurazione e lo stesso periodo nascosto di
+un obiettivo dell'agente (\vediSez{agente-obiettivo}).
 
 \subsection{Che cosa fa il sistema con la serie}
 
@@ -117,17 +116,17 @@ strategia, accettando un secondo argomento:
 alle serie che il passo ha letto: un passo ripreso non legge di nuovo, ma
 quelle serie restano fra quelle su cui la strategia è stata provata.
 \cod{progress} alimenta la barra di \voce{Run backtest}
-(\vediSez{job-avanzamento}). Una \cod{build} con un solo argomento riceve
-\simbolo{SenzaCheckpoint}, che calcola e basta: il secondo livello è
-facoltativo, il primo no.
+(\vediSez{job-avanzamento}). Una \cod{build} con un solo argomento non lo riceve,
+e i suoi passi si rifanno ogni volta: il secondo livello è facoltativo, il primo
+no.
 
 \subsection{Dal vivo}
 
 In backtest la strategia produce i suoi rendimenti; dal vivo deve dire quali
 posizioni tenere, e quel pezzo va scritto apposta. \file{live/bypass.py}
 registra i \emph{provider}: oggetti con \cod{name},
-\cod{target\_weights(history, now)} e \cod{signals(history, now)}, più
-\cod{requires\_model} quando servono modelli promossi nel
+\cod{target\_weights(history, now)} e \cod{signals(history, now)}, costruiti da
+una funzione che restituisce \cod{None} finché manca il modello promosso nel
 \simbolo{ModelRegistry}. Oggi ce ne sono due, \cod{bear\_overlay} e
 \cod{ml\_residual\_ls}; una strategia con bypass senza provider non è
 selezionabile nella pagina Live.

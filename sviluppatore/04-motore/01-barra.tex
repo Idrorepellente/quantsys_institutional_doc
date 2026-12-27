@@ -3,8 +3,33 @@
 % ===========================================================================
 \section{Che cosa succede a ogni barra}\label{sez:barra}
 
-Il ciclo principale sta in \file{backtest/engine.py}. Per ogni data del
-calendario, dopo il periodo di riscaldamento, fa sei cose nello stesso ordine.
+Il motore è un ciclo sulle date del calendario, in \file{backtest/engine.py}.
+Lo stato di un backtest in corso è un oggetto solo, \simbolo{Corsa}
+(\file{backtest/corsa.py}): portafoglio, uscite, rischio, indicatori, regime. Una
+barra è un elenco di passi, e ogni passo è un modulo di \file{backtest/barra/}:
+
+\begin{codiceInterno}{python}{Una barra, per intero}{backtest/engine.py:136}
+def _barra(corsa: Corsa, i: int) -> None:
+    ...
+    t_decision, t = corsa.calendario[i - 1], corsa.calendario[i]
+    corsa.prezzi.vai(i)
+    all_inizio = fine_barra.tenute_all_inizio(corsa.portfolio)
+
+    segnali = decisione.segnali(corsa, t_decision, t)
+    obiettivi = allocazione.obiettivi(corsa, segnali, t_decision)
+    esito = esecuzione.esegui(corsa.portfolio, corsa.uscite, obiettivi, t, prezzo_di=corsa.prezzi.apertura,
+                              atr=corsa.atr, metadati=corsa.metadati,
+                              banda=corsa.config.allocator_config.held_rebalance_band)
+    ...
+    chiusure.uscite_toccate(corsa, t, esito.sorvegliate)
+    chiusure.serie_finite(corsa, t)
+    fine_barra.valuta(corsa, t, all_inizio)
+\end{codiceInterno}
+
+\noindent
+Il live riparte dallo stato di un backtest e chiama gli stessi passi, con il
+prezzo del broker al posto dell'apertura (\vediSez{live-stream}): non c'è un
+secondo motore da tenere allineato.
 
 \figuraTikz{pipeline-motore}
   {I sei passi del ciclo. La divisione fra la riga superiore e quella
@@ -36,21 +61,22 @@ decisionale: il controllo degli \emph{stop} e dei \emph{take profit} sulle
 posizioni aperte. Viene dopo l'esecuzione all'apertura della barra e prima
 della valutazione alla chiusura.
 
-\begin{codiceInterno}{python}{Il controllo, dopo l'esecuzione}{backtest/engine.py:1246}
-            # ---- INTRA-BAR TRIGGER CHECK ----
-            # DOPO l'esecuzione all'apertura di t, controlla se i SL/TP delle
-            # posizioni ancora aperte sono stati toccati nella bar t
-            # (high/low). Se SI:
-            # [...]
-            # Le posizioni aperte (o girate) a quest'apertura si sorvegliano
-            # dalla barra dopo, come prima e come dal vivo.
-            _sospesi = {k: exit_tracker.triggers.pop(k)
-                        for k in list(_trigger_nuovi) if k in exit_tracker.triggers}
-            try:
-                trigger_hits = exit_tracker.check_bar(t, data)
-            finally:
-                exit_tracker.triggers.update(_sospesi)
+\begin{codiceInterno}{python}{Il controllo, dopo l'esecuzione}{backtest/barra/chiusure.py:25}
+def uscite_toccate(corsa: Corsa, t, appena_messe: set[str]) -> None:
+    ...
+    uscite = corsa.uscite
+    sospese = {k: uscite.triggers.pop(k) for k in appena_messe if k in uscite.triggers}
+    toccate = uscite.check_bar(corsa.prezzi.barra)
+    uscite.triggers.update(sospese)
+    for chiave, prezzo, motivo in toccate:
+        simbolo, gamba = parse_alloc_key(chiave)
+        _chiudi(corsa, simbolo, gamba, prezzo, motivo, t)
+        uscite.unregister_position(simbolo, gamba)
 \end{codiceInterno}
+
+\noindent
+\cod{appena\_messe} sono le posizioni aperte, o girate, a questa apertura: si
+sorvegliano dalla barra dopo, come dal vivo.
 
 \noindent
 Per ogni barra $t$ l'ordine è quindi: decisione sulla chiusura di $t-1$,
@@ -98,15 +124,13 @@ saltavano e il mark-to-market teneva l'ultimo prezzo. Una posizione aperta
 restava congelata fino alla fine del backtest, con il capitale fermo e il
 risultato mai realizzato. Ora, dopo gli stop e prima della valutazione:
 
-\begin{codiceInterno}{python}{La chiusura di fine serie}{backtest/engine.py:1331}
-            # ---- FINE DELLA SERIE (backtest/fine_serie.py) ----
-            # Un simbolo la cui serie finisce con questa barra (un titolo
-            # delistato) non avra' piu' prezzi: la posizione si chiude alla
-            # sua ultima chiusura, invece di restare congelata fino alla fine.
-            for sym in fine_serie.finiscono_a(t_execution):
-                chiusi = chiudi_posizione_finita(portfolio, sym, data[sym], t_execution)
-                if chiusi:
-                    exit_tracker.unregister_symbol(sym)
+\begin{codiceInterno}{python}{La chiusura di fine serie}{backtest/barra/chiusure.py:61}
+def serie_finite(corsa: Corsa, t) -> None:
+    ...
+    for simbolo in corsa.fine_serie.finiscono_a(t):
+        chiusi = chiudi_serie_finita(corsa.portfolio, simbolo, corsa.data[simbolo], t)
+        if chiusi:
+            corsa.uscite.unregister_symbol(simbolo)
 \end{codiceInterno}
 
 \noindent

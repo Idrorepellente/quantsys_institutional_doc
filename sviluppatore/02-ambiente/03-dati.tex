@@ -106,17 +106,19 @@ Mai \cod{base / "projects.json"}. Si scrive con \cod{workspace.file\_stato}
 \cod{leggi\_da} o \cod{primo\_esistente}, che lo cercano anche nella
 radice, dove lo lasciava una versione di prima. Chi ha bisogno della lista
 dei ripieghi --- la cartella dell'utente, la temporanea --- usa
-\cod{candidati}: è la stessa per \cod{\_projects\_candidates} di
-\file{app.py}, \file{ui\_ext\_b.py} e \file{live\_runners.py}, che prima
-ne avevano una copia ciascuno. Un file
+\cod{candidati}, la stessa per i progetti, le preferenze e i runner. Un file
 nuovo va aggiunto a \simbolo{FILE\_STATO}, così chi aggiorna lo trova
 spostato.
 \end{pratica}
 
 \noindent
-All'avvio \cod{prepare} fa tre cose in quest'ordine: sposta i file di stato
-in \file{.lyra/} (\cod{sposta\_stato}), ricopia le librerie
-(\cod{seed}), nasconde (\cod{nascondi}). L'ordine conta: il seeding legge le
+All'avvio \file{dashboard/spazio\_pronto.py} prepara lo spazio di lavoro, prima
+che l'app si monti. L'elenco \cod{\_PASSI} è ciò che fa, in ordine: sposta i file
+di stato in \file{.lyra/} (\cod{sposta\_stato}), converte gli approcci di una
+volta, ricopia le librerie (\cod{seed}), porta alla forma di oggi ciò che c'era
+già (le strategie genetiche, i blocchi, i lanciatori, le copie della libreria che
+l'utente non ha toccato), nasconde le cartelle del sistema (\cod{nascondi}). Un
+passo che non riesce lo scrive nel registro e non ferma gli altri. L'ordine conta: il seeding legge le
 esclusioni, e se \file{.seed\_esclusi.json} fosse ancora nella radice al
 primo avvio dopo l'aggiornamento, le strategie di libreria che l'utente aveva
 tolto tornerebbero. Un file che c'è già in \file{.lyra/} vince sul doppione
@@ -259,7 +261,7 @@ rendimenti rettificati e quelli grezzi, giorno per giorno ($q_t =
 f_t/f_{t-1}$, con $f_T = 1$), e lo applica a \cod{open}, \cod{high},
 \cod{low}, \cod{close} e \cod{vwap}. Un rapporto sotto \num{1} non è un
 dividendo ma un cambio di base fra due pezzi del deposito, e si ignora. Il
-live usa la stessa funzione (\file{live/contesto/fonti.py}). Su un titolo
+live usa la stessa funzione (\file{data/barre/fonti/}). Su un titolo
 sintetico al \num{2}\,\% di dividendo l'anno, dentro e fuori ogni mese per
 dieci anni, lo Sharpe passa da \num{0.45} a \num{0.97} e il giorno
 peggiore da $-18\,\%$ a $-3\,\%$ (\file{tests/prova\_dividendi.py}).

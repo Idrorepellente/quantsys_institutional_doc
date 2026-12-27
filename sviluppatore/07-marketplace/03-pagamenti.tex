@@ -43,13 +43,10 @@ difetto di sicurezza, non una comodità.
 I webhook si perdono. Esiste quindi una rotta di riconciliazione, costruita
 con lo stesso principio:
 
-\begin{codiceInterno}{python}{Riconciliare senza concedere}{dashboard/community.py:2285}
-    def marketplace_riconcilia(artifact_id):
-        """Completa un pagamento che il webhook non ha portato a termine.
-
-        Non concede nulla di suo: chiede a Stripe se il pagamento risulta
-        incassato, e solo in quel caso fa cio' che avrebbe fatto il webhook.
-        """
+\begin{codiceInterno}{python}{Riconciliare senza concedere}{dashboard/community/acquisti.py:95}
+def marketplace_riconcilia(artifact_id):
+    """Non concede nulla di suo: chiede a Stripe se il pagamento risulta
+    incassato, e solo in quel caso fa cio' che avrebbe fatto il webhook."""
 \end{codiceInterno}
 
 \noindent
@@ -58,13 +55,10 @@ scorciatoia, è una seconda interrogazione alla stessa autorità.
 
 \subsection{Distinguere «non comprato» da «non ho potuto chiedere»}
 
-\begin{commento}{dashboard/community.py:2443 $\cdot$ \cod{marketplace\_perche\_non\_mio()}}
-Perche' l'artefatto non risulta acquistato.
-
-Il possesso dipende da due letture: la licenza e l'acquisto. Se
-entrambe tornano vuote non si distingue «non l'hai comprato» da «non
-sono riuscito a chiedere», e sono cose opposte. Qui si guardano una
-per una, dicendo anche se la lettura e' stata rifiutata.
+\begin{commento}{dashboard/community/diagnostica.py $\cdot$ \cod{marketplace\_perche\_non\_mio()}}
+Il possesso dipende da due letture, la licenza e l'acquisto. Se entrambe
+tornano vuote non si distingue «non l'hai comprato» da «non sono riuscito a
+chiedere», che sono cose opposte: qui si guardano una per una.
 \end{commento}
 
 \noindent

@@ -14,92 +14,96 @@
   \item Se serve una pagina, aggiungere il template in
         \file{dashboard/templates/} con \cod{\{\% extends "base.html" \%\}}.
         Il suo foglio di stile va nel blocco \cod{page\_css}, che finisce nel
-        \cod{<head>}, non nel contenuto. Il contenuto si mostra quando i suoi
-        dati sono arrivati (\vediSez{pagina-pronta}).
+        \cod{<head>}, non nel contenuto; i suoi script si chiudono in una
+        funzione (\vediSez{pagina-pronta}).
   \item Se la rotta tocca l'account, metterla sotto uno dei prefissi di
         \cod{\_SERVE\_ACCOUNT} (\vediSez{permessi}).
   \item Riavviare. Non c'è nessun elenco da aggiornare.
 \end{enumerate}
 \end{pratica}
 
-\subsection{Il contenuto si mostra quando è pronto}\label{sez:pagina-pronta}
+\subsection{Il documento resta, cambia il contenuto}\label{sez:pagina-pronta}
 
-Ogni pagina è un documento nuovo, e prima il browser ne mostrava ogni passo:
-il guscio senza i suoi fogli di stile, poi il contenuto vuoto, poi i dati,
-tre immagini in pochi centesimi di secondo. Ora il cambio di pagina segue
-due regole, scritte in \file{static/js/pagina\_pronta.js} (il primo script
-del \cod{<head>} di \file{base.html}) e nelle regole CSS accanto a lui.
+Fra una pagina e l'altra il browser non apre un documento nuovo. La testata, i
+pannelli, gli stili e gli script comuni restano dove sono, e si sostituisce solo
+\cod{main\#qs-canvas}. Prima ogni pagina ricominciava da capo, e rileggere gli
+stessi script e ricostruire la stessa testata era quasi tutto il tempo di un
+cambio di pagina: il server ne faceva un sesto.
 
-Il guscio, cioè la testata con le pagine e gli strumenti
-(\vediSez{aspetto}), non si nasconde mai: si disegna dal primo fotogramma già
-completo, in qualunque momento arrivi, perché tutti i fogli di stile stanno nel
-\cod{<head>} e lo stato del guscio ricordato fra le pagine lo rimettono
-\file{base.js} e \file{avviso\_messaggi.js} (il pallino rosso di Messages),
-che girano subito dopo la testata, prima di ogni script della pagina. Il contenuto invece compare solo quando è pronto,
-e fino ad allora resta quello della pagina lasciata: una transizione fra
-documenti ne tiene la foto nel riquadro del contenuto e la dissolve sul
-nuovo quando arriva.
+Il codice è in \file{static/js/guscio/}, un file per compito:
 
-\emph{Pronta} vuol dire: documento letto, testi tradotti, richieste partite
-durante il caricamento concluse \emph{e lette} (\cod{fetch} e corpo della
-risposta, poi 40~ms senza richieste nuove: le catene di richieste sono
-coperte), grafici Plotly disegnati, caratteri caricati. Se la pagina tarda,
-dopo 400~ms la voce premuta pulsa e dopo 450~ms compare un filo
-di caricamento in alto; oltre 1,8~s il contenuto si mostra comunque, con i
-suoi segnaposto.
+\begin{center}
+\begin{tabular}{@{}L{34mm}L{106mm}@{}}
+\toprule
+\textbf{File} & \textbf{Che cosa fa} \\
+\midrule
+\rigaTenue
+\file{navigazione.js} & Decide se un cambio di indirizzo si fa qui, e lo porta a
+  termine: un collegamento, \cod{location.href} da uno script, indietro e avanti
+  (la Navigation API del browser). \\
+\file{montaggio.js} & Legge la pagina nuova, mette il contenuto al posto di
+  quello di prima, fa partire i suoi script nell'ordine in cui sono scritti. \\
+\rigaTenue
+\file{pagina.js} & Tiene il conto di ciò che la pagina accende, e lo spegne
+  uscendo. \\
+\file{attesa.js} & Quando una pagina è pronta. \\
+\rigaTenue
+\file{foto.js}, \file{segnali.js} & La foto della pagina lasciata, sotto cui si
+  compone la nuova; la voce premuta, il filo in alto. \\
+\file{arrivo.js} & A che altezza si apre: dall'alto, dove la si era lasciata, o al
+  punto indicato dall'indirizzo (\cod{/data\#dtRealtime}). \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-I segnaposto sono gli \emph{scheletri}: rettangoli che pulsano piano, nella
-forma di ciò che sta arrivando. Nei template li scrive la macro di
-\file{\_scheletri.html} (\cod{sk}, già importata da \file{base.html}), negli
-script \file{static/js/scheletri.js}; le classi hanno il prefisso \cod{qs-sk}.
+\noindent
+Il server non è cambiato: manda pagine intere, le stesse del primo caricamento.
+\textbf{Restano documenti interi} la ricarica chiesta dall'utente, i moduli
+inviati, i file da scaricare, le pagine senza guscio, un'app appena aggiornata e
+qualunque cambio che qui non riesca. Il guscio si riconosce da
+\cod{data-guscio} sui suoi \cod{<script>}, \cod{<link>} e \cod{<style>}: se la
+pagina che arriva ne ha uno diverso, la si apre come documento.
 
-Questo è \voce{When loaded}. L'utente può scegliere \voce{Right away}
-(\percorso{Settings \freccia Opening pages}, il predefinito, in
-\cod{localStorage} come \cod{qs-apertura}): il contenuto si mostra al più
-150~ms dopo il primo fotogramma, con i segnaposto se i dati non ci sono
-ancora, e il filo in alto continua finché non arrivano (\cod{html.qs-dati}).
-Mostrata e completa diventano due momenti: \cod{qsPagina.quandoPronta(f)}
-gira a contenuto visibile, l'evento \cod{qs:pagina-pronta} pure; le
-richieste continuano a essere contate fino a \cod{completa()}. Una pagina
-quindi deve mostrarsi bene anche a metà: con i suoi segnaposto, non vuota.
-
-\begin{pratica}{Cosa fare in una pagina nuova}
+\begin{attenzione}{Tre regole per lo script di una pagina}
 \begin{itemize}
-  \item Il foglio di stile della pagina nel blocco \cod{page\_css}, mai nel
-        contenuto (\vediSez{fogli-nel-head}).
-  \item Per il resto, nel caso normale niente: le richieste fatte all'avvio
-        vengono contate da sole.
-  \item Una richiesta \emph{di fondo}, che la pagina non deve aspettare (un
-        giro periodico, un conteggio per un'icona):
+  \item \textbf{Niente \cod{let}, \cod{const} o \cod{class} al primo livello.}
+        Tornando sulla pagina lo script riparte nello stesso documento, e
+        dichiarare due volte lo stesso nome è un errore. Lo script si chiude in
+        una funzione. \file{tests/e2e\_navigazione.js} trova chi se ne dimentica.
+  \item Una libreria pesante, che deve restare caricata, si dichiara con il nome
+        che mette su \cod{window}: \cod{<script data-libreria="Plotly">}.
+  \item Una richiesta \textbf{di fondo}, che la pagina non deve aspettare (un
+        giro periodico, un conteggio per un'icona), si fa con
         \cod{fetch(url, \{ qsSfondo: true \})}.
-  \item Per far aspettare alla pagina anche un lavoro che non passa da
-        \cod{fetch} né da Plotly, lo si consegna a
-        \cod{qsPagina.attendi(promessa)}.
-  \item Per eseguire del codice a contenuto visibile:
-        \cod{qsPagina.quandoPronta(f)}.
-  \item Se la pagina disegna con Plotly lo include lei, prima di
-        \file{charts.js}, come fa \file{stream.html}: \file{base.html} non lo
-        carica più.
 \end{itemize}
-\end{pratica}
-
-\begin{attenzione}{Una richiesta lenta all'avvio tiene il contenuto in attesa}
-Con \voce{When loaded}, fino al tetto di 1,8~s, con il contenuto della pagina
-di prima ancora sullo schermo; con \voce{Right away} tiene acceso il filo di
-caricamento. Se la pagina può mostrarsi senza quel dato, la richiesta è di fondo
-e va marcata: altrimenti chi apre la pagina aspetta un dato che non gli
-serve per cominciare.
+Per il resto si scrive come se il documento fosse tutto della pagina e finisse
+con lei: gli ascolti su \cod{window} e \cod{document}, gli orologi, gli
+osservatori, i flussi, le richieste in corso, i nomi messi su \cod{window} e i
+nodi appesi al \cod{body} li spegne \file{pagina.js} quando si esce.
 \end{attenzione}
 
-\begin{attenzione}{Il guscio si vede dal primo fotogramma}
-Ciò che si aggiunge alla testata deve essere già nel suo stato al primo
-disegno: il suo aspetto lo decide un foglio nel \cod{<head>}, il suo stato lo
-sistema uno script sincrono che gira subito dopo la testata (\file{base.js}),
-non uno in fondo al body. Se
-dipende dal server, riparte dall'ultima risposta salvata nella sessione,
-come fanno il pallino di Messages e quello della campanella. Un elemento del
-guscio che compare all'arrivo di una richiesta lampeggia a ogni cambio di
-pagina.
+\paragraph{Chi scrive il guscio, invece,} accende cose che devono durare più di una
+pagina. Ha \cod{qsGuscio.sempre} (gli stessi strumenti, legati a nessuna pagina) e
+\cod{qsGuscio.aOgniPagina(f)}, per ciò che va rifatto a ogni cambio, come segnare
+la voce selezionata.
+
+\paragraph{Pronta} vuol dire: i caratteri ci sono, i testi sono tradotti, le
+richieste di dati sono concluse \emph{e lette} e da 10~ms non ne partono altre (le
+catene sono coperte), i grafici Plotly sono disegnati. L'utente sceglie in
+\percorso{Settings \freccia Opening pages}: \voce{Right away} (il predefinito)
+mostra la pagina nuova al più 150~ms dopo il clic, completa se è pronta prima o
+con i suoi segnaposto; \voce{When loaded} aspetta che sia pronta, al massimo
+1,8~s. Una pagina quindi deve mostrarsi bene anche a metà: con i segnaposto, non
+vuota. I segnaposto sono gli \emph{scheletri}, rettangoli che pulsano piano nella
+forma di ciò che sta arrivando: nei template li scrive la macro di
+\file{\_scheletri.html} (\cod{sk}, già importata da \file{base.html}), negli
+script \file{static/js/scheletri.js}.
+
+\begin{attenzione}{Una richiesta lenta tiene la pagina in attesa}
+Con \voce{When loaded}, fino al tetto di 1,8~s, con il contenuto della pagina di
+prima ancora sullo schermo; con \voce{Right away} tiene acceso il filo di
+caricamento. Se la pagina può mostrarsi senza quel dato, la richiesta è di fondo
+e va marcata.
 \end{attenzione}
 
 \begin{attenzione}{I file statici sono in cache per un anno}
@@ -113,8 +117,10 @@ un CSS (immagini, caratteri) non hanno versione e restano ricontrollati.
 \end{attenzione}
 
 \noindent
-Il perché delle due regole, i tempi e le reti di sicurezza sono in
-\file{ARCHITETTURA.md}, \S\,5.1.
+Il resto --- il primo caricamento, le reti di sicurezza, le misure --- è in
+\file{ARCHITETTURA.md}, \S\,5.1. La prova è \file{tests/e2e\_navigazione.js}: apre
+ogni pagina tre volte nello stesso documento e controlla che sia uguale a quando
+si apre da sola, e che uscendo non resti acceso niente.
 
 \subsection{I fogli di stile stanno tutti nel \texorpdfstring{\cod{<head>}}{head}}\label{sez:fogli-nel-head}
 
@@ -131,19 +137,13 @@ a quelle della pagina, e quelle di Nitido sopra a tutte.
 {% endblock %}
 \end{codiceInterno}
 
-\begin{attenzione}{Un foglio di stile nel body fa lampeggiare il guscio}
-Il primo disegno di solito aspetta che il documento sia letto fino a
-\cod{\#qs-fine}, l'ultimo elemento del body (\cod{<link rel="expect">} nel
-\cod{<head>}). Ma Chromium~126 smette di aspettare appena uno script
-interpreta un pezzo di HTML con il suo lettore lento: \cod{innerHTML} con
-\cod{<svg>} o \cod{<table>}, \cod{insertAdjacentHTML},
-\cod{createContextualFragment}. Gli script delle pagine lo fanno spesso,
-mentre il documento è ancora in lettura. Da quel momento il browser disegna
-ciò che ha: un foglio nel body non ancora letto vuol dire un guscio senza le
-sue regole per qualche fotogramma. Era il lampeggio del marchio
-«Lyra Capital», finché \file{ui-v2.css} stava in fondo al body.
+\begin{attenzione}{Un foglio di stile nel body fa lampeggiare il primo caricamento}
+Il primo disegno di un documento di solito aspetta che sia letto tutto. Ma
+Chromium smette di aspettare appena uno script interpreta un pezzo di HTML
+(\cod{innerHTML} con \cod{<svg>} o \cod{<table>}): da quel momento disegna ciò che
+ha, e un foglio nel body non ancora letto vuol dire una pagina senza le sue regole
+per qualche fotogramma.
 \end{attenzione}
-
 
 \subsection{Stream ed ensemble: un foglio in comune}\label{sez:fogli-risultati}
 

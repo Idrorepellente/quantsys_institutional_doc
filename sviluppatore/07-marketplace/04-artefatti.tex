@@ -5,20 +5,13 @@
 
 \subsection{Un filtro all'ingresso}
 
-\begin{codiceInterno}{python}{La scelta, scritta dove si applica}{dashboard/community.py:1753}
-        # -- CHI PUO' PUBBLICARE ---------------------------------------
-        # Solo amministratori e abbonati, anche per gli artefatti
-        # gratuiti. Il motivo non e' il denaro: e' che chi pubblica
-        # mette il proprio nome accanto a una strategia che altri
-        # faranno girare sui propri soldi. Un filtro all'ingresso vale
-        # piu' di qualunque moderazione a valle.
-        #
-        # Chi non e' abbonato resta un utente pieno: sfoglia, scarica,
-        # compra e usa. Non puo' soltanto mettere roba in vetrina.
-        if not _puo_pubblicare(uid):
-\end{codiceInterno}
+Pubblicano solo gli abbonati e chi amministra, anche per gli artefatti gratuiti. Il
+motivo non è il denaro: chi pubblica mette il proprio nome accanto a una strategia
+che altri faranno girare sui propri soldi. Chi non è abbonato resta un utente
+pieno --- sfoglia, scarica, compra, usa --- e non può soltanto mettere qualcosa in
+vetrina. Lo impone il sito (\vediSez{lucchetto}); l'app lo chiede prima, per non
+mostrare un pulsante che il server rifiuterà.
 
-\noindent
 Un artefatto pubblicato va online subito: nessuna coda di approvazione. La
 difesa è a monte --- serve un abbonamento --- e a valle le richieste di
 rimborso (\vediSez{pagamenti}) e la moderazione di chi amministra
@@ -26,8 +19,8 @@ rimborso (\vediSez{pagamenti}) e la moderazione di chi amministra
 
 \subsection{Gli stessi controlli, gratis o a pagamento}
 
-\rotta{POST}{/api/marketplace/publish} (\file{dashboard/community.py})
-controlla il contenuto nello stesso ordine e con le stesse parole qualunque sia
+\rotta{POST}{/api/marketplace/publish} (\simbolo{pubblica} in
+\file{dashboard/marketplace/pubblicazione.py}) controlla il contenuto nello stesso ordine e con le stesse parole qualunque sia
 il prezzo:
 
 \begin{enumerate}[itemsep = 2pt]
@@ -59,7 +52,7 @@ passano o si fermano per le stesse ragioni.
 
 Un artefatto deve girare sul computer di chi lo compra come su quello di chi lo
 vende. Che cosa entra nel pacchetto lo decide
-\file{dashboard/marketplace\_pacchetti.py}, e la raccolta e le candidature
+\file{dashboard/marketplace/pacchetti.py}, e la raccolta e le candidature
 leggono con le stesse funzioni:
 
 \begin{center}
@@ -176,6 +169,5 @@ volta e salvate in \file{data/installazione.json}. Prima era un digest
 dell'hardware --- nome della macchina, architettura, sistema e indirizzo MAC
 ---: stabile, ma un identificativo del dispositivo collegato a un account è
 un dato personale. Lo stesso numero vale per il limite di installazioni degli
-acquisti (\cod{marketplace\_client.impronta\_macchina}, nome mantenuto per
-chi la chiama). Gli artefatti installati \emph{dal} marketplace non entrano
+acquisti (\cod{impronta\_macchina} in \file{marketplace/client.py}). Gli artefatti installati \emph{dal} marketplace non entrano
 mai nella raccolta né nelle candidature.

@@ -1,0 +1,452 @@
+% ===========================================================================
+%  GENERATO DA strumenti/genera-mappa.py --- non modificare a mano.
+%  Per aggiornarlo:  python3 strumenti/genera-mappa.py /percorso/dell/app
+% ===========================================================================
+
+\subsection{Le barre --- \texorpdfstring{\file{data/barre/}}{data/barre/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize lettura} & {\small le barre di un asset, dal file del timeframe o da uno più fine} \\
+{\ttfamily\footnotesize memoria} & {\small le ultime serie lette, finché i file non cambiano} \\
+\rigaTenue {\ttfamily\footnotesize timeframe} & {\small quali timeframe si possono mostrare di un asset} \\
+{\ttfamily\footnotesize replay} & {\small la serie com'era a un istante, con la barra in formazione} \\
+\rigaTenue {\ttfamily\footnotesize tempo} & {\small quanto dura un timeframe, quando una barra è chiusa, quante barre fa un giorno su ciascun mercato} \\
+{\ttfamily\footnotesize sedute} & {\small i giorni di borsa di ciascun mercato} \\
+\rigaTenue {\ttfamily\footnotesize fonti/\allowbreak{}} & {\small il deposito e i provider, ognuno con ciò che può dare} \\
+{\ttfamily\footnotesize cuci} & {\small unire tratti di fonti diverse, solo se sono lo stesso strumento} \\
+\rigaTenue {\ttfamily\footnotesize contesto\_\allowbreak{}su\_\allowbreak{}disco} & {\small le barre che il live si è procurato da solo} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Il motore --- \texorpdfstring{\file{backtest/engine.py}}{backtest/engine.py}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize configurazione.py} & {\small come si fa (periodo, portafoglio, allocazione, rischio)} \\
+{\ttfamily\footnotesize corsa.py} & {\small un backtest in corso, e ciò che si calcola prima di partire} \\
+\rigaTenue {\ttfamily\footnotesize barra/\allowbreak{}} & {\small i passi di una barra: decisione, allocazione, esecuzione, chiusure, fine della barra} \\
+{\ttfamily\footnotesize uscite.py} & {\small stop loss e take profit delle posizioni aperte} \\
+\rigaTenue {\ttfamily\footnotesize fine\_\allowbreak{}serie.py} & {\small le serie che finiscono prima della fine (titoli delistati)} \\
+{\ttfamily\footnotesize prezzi\_\allowbreak{}barra.py} & {\small i prezzi di una barra, letti da vettori} \\
+\rigaTenue {\ttfamily\footnotesize risultato.py} & {\small ciò che il backtest restituisce} \\
+\bottomrule
+\end{longtable}
+
+\subsection{I passi di una barra --- \texorpdfstring{\file{backtest/barra/}}{backtest/barra/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize decisione.py} & {\small le strategie guardano la barra chiusa ed emettono segnali} \\
+{\ttfamily\footnotesize allocazione.py} & {\small i segnali diventano pesi, filtrati dal controllo del rischio} \\
+\rigaTenue {\ttfamily\footnotesize esecuzione.py} & {\small i pesi diventano ordini all'apertura della barra dopo} \\
+{\ttfamily\footnotesize chiusure.py} & {\small stop loss e take profit toccati, serie di prezzi finite} \\
+\rigaTenue {\ttfamily\footnotesize fine\_\allowbreak{}barra.py} & {\small le posizioni valutate alla chiusura, il rischio aggiornato} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Le corse --- \texorpdfstring{\file{execution/}}{execution/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\multicolumn{2}{@{}l}{\textit{\small Il lavoro, visto dalla dashboard}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize job\_\allowbreak{}manager} & {\small la coda dei lavori, uno per volta, con stato e registro} \\
+{\ttfamily\footnotesize backtest\_\allowbreak{}runner} & {\small un backtest in un processo a parte, e ciò che scrive} \\
+\rigaTenue {\ttfamily\footnotesize stima\_\allowbreak{}tempo} & {\small quanto manca, dalle righe di avanzamento e dalle corse di prima} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small La corsa}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize run\_\allowbreak{}walkforward} & {\small «Run backtest»: l'elenco dei passi} \\
+{\ttfamily\footnotesize walkforward/\allowbreak{}} & {\small i passi, uno per modulo} \\
+\rigaTenue {\ttfamily\footnotesize bypass} & {\small le strategie che producono da sé i loro rendimenti} \\
+{\ttfamily\footnotesize dati\_\allowbreak{}mancanti} & {\small quando mancano i dati di un timeframe si finisce, senza errore} \\
+\rigaTenue {\ttfamily\footnotesize dati\_\allowbreak{}nascosti} & {\small il periodo che un obiettivo dell'agente tiene da parte} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small La configurazione}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize config\_\allowbreak{}loader} & {\small lo YAML, letto e controllato} \\
+{\ttfamily\footnotesize script\_\allowbreak{}config\_\allowbreak{}helper} & {\small lo YAML letto da uno script di backtest} \\
+\rigaTenue {\ttfamily\footnotesize config\_\allowbreak{}strategia} & {\small parametri, portafoglio e allocatore di UNA strategia: gli stessi nel walk-forward e dal vivo} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Riprendere una corsa interrotta}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize firma\_\allowbreak{}corsa} & {\small da che cosa dipende il suo risultato} \\
+{\ttfamily\footnotesize checkpoint\_\allowbreak{}passi} & {\small i passi salvati di una strategia con bypass} \\
+\bottomrule
+\end{longtable}
+
+\subsection{I passi di «Run backtest» --- \texorpdfstring{\file{execution/walkforward/}}{execution/walkforward/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize strategia} & {\small trovarla, controllare che il motore la possa usare, costruirla, i suoi ganci} \\
+{\ttfamily\footnotesize impostazioni} & {\small il config, il periodo chiesto, i timeframe} \\
+\rigaTenue {\ttfamily\footnotesize universo} & {\small i simboli che hanno i dati} \\
+{\ttfamily\footnotesize candele} & {\small le barre dei simboli, a ogni timeframe} \\
+\rigaTenue {\ttfamily\footnotesize periodo} & {\small la finestra comune ai dati} \\
+{\ttfamily\footnotesize motore} & {\small portafoglio, allocatore, rischio, dati calcolati prima} \\
+\rigaTenue {\ttfamily\footnotesize fedelta} & {\small al posto del walk-forward, quando si confronta con le operazioni a mano} \\
+{\ttfamily\footnotesize resoconto} & {\small il riepilogo stampato} \\
+\rigaTenue {\ttfamily\footnotesize risultati} & {\small i file in output/strategies} \\
+\bottomrule
+\end{longtable}
+
+\subsection{I risultati --- \texorpdfstring{\file{reporting/}}{reporting/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize streams} & {\small lo stream di una strategia, dai file che ha scritto} \\
+{\ttfamily\footnotesize metrics} & {\small le metriche di una curva} \\
+\rigaTenue {\ttfamily\footnotesize cicli} & {\small da quando si apre un simbolo a quando lo si richiude} \\
+{\ttfamily\footnotesize factor\_\allowbreak{}attribution} & {\small il rendimento scomposto per fattore} \\
+\rigaTenue {\ttfamily\footnotesize ensemble} & {\small più stream insieme: normalizzazione, pesi, overlay} \\
+{\ttfamily\footnotesize pesi\_\allowbreak{}causali} & {\small i pesi calcolati solo con il passato} \\
+\rigaTenue {\ttfamily\footnotesize sovrapposizione} & {\small le posizioni di strategie diverse che si sommano più del previsto} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Il live --- \texorpdfstring{\file{live/}}{live/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\multicolumn{2}{@{}l}{\textit{\small Un ciclo}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize engine} & {\small il ciclo: dati, segnali, ensemble, rischio, ordini} \\
+{\ttfamily\footnotesize runner} & {\small un motore pronto da una configurazione} \\
+\rigaTenue {\ttfamily\footnotesize wiring} & {\small i componenti veri che gli si danno} \\
+{\ttfamily\footnotesize sizing} & {\small dai pesi agli ordini di differenza} \\
+\rigaTenue {\ttfamily\footnotesize portfolio\_\allowbreak{}mirror} & {\small il conto del broker, visto come il portafoglio del backtest} \\
+{\ttfamily\footnotesize valute} & {\small gli strumenti quotati in un'altra valuta} \\
+\rigaTenue {\ttfamily\footnotesize state} & {\small lo stato salvato} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Come nel backtest}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize stream\_\allowbreak{}live} & {\small ogni strategia continua la simulazione del suo backtest} \\
+{\ttfamily\footnotesize ensemble\_\allowbreak{}live} & {\small i pesi fra gli stream} \\
+\rigaTenue {\ttfamily\footnotesize overlays\_\allowbreak{}live} & {\small gli overlay} \\
+{\ttfamily\footnotesize regime\_\allowbreak{}live} & {\small il regime di ogni mercato} \\
+\rigaTenue {\ttfamily\footnotesize stress\_\allowbreak{}live} & {\small lo stress di mercato} \\
+{\ttfamily\footnotesize semi\_\allowbreak{}backtest} & {\small la storia già scritta dal backtest, per non ripartire da zero} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small I dati}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize contesto/\allowbreak{}} & {\small le barre che servono ai componenti, dal broker e dal resto} \\
+{\ttfamily\footnotesize feed\_\allowbreak{}contesto} & {\small quelle barre, come le chiede il motore} \\
+\rigaTenue {\ttfamily\footnotesize freshness} & {\small quanto sono vecchi i dati su cui si decide} \\
+{\ttfamily\footnotesize manutenzione} & {\small che cosa ogni artefatto chiede di rinfrescare o riaddestrare, e quando} \\
+\rigaTenue {\ttfamily\footnotesize piano\_\allowbreak{}dati} & {\small i dati ausiliari che i componenti leggono} \\
+{\ttfamily\footnotesize dati} & {\small chi li tiene aggiornati, in sottofondo} \\
+\rigaTenue {\ttfamily\footnotesize data\_\allowbreak{}feed, \allowbreak{}feed\_\allowbreak{}live} & {\small i feed senza contesto: prove e riga di comando} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small I broker}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize broker} & {\small ciò che un broker deve saper fare} \\
+{\ttfamily\footnotesize brokers/\allowbreak{}} & {\small MetaTrader 5} \\
+\rigaTenue {\ttfamily\footnotesize paper\_\allowbreak{}broker} & {\small quello finto} \\
+{\ttfamily\footnotesize blocco\_\allowbreak{}conto} & {\small un solo programma alla volta manda ordini veri su un conto} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Le strategie con un modello}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize bypass} & {\small chi dice le posizioni di una strategia con bypass} \\
+{\ttfamily\footnotesize model\_\allowbreak{}registry} & {\small i modelli con la loro versione, e quale è promosso} \\
+\rigaTenue {\ttfamily\footnotesize model\_\allowbreak{}paths} & {\small dove stanno} \\
+{\ttfamily\footnotesize retraining} & {\small riaddestrare, valutare, promuovere} \\
+\rigaTenue {\ttfamily\footnotesize retrain\_\allowbreak{}scheduler} & {\small quando} \\
+{\ttfamily\footnotesize ml\_\allowbreak{}production, \allowbreak{}ml\_\allowbreak{}overlay} & {\small bear\_overlay} \\
+\rigaTenue {\ttfamily\footnotesize ml\_\allowbreak{}production\_\allowbreak{}residual\_\allowbreak{}ls, \allowbreak{}ml\_\allowbreak{}residual\_\allowbreak{}ls\_\allowbreak{}live} & {\small ml\_residual\_ls} \\
+\bottomrule
+\end{longtable}
+
+\subsection{I broker --- \texorpdfstring{\file{live/brokers/}}{live/brokers/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize mt5} & {\small il conto, i prezzi, gli ordini} \\
+{\ttfamily\footnotesize mt5\_\allowbreak{}modulo} & {\small il pacchetto MetaTrader5: c'è? e se manca, che cosa si dice} \\
+\rigaTenue {\ttfamily\footnotesize mt5\_\allowbreak{}avvio} & {\small perché il terminale non si collega, detto a chi deve rimediare} \\
+{\ttfamily\footnotesize mt5\_\allowbreak{}giornale} & {\small il perché di un rifiuto, dal giornale del terminale} \\
+\rigaTenue {\ttfamily\footnotesize mt5\_\allowbreak{}nomi} & {\small quale simbolo del broker è l'asset di Lyra} \\
+{\ttfamily\footnotesize mt5\_\allowbreak{}hedging} & {\small gli ordini su un conto hedging} \\
+\rigaTenue {\ttfamily\footnotesize mt5\_\allowbreak{}secondi} & {\small le barre sotto il minuto, dai tick} \\
+\bottomrule
+\end{longtable}
+
+\subsection{La genetica --- \texorpdfstring{\file{genetic/}}{genetic/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\multicolumn{2}{@{}l}{\textit{\small L'evoluzione}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize engine} & {\small popolazione, incroci, mutazioni} \\
+{\ttfamily\footnotesize primitives} & {\small i mattoni integrati} \\
+\rigaTenue {\ttfamily\footnotesize valutazione} & {\small la fitness: il backtest vero, con le scorciatoie esatte} \\
+{\ttfamily\footnotesize diversita} & {\small nessun individuo già provato} \\
+\rigaTenue {\ttfamily\footnotesize selection} & {\small il filtro di promozione, asset per asset} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Una finestra dopo l'altra}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize finestre} & {\small le date dei ritraining} \\
+{\ttfamily\footnotesize simulazione} & {\small le evoluzioni in fila, e il fuori campione cucito} \\
+\rigaTenue {\ttfamily\footnotesize disponibilita} & {\small quali asset hanno i dati a un timeframe} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small La strategia che ne esce}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize export} & {\small i suoi file: {\ttfamily\footnotesize strategy.py} e il piano dei ritraining} \\
+{\ttfamily\footnotesize file\_\allowbreak{}strategia} & {\small i file di dati che tiene nella sua cartella} \\
+\rigaTenue {\ttfamily\footnotesize riaddestra} & {\small il ritraining dal vivo} \\
+{\ttfamily\footnotesize aggiorna\_\allowbreak{}installate} & {\small quelle installate prima, portate al modello di oggi} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Riprendere un'evoluzione interrotta}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize checkpoint} & {\small lo stato dopo ogni generazione} \\
+{\ttfamily\footnotesize archivio\_\allowbreak{}backtest} & {\small i backtest degli individui, appena finiti} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Il codice degli artefatti --- \texorpdfstring{\file{adapters/}}{adapters/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize ast\_\allowbreak{}validator} & {\small le regole di sicurezza (core/analisi\_codice), nel rapporto che lo Studio mostra} \\
+{\ttfamily\footnotesize meta\_\allowbreak{}validator} & {\small il META di overlay e weight mode, letto dal sorgente} \\
+\rigaTenue {\ttfamily\footnotesize overlay\_\allowbreak{}validator} & {\small la forma di un overlay} \\
+{\ttfamily\footnotesize weight\_\allowbreak{}mode\_\allowbreak{}validator} & {\small la forma di un weight mode} \\
+\rigaTenue {\ttfamily\footnotesize node\_\allowbreak{}compiler} & {\small il grafo di una strategia a blocchi, in Python} \\
+{\ttfamily\footnotesize blueprint\_\allowbreak{}aggiorna} & {\small le strategie a blocchi di prima, compilate di nuovo} \\
+\rigaTenue {\ttfamily\footnotesize compilati\_\allowbreak{}in\_\allowbreak{}inglese} & {\small i testi dei moduli a blocchi di prima, in inglese} \\
+\bottomrule
+\end{longtable}
+
+\subsection{L'agente --- \texorpdfstring{\file{dashboard/agente/}}{dashboard/agente/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\multicolumn{2}{@{}l}{\textit{\small Un messaggio dell'utente è un TURNO}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize rotte} & {\small la pagina, le chat, l'ingresso di un turno} \\
+{\ttfamily\footnotesize turno} & {\small il turno, passo per passo: da qui si legge tutto il resto} \\
+\rigaTenue {\ttfamily\footnotesize turni\_\allowbreak{}in\_\allowbreak{}corso} & {\small chi sta lavorando adesso, visto da chi torna sulla pagina} \\
+{\ttfamily\footnotesize chat} & {\small le conversazioni, in file JSON sul computer} \\
+\rigaTenue {\ttfamily\footnotesize messaggio} & {\small il messaggio salvato: testo, riquadri, metadati} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Che cosa legge il modello}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize caso\_\allowbreak{}uso} & {\small quale artefatto si sta chiedendo, in codice o a blocchi} \\
+{\ttfamily\footnotesize prompt} & {\small il prompt di sistema} \\
+\rigaTenue {\ttfamily\footnotesize guide} & {\small le sezioni delle guide che ci entrano, e il contratto} \\
+{\ttfamily\footnotesize storia} & {\small la conversazione, stretta nel suo contesto} \\
+\rigaTenue {\ttfamily\footnotesize modello} & {\small le chiamate a Ollama} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Che cosa fa ciò che risponde}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize attrezzi/\allowbreak{}} & {\small gli strumenti, e il ciclo che li esegue} \\
+{\ttfamily\footnotesize zone} & {\small dove si può scrivere, e il percorso giusto} \\
+\rigaTenue {\ttfamily\footnotesize blocchi} & {\small i file scritti nel testo come blocchi file:} \\
+{\ttfamily\footnotesize scritture} & {\small che cosa il turno ha scritto, con l'ultimo esito} \\
+\rigaTenue {\ttfamily\footnotesize verifiche/\allowbreak{}} & {\small la prova di un artefatto, prima e dopo la scrittura} \\
+{\ttfamily\footnotesize dati} & {\small le categorie di dati con la loro fonte} \\
+\rigaTenue {\ttfamily\footnotesize blueprint} & {\small i grafi di nodi, dalle righe al codice} \\
+{\ttfamily\footnotesize recuperi} & {\small le reti di sicurezza a fine turno} \\
+\rigaTenue {\ttfamily\footnotesize correzioni} & {\small le chiamate di ripiego che usano} \\
+{\ttfamily\footnotesize sorveglianza} & {\small i backtest lasciati a girare} \\
+\rigaTenue {\ttfamily\footnotesize esiti} & {\small i passi raccontati all'utente, il verdetto del turno} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Le prove dell'agente --- \texorpdfstring{\file{dashboard/agente/verifiche/}}{dashboard/agente/verifiche/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize strategia} & {\small import, DESCRIPTOR, contratto del motore} \\
+{\ttfamily\footnotesize segnali} & {\small la strategia (o il suo grafo) chiamata su barre sintetiche} \\
+\rigaTenue {\ttfamily\footnotesize plugin} & {\small modalità di peso e overlay, chiamati dal motore dell'ensemble} \\
+{\ttfamily\footnotesize metrica} & {\small META e calcolo nel runtime delle metriche} \\
+\rigaTenue {\ttfamily\footnotesize indicatore} & {\small i controlli della sandbox e il runtime degli indicatori} \\
+{\ttfamily\footnotesize regola} & {\small una regola di regime: META letterale e gli stati che produce} \\
+\rigaTenue {\ttfamily\footnotesize aiuti} & {\small il rimedio da allegare agli errori che un modello ripete} \\
+{\ttfamily\footnotesize comune} & {\small ciò che serve a più prove: barre sintetiche, forma dell'esito} \\
+\bottomrule
+\end{longtable}
+
+\subsection{L'agente con un obiettivo --- \texorpdfstring{\file{dashboard/obiettivo/}}{dashboard/obiettivo/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize soglie.py} & {\small le metriche che si possono chiedere e il confronto} \\
+{\ttfamily\footnotesize richiesta.py} & {\small cosa chiede un messaggio: soglie, tentativi, ambito, ripresa} \\
+\rigaTenue {\ttfamily\footnotesize statistica.py} & {\small metriche, taglio dei dati, impronta, Sharpe deflazionato} \\
+{\ttfamily\footnotesize registro.py} & {\small lo stato di un obiettivo e le copie dei tentativi, per chat} \\
+\rigaTenue {\ttfamily\footnotesize regia.py} & {\small Regia: ciò che il ciclo dell'agente consulta a ogni passo} \\
+{\ttfamily\footnotesize verdetto.py} & {\small a fine turno: il migliore ripristinato, i dati nascosti, il giudizio} \\
+\rigaTenue {\ttfamily\footnotesize messaggi.py} & {\small i testi per il modello, i passi in chat, la nota finale} \\
+{\ttfamily\footnotesize scheda.py} & {\small i dati del riquadro in chat} \\
+\rigaTenue {\ttfamily\footnotesize sistema.py} & {\small ciò che la regia usa del sistema vivo (nelle prove: finto)} \\
+{\ttfamily\footnotesize vista.py} & {\small i risultati fino al taglio, per gli strumenti e per la regia} \\
+\rigaTenue {\ttfamily\footnotesize rotte.py} & {\small il codice di un tentativo, per il riquadro} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Lo Studio --- \texorpdfstring{\file{dashboard/studio/}}{dashboard/studio/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\multicolumn{2}{@{}l}{\textit{\small Le rotte (rotte/), una per compito}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize pagine} & {\small {\ttfamily\footnotesize /\allowbreak{}studio}, {\ttfamily\footnotesize /\allowbreak{}studio/\allowbreak{}runner-live}, {\ttfamily\footnotesize /\allowbreak{}studio/\allowbreak{}dati-esterni}} \\
+{\ttfamily\footnotesize generazione} & {\small {\ttfamily\footnotesize .../\allowbreak{}generate}, {\ttfamily\footnotesize /\allowbreak{}fidelity/\allowbreak{}codify}: il codice scritto da un modello} \\
+\rigaTenue {\ttfamily\footnotesize installazione} & {\small {\ttfamily\footnotesize .../\allowbreak{}install}, {\ttfamily\footnotesize /\allowbreak{}compile}, {\ttfamily\footnotesize .../\allowbreak{}port}: dal codice o dai blocchi all'artefatto} \\
+{\ttfamily\footnotesize metriche} & {\small {\ttfamily\footnotesize /\allowbreak{}metric/\allowbreak{}*}: l'editor delle metriche} \\
+\rigaTenue {\ttfamily\footnotesize installati} & {\small {\ttfamily\footnotesize /\allowbreak{}installati/\allowbreak{}*}: elencare, aprire, eliminare} \\
+{\ttfamily\footnotesize dati\_\allowbreak{}esterni} & {\small {\ttfamily\footnotesize /\allowbreak{}data/\allowbreak{}*}: un file di prezzi in un altro formato} \\
+\rigaTenue {\ttfamily\footnotesize fedelta} & {\small {\ttfamily\footnotesize /\allowbreak{}fidelity/\allowbreak{}score}: quanto una strategia segue i trade a mano} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Ciò che fanno}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize prompt} & {\small che cosa si chiede al modello, per genere di artefatto} \\
+{\ttfamily\footnotesize modello} & {\small le chiamate a Ollama} \\
+\rigaTenue {\ttfamily\footnotesize esame} & {\small il codice controllato: regole di sicurezza e forma} \\
+{\ttfamily\footnotesize salvataggio} & {\small esame, scrittura, esito} \\
+\rigaTenue {\ttfamily\footnotesize archivio} & {\small i file di strategie, overlay e weight mode} \\
+{\ttfamily\footnotesize adattatore} & {\small la funzione adapt(df) che traduce un file di prezzi} \\
+\rigaTenue {\ttfamily\footnotesize fedelta} & {\small i trade a mano abbinati a quelli della strategia} \\
+\bottomrule
+\end{longtable}
+
+\subsection{La sezione Genetics --- \texorpdfstring{\file{dashboard/genetica/}}{dashboard/genetica/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\multicolumn{2}{@{}l}{\textit{\small Le richieste}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize rotte} & {\small {\ttfamily\footnotesize /\allowbreak{}genetic} e {\ttfamily\footnotesize /\allowbreak{}genetic/\allowbreak{}api/\allowbreak{}*}} \\
+{\ttfamily\footnotesize richiesta} & {\small il modulo della pagina, controllato, nei settaggi di un'evoluzione} \\
+\rigaTenue {\ttfamily\footnotesize ultimo\_\allowbreak{}avvio} & {\small i settaggi dell'ultima, per riaprire il modulo con quelli} \\
+{\ttfamily\footnotesize anteprima} & {\small il piano dei ritraining con le date vere, prima di partire} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Con che cosa si evolve}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize ambito} & {\small gli asset, e di quali categorie} \\
+{\ttfamily\footnotesize primitive} & {\small i mattoni: quelli integrati e i valori esportati dagli indicatori} \\
+\rigaTenue {\ttfamily\footnotesize agente} & {\small le mutazioni proposte da un modello locale} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small La corsa}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize evoluzione} & {\small i passi, nel loro thread} \\
+{\ttfamily\footnotesize lavori} & {\small a che punto è ogni corsa: il thread scrive, la pagina legge} \\
+\rigaTenue {\ttfamily\footnotesize racconto} & {\small le righe del registro} \\
+{\ttfamily\footnotesize storia} & {\small la curva della fitness} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small La strategia che ne esce}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize installazione} & {\small i suoi file} \\
+{\ttfamily\footnotesize installate} & {\small quelle installate, e il loro ritraining dal vivo} \\
+\bottomrule
+\end{longtable}
+
+\subsection{I runner --- \texorpdfstring{\file{dashboard/runner/}}{dashboard/runner/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\multicolumn{2}{@{}l}{\textit{\small Che cosa si conserva}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize archivio.py} & {\small i runner salvati, le impostazioni dei broker} \\
+{\ttfamily\footnotesize cartella.py} & {\small la cartella di ogni runner, e il suo registro su disco} \\
+\rigaTenue {\ttfamily\footnotesize rischio.py} & {\small il kill-switch salvato dal runner, un contesto alla volta} \\
+{\ttfamily\footnotesize conto.py} & {\small ciò che è del CONTO: il legame con la conferma degli ordini reali, il kill-switch} \\
+\rigaTenue {\ttfamily\footnotesize interrotti.py} & {\small il segno di chi girava quando Lyra si è chiusa} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Che cosa succede quando si avvia}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize broker.py} & {\small i broker offerti, simulazione o ordini reali} \\
+{\ttfamily\footnotesize configurazione.py} & {\small il runner tradotto per il motore live} \\
+\rigaTenue {\ttfamily\footnotesize avvio.py} & {\small i controlli prima di partire, e il thread} \\
+{\ttfamily\footnotesize simulazione.py} & {\small il broker TEST: un mondo finto che scorre in fretta} \\
+\rigaTenue {\ttfamily\footnotesize sessione.py} & {\small un runner acceso su un conto: i cicli, dalla prima connessione alla chiusura} \\
+{\ttfamily\footnotesize sessione\_\allowbreak{}dati.py} & {\small com'è stato avviato, e che cosa ricorda fra due cicli} \\
+\rigaTenue {\ttfamily\footnotesize verifica\_\allowbreak{}conto.py} & {\small il conto giusto? può ricevere ordini? è chiuso?} \\
+{\ttfamily\footnotesize manutenzione.py} & {\small ciò che i componenti chiedono di rinfrescare o riaddestrare} \\
+\rigaTenue {\ttfamily\footnotesize cadenza.py} & {\small ogni quanto un ciclo, e quando tocca a chi} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Che cosa si racconta}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize registro.py} & {\small chi gira adesso, e le righe del suo registro} \\
+{\ttfamily\footnotesize diario.py} & {\small che cosa è successo in un ciclo, riga per riga} \\
+\rigaTenue {\ttfamily\footnotesize testi.py} & {\small quantità, prezzi, durate ed errori in parole} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Le rotte della Community --- \texorpdfstring{\file{dashboard/community/}}{dashboard/community/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize vetrina} & {\small {\ttfamily\footnotesize /\allowbreak{}marketplace}: la pagina e il suo elenco} \\
+{\ttfamily\footnotesize scheda} & {\small {\ttfamily\footnotesize /\allowbreak{}marketplace/\allowbreak{}<id>}: un prodotto e i suoi commenti} \\
+\rigaTenue {\ttfamily\footnotesize vendita} & {\small {\ttfamily\footnotesize /\allowbreak{}marketplace/\allowbreak{}sell}: pubblicare e correggere} \\
+{\ttfamily\footnotesize acquisti} & {\small {\ttfamily\footnotesize .../\allowbreak{}buy}, {\ttfamily\footnotesize /\allowbreak{}api/\allowbreak{}marketplace/\allowbreak{}mine}} \\
+\rigaTenue {\ttfamily\footnotesize installazioni} & {\small {\ttfamily\footnotesize .../\allowbreak{}install}, {\ttfamily\footnotesize /\allowbreak{}conflicts}} \\
+{\ttfamily\footnotesize contestazioni} & {\small {\ttfamily\footnotesize .../\allowbreak{}contesta}, {\ttfamily\footnotesize .../\allowbreak{}claim/\allowbreak{}<id>}: le richieste di rimborso} \\
+\rigaTenue {\ttfamily\footnotesize diagnostica} & {\small {\ttfamily\footnotesize /\allowbreak{}api/\allowbreak{}marketplace/\allowbreak{}diagnostica}} \\
+{\ttfamily\footnotesize sito} & {\small {\ttfamily\footnotesize /\allowbreak{}api/\allowbreak{}market/\allowbreak{}*}: conto incassi, pagamenti, rimborsi: inoltrate al sito} \\
+\rigaTenue {\ttfamily\footnotesize abbonamento} & {\small {\ttfamily\footnotesize /\allowbreak{}api/\allowbreak{}abbonamento*}: il piano, inoltrate al sito} \\
+{\ttfamily\footnotesize account} & {\small {\ttfamily\footnotesize /\allowbreak{}account}} \\
+\rigaTenue {\ttfamily\footnotesize feedback} & {\small {\ttfamily\footnotesize /\allowbreak{}feedback}, {\ttfamily\footnotesize /\allowbreak{}api/\allowbreak{}feedback}} \\
+{\ttfamily\footnotesize messaggi} & {\small {\ttfamily\footnotesize /\allowbreak{}messages}} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Il marketplace --- \texorpdfstring{\file{dashboard/marketplace/}}{dashboard/marketplace/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\multicolumn{2}{@{}l}{\textit{\small Pubblicare}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize inventario} & {\small ciò che l'utente ha nel sistema, e quindi può pubblicare} \\
+{\ttfamily\footnotesize permessi} & {\small può farlo? lo dice il sito} \\
+\rigaTenue {\ttfamily\footnotesize artefatti} & {\small i suoi file riletti dal disco, e perché eventualmente non si può} \\
+{\ttfamily\footnotesize pacchetti} & {\small che cosa entra nel pacchetto, e che cosa no} \\
+\rigaTenue {\ttfamily\footnotesize risultati} & {\small i numeri del backtest, letti da quello che ha scritto il motore} \\
+{\ttfamily\footnotesize pubblicazione} & {\small i controlli e la messa in vetrina} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Installare}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize client} & {\small il sito: checkout, licenze, il pacchetto di un artefatto preso} \\
+{\ttfamily\footnotesize installazione} & {\small i file nello spazio di lavoro, dopo aver controllato il codice} \\
+\rigaTenue {\ttfamily\footnotesize categorie} & {\small una categoria di dati arrivata con un artefatto} \\
+{\ttfamily\footnotesize verifica} & {\small è davvero quello comprato? serve alle richieste di rimborso} \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{\small Mostrare}}\\[2pt]
+\rigaTenue {\ttfamily\footnotesize presentazione} & {\small ciò che vetrina e scheda mostrano già pronto} \\
+{\ttfamily\footnotesize dati\_\allowbreak{}scheda} & {\small i dati ausiliari che un artefatto legge} \\
+\rigaTenue {\ttfamily\footnotesize video} & {\small il video di una scheda si può incorporare?} \\
+{\ttfamily\footnotesize sistema} & {\small la cartella, gli stream e i progetti di chi usa l'app} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Asset universe --- \texorpdfstring{\file{dashboard/universo/}}{dashboard/universo/}}
+\begin{longtable}{@{}L{42mm}L{98mm}@{}}
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\rigaTenue {\ttfamily\footnotesize conosciuti} & {\small gli asset che il sistema conosce (codice, registro, file)} \\
+{\ttfamily\footnotesize prestazioni} & {\small i numeri di un asset dalla sua serie giornaliera} \\
+\rigaTenue {\ttfamily\footnotesize controvalore} & {\small il controvalore scambiato, dall'unità del volume} \\
+{\ttfamily\footnotesize scaricati} & {\small i numeri degli asset scaricati, ricordati finché i file non cambiano} \\
+\rigaTenue {\ttfamily\footnotesize live} & {\small l'elenco dei simboli in tempo reale della View} \\
+{\ttfamily\footnotesize universo\_\allowbreak{}default} & {\small le quotazioni dell'universo di default (la heatmap live)} \\
+\rigaTenue {\ttfamily\footnotesize heatmap} & {\small l'albero categoria -> settore -> asset della heatmap} \\
+{\ttfamily\footnotesize grafico} & {\small la serie del grafico di un periodo, sulla pagina dell'asset} \\
+\rigaTenue {\ttfamily\footnotesize notizie} & {\small i fatti e le altre categorie di dati di un asset} \\
+\bottomrule
+\end{longtable}
+

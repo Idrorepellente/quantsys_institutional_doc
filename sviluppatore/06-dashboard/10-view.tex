@@ -242,7 +242,7 @@ replay: chiede le candele con \cod{?t=} e il grafico si taglia a $T$
 \file{visual/replay\_agente.js} & Il replay all'agente, un segmento per
   asset (\vediSez{fedelta}). \\
 \rigaTenue
-\file{dashboard/replay\_barre.py} & \simbolo{fine\_barre},
+\file{data/barre/replay.py} & \simbolo{fine\_barre},
   \simbolo{barra\_in\_corso}, \simbolo{serie\_al}. \\
 \file{dashboard/replay\_valori.py} & I valori in formazione delle
   sovrapposizioni. \\
@@ -354,7 +354,7 @@ Lightweight Charts (\cod{setData} e il primo disegno, misurati anche fuori
 dall'app).
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
-  \item[Per colonne] \file{dashboard/candele\_vista.py} converte con
+  \item[Per colonne] \file{core/serie\_grafico.py} converte con
     operazioni su colonne: \simbolo{colonne} (le candele con apertura,
     massimo, minimo e chiusura finiti; un volume mancante vale 0),
     \simbolo{oggetti} (il formato di sempre), \simbolo{punti} (le linee degli
@@ -376,7 +376,7 @@ dall'app).
     una ricerca binaria. La legenda cerca così il volume (nel replay la
     candela in formazione ha il suo), e il confronto non costruisce più una
     mappa per asset.
-  \item[In memoria] \file{dashboard/serie\_cache.py} tiene otto serie e al
+  \item[In memoria] \file{data/barre/memoria.py} tiene otto serie e al
     più quattro milioni di righe (\cod{MAX\_RIGHE}: anni di minuti di qualche
     asset non devono occupare gigabyte; l'ultima resta comunque), finché i
     file dell'asset (tutti i suoi timeframe) non cambiano; la usa anche il
@@ -396,9 +396,9 @@ L'elenco degli asset, la lettura delle cartelle e il JSON dell'app sono in
 \subsection{I timeframe di ogni asset}
 
 La barra in alto non offre più un elenco fisso. \simbolo{timeframe\_vista}
-in \file{dashboard/visual\_debug.py} li calcola per asset: dal più fine che i
+in \file{data/barre/timeframe.py} li calcola per asset: dal più fine che i
 dati scaricati permettono al più grosso che si costruisce con almeno
-\cod{MIN\_CANDELE\_VISTA} (dieci) candele, fino all'anno; in mezzo tutti
+\cod{MIN\_CANDELE} (dieci) candele, fino all'anno; in mezzo tutti
 quelli costruibili, che sono multipli del più fine. Settimana, mese e anno
 (\cod{W1}, \cod{MN1}, \cod{Y1}) si costruiscono dai dati come gli altri. La
 risposta ha anche \cod{off}, i timeframe che l'asset dovrebbe avere e non ha,

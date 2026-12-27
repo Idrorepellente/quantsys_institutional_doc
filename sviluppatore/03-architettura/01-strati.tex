@@ -1,0 +1,76 @@
+% ===========================================================================
+%  sviluppatore/03-architettura/01-strati.tex
+% ===========================================================================
+\section{Gli strati: chi può importare chi}\label{sez:strati}
+
+Il codice della metà locale è diviso in sette strati, e la regola è una sola:
+\textbf{un modulo importa dal proprio strato o da uno più basso}. Il motore non
+sa che esiste una pagina; i dati non sanno che esiste un motore.
+
+\figuraTikz{strati}
+  {I sette strati. Le frecce che scendono sono permesse, quelle che salgono no.}
+  {strati}
+
+\begin{perche}{Perché la regola vale la pena}
+Si legge un pezzo senza seguirne altri. Chi cambia come si calcola una barra
+apre \pkgBacktest{} e sa che niente di ciò che trova dipende dalla dashboard:
+può provarlo da solo, da riga di comando, senza server. E due cartelle che non
+si importano a vicenda non finiscono mai nel cerchio in cui ognuna deve essere
+caricata prima dell'altra, che in Python si scopre all'avvio, con un
+\cod{ImportError} che non dice di chi è la colpa.
+\end{perche}
+
+\subsection{La regola è una prova, non una raccomandazione}
+
+\file{tests/prova\_strati.py} legge gli \cod{import} di ogni modulo e fallisce se
+uno sale. Non deve far girare niente: apre i file e li confronta con l'elenco
+degli strati.
+
+\begin{codiceInterno}{python}{Gli strati, come li legge la prova}{tests/prova\_strati.py:31}
+STRATO = {"core": 0,
+          "data": 1,
+          "regime": 2, "mms": 2, "volume_profile": 2, "features": 2, "metrics": 2,
+          "strategies": 3, "weights": 3, "overlays": 3, "backtest": 3,
+          "execution": 4, "reporting": 4, "validation": 4,
+          "live": 5, "genetic": 5, "adapters": 5,
+          "dashboard": 6}
+\end{codiceInterno}
+
+\noindent
+Qualche freccia che sale c'è, ed è scritta: l'elenco \cod{ECCEZIONI} dello
+stesso file ha una riga per ognuna, con il perché. Sono di due specie. La prima
+sono i nomi che gli artefatti importano da \pkgCore{} e dietro ai quali ci sono
+i dati: \cod{indicator()} legge l'order flow, e chi scrive una strategia deve
+poterlo chiamare da un posto solo. La seconda sono i registri degli artefatti,
+che usano i validatori di \pkgAdattatori{} su ciò che caricano. Un'eccezione che
+non serve più fa fallire la prova come una nuova: l'elenco non invecchia.
+
+\begin{pratica}{La prova fallisce: che cosa si fa}
+\begin{enumerate}
+  \item \textbf{Si sposta ciò che serve a tutti e due.} È il caso normale: una
+        funzione nata nella dashboard che ora serve anche al live non è della
+        dashboard. Il convertitore delle candele è finito in
+        \file{core/serie\_grafico.py} così.
+  \item \textbf{Si passa dall'alto.} Chi chiama sa più cose di chi è chiamato:
+        gli consegna un valore o una funzione. Il motore non importa la barra di
+        avanzamento della pagina: riceve \cod{avanzamento(fatte, totale)}.
+  \item \textbf{Si scrive l'eccezione}, con il suo perché, solo se nessuna delle
+        due ha senso.
+\end{enumerate}
+\end{pratica}
+
+\subsection{Che cosa sta fuori}
+
+\file{build/}, \file{scripts/} e \file{tests/} non sono strati: usano tutto e
+nessuno usa loro. E ciò che scrive l'utente --- le strategie, gli overlay, le
+modalità di pesatura --- può importare solo quello che la guida e la sandbox gli
+concedono (\vediSez{codice-marketplace}), che è meno di ciò che gli strati
+permetterebbero.
+
+\begin{nota}{Il progetto che c'era prima}
+Fino a dicembre 2026 accanto alla dashboard c'era l'inizio di una seconda
+applicazione, con FastAPI, le sue porte e i suoi casi d'uso, che avrebbe dovuto
+sostituirla un pezzo per volta. La dashboard non la chiamava, e i due percorsi
+andavano tenuti allineati a mano. È stata tolta: ciò che valeva --- un motore
+che non sa dell'interfaccia --- lo tengono gli strati, senza un secondo server.
+\end{nota}

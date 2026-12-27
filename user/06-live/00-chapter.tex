@@ -148,7 +148,8 @@ stock panel.
         \vediSez{data-keys}). Each is asked only for what it
         can give: Yahoo has hourly bars for two years and minute bars for a
         few weeks, Dukascopy only currencies, Polygon only the markets of
-        your plan.
+        your plan. An instrument you downloaded from a data feed of yours
+        (\vediSez{data-feeds}) is asked to that feed.
   \item Before an older stretch is joined to the broker's bars, the runner
         checks that the two move together on the days they share; a
         broker's CFD that quotes at another level is brought to the same
@@ -206,8 +207,9 @@ A strategy of the \voce{Order flow} category (\vediSez{run}) decides on what
 happened inside the bars --- the footprint --- or on what is waiting in the
 order book. In the backtest it reads them from the files you loaded on the
 Data page; in the live it needs the bars just closed, and almost no broker
-sends them. They come from a \emph{data feed}: in this version,
-\textbf{dxFeed}, which sends time \& sales and the depth of the market.
+sends them. They come from a \emph{data feed}: \textbf{dxFeed}, which sends time
+\& sales and the depth of the market, or a \textbf{data feed of yours} with the
+live address of the trades, of the book or of both (\vediSez{data-feeds}).
 
 When the runner you are building runs such a strategy --- on its own or inside
 a project --- the \voce{Order-flow data} step appears under step~\num{2}. It
@@ -217,10 +219,21 @@ comes from Dukascopy ticks need nothing: the runner keeps downloading their
 ticks, as for the backtest.
 
 \figuraSchermata{0.45}{figure/schermate/live-orderflow.png}
-  {The \voce{Order-flow data} step for a project with two order-flow
-   strategies on the E-mini S\&P 500: the address, the symbol of the future on
-   dxFeed and a connection just checked.}
+  {The \voce{Order-flow data} step for a project with strategies on Bitcoin and on
+   the E-mini S\&P 500: Bitcoin takes its trades from a data feed of yours, the
+   future from dxFeed. Both connections have just been checked.}
   {live-orderflow}
+
+\paragraph{Which feed for which asset.} With a data feed of yours the table has a
+menu for each asset. It starts from the natural choice --- an asset whose
+footprint you downloaded from a feed keeps taking it from there, so that the live
+reads the same market as the backtest, and the others use dxFeed --- and you can
+change it. The symbol next to it is the name the feed gives that asset. When no
+asset takes its data from dxFeed, its address, its token and its depth are not
+there.
+
+\paragraph{The connection of dxFeed.} Asked for when at least one asset takes its
+data from there:
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
   \item[\voce{dxLink address}] The address that your dxFeed account, or a
@@ -241,18 +254,19 @@ ticks, as for the backtest.
 \end{description}
 
 \noindent
-\pulsante{Check connection} connects to dxFeed with these settings and waits
-for the data of each asset: the line under it says when it was checked and
-what arrived (\enquote{ES=F 2 trades $\cdot$ ES=F 1 book snapshot}), or why it
-did not connect --- the token, the address, the network. Until a check has
-succeeded the runner cannot be saved, and a runner that is already saved does
-not start; if you change a setting afterwards, check again. A saved runner
+\pulsante{Check connection} connects to every feed in use and waits for the data
+of each asset: the line under it says when it was checked and what arrived
+(\enquote{ES=F 2 trades $\cdot$ ES=F 1 book snapshot}), or why it did not connect
+--- the token, the key, the address, the network. Until a check has succeeded the
+runner cannot be saved, and a runner that is already saved does not start; if you
+change a setting afterwards, or edit your feed, check again. A saved runner
 that does not start for this reason shows the error on its card with
 \pulsantesec{Set up the data feed}, which opens the step for what it runs.
 
-The address and the token are those of the \voce{Real-time feeds} section
-of the Data page (\vediSez{data-realtime}), which the View uses too: set in one
-place, they hold everywhere. When the check fails, the message says at which
+The address and the token of dxFeed are those of the \voce{Real-time feeds}
+section of the Data page (\vediSez{data-realtime}), which the View uses too: set
+in one place, they hold everywhere. The same goes for your feeds, which are set up
+in \voce{Your data feeds}. When the check fails, the message says at which
 step the connection stopped and what to try, as on the Data page.
 
 \noindent
@@ -262,11 +276,12 @@ backtest reads the files: a strategy sees in the live the numbers its
 backtest computed, if the books are the same. The TEST broker does not use the
 feed: its world is synthetic, without order flow.
 
-At the start, and at every reconnection, the runner asks dxFeed for the
-recent trades of each asset and waits for them --- twenty seconds at most ---
-before closing its first bars: a bar closed without its history would be
-missing part of its order flow. A feed can also arrive late: the demo's comes
-fifteen minutes behind. With a delay of 30 seconds or more the bars close by
+At the start, and at every reconnection, the runner asks for the recent trades of
+each asset --- dxFeed always has them, a feed of yours if its address takes a
+start and an end --- and waits for them, twenty seconds at most, before closing
+its first bars: a bar closed without its history would be missing part of its
+order flow. A feed can also arrive late: the demo of dxFeed comes fifteen minutes
+behind. With a delay of 30 seconds or more the bars close by
 the clock of the feed instead of the computer's, so that no trade falls into
 a bar already closed, and the log of the runner says so.
 
@@ -533,65 +548,72 @@ so in one line. The most common ones, what they mean and what to do:
 \enquote{N symbols not tradable on this broker}
   & The strategy wants a position in symbols the broker does not offer:
     their targets are ignored, the rest of the book goes out. On MetaTrader
-    5, check the start-up line \enquote{not found on this broker}
-    (\vediSez{mt5-symbols}). \\
+    5, check the start-up lines \enquote{not found on this broker} and
+    \enquote{not traded here} (\vediSez{mt5-symbols}). \\
 \enquote{real orders cannot start on this account}
   & The account cannot receive orders from Lyra, and the line says why: on
     MT5, trading disabled or not allowed to expert advisors, \voce{Algo
     Trading} off, the Python API switched off in the terminal's options, an
     account in another currency with no rate to convert it. \\
 \rigaTenue
+\enquote{another copy of Lyra open on this computer is already sending real
+orders to this account}
+  & Two copies of Lyra --- the installed one and another --- do not see each other's
+    runners, and would buy twice. Stop the runner of the other copy, or close it,
+    then start this one again. \\
 \enquote{the real orders of this runner were confirmed for \ldots{}}
   & The broker is connected to an account different from the one the runner
     started on after the confirmation. If it is the right account, go back
     to simulation and switch real orders on again (\vediSez{bound-account}). \\
+\rigaTenue
 \enquote{cycle skipped, nothing sent}
   & An obstacle that appeared while the runner was on, for example
     \voce{Algo Trading} switched off or the account data not yet in sync.
     The runner skips the cycles without sending anything and resumes by
     itself when it goes away. \\
-\rigaTenue
 \enquote{kill-switch: this account was closed}
   & The account was closed by the kill-switch: the runner starts only to
     close the positions left, then stops (\vediSez{kill-switch}). \\
+\rigaTenue
 \enquote{an order is still working at the broker}
   & On that symbol there is an order still open --- Lyra's or one placed by
     hand. While it stays open, the runner does not send another: when the
     first was filled, the position would double. \\
-\rigaTenue
 \enquote{order(s) that add exposure not sent}
   & Part of the book did not go out (one of the lines above, or a holding
     with no price in that cycle) or a sale did not go through: in that cycle
     only the reductions go out, and the purchases are worked out again at
     the next cycle. \\
+\rigaTenue
 An order \emph{rejected}
   & The reason is the broker's, written in the line: permissions, market
     closed, quantity below the minimum. \\
-\rigaTenue
 An order \emph{pending}
   & The broker accepted it but has not filled it yet: it can still be
     filled. The runner sends no other orders on that symbol while it stays
     open, and cancels it when it stops. \\
+\rigaTenue
 An order \emph{skipped}
   & The quantity is below the broker's minimum lot, and nothing went out: the
     difference is smaller than one lot. \\
-\rigaTenue
 \enquote{the broker is not answering}
   & Connection dropped, MetaTrader~5 closed or restarting. The runner
     sends nothing and keeps trying without giving up, with waits that grow
     up to a quarter of an hour; when the broker answers again, it says so. \\
+\rigaTenue
 \enquote{cycle failed (1 of 3 in a row)}
   & An error of another kind. The runner tries again within a minute; three
     errors in a row stop it, with the cause in the journal --- except when it
     is closing an account closed by the kill-switch. \\
-\rigaTenue
 \enquote{\ldots{} decides on order flow that the broker does not send}
   & The runner reads the order flow and the data feed is not ready: never
     checked, last check failed, or settings changed after it. Check the
     connection in \voce{Order-flow data} (\vediSez{orderflow-feed}). \\
+\rigaTenue
 \enquote{the data feed is the dxFeed demo}
   & The demo has delayed data and cannot drive real orders: write the address
-    of your dxFeed account, or go back to simulation. \\
+    of your dxFeed account, take the asset from a data feed of yours, or go back
+    to simulation. \\
 \bottomrule
 \end{longtable}
 
@@ -613,7 +635,8 @@ The broker credentials stay \textbf{on the computer of whoever uses the
 application}, in a local file. They do not go through the site, they do not
 end up in any database and they do not leave the machine. MetaTrader 5 needs
 none: the terminal is already logged into the account. The settings of the
-data feed --- the dxFeed token included --- are kept in the same way.
+data feeds --- the dxFeed token and the keys of your own feeds included --- are
+kept in the same way.
 
 \begin{attenzione}{Two consequences}
 The first: nobody can recover them for you: if they are lost, you set them
@@ -632,6 +655,14 @@ on this broker: \ldots}). A symbol that is not found gets its bars from the
 providers but cannot be traded.
 
 \noindent
+The same letters can be another company on another exchange: MRK in New York is
+Merck \& Co., in Frankfurt it is the German Merck KGaA. So a similar name is not
+enough. The broker's symbol must be in the currency of Lyra's data and, for
+shares and ETFs, its daily closes must move like Lyra's; otherwise it is not
+traded, and the journal says which symbols and why: \enquote{not traded here,
+because the symbol with that name is another instrument: \ldots}.
+
+\noindent
 If the broker does have it, under a name Lyra does not recognise, press
 \pulsantesec{Symbols} on the MetaTrader~5 card and write one line per
 symbol, Lyra's name on the left and the broker's on the right:
@@ -641,9 +672,10 @@ symbol, Lyra's name on the left and the broker's on the right:
 \end{center}
 
 \noindent
-A wrong line is stopped when you save it. The names stay on this computer,
-like the credentials, and count from the next start of an MT5 runner; the
-button shows how many there are (\voce{Symbols · 2}).
+A wrong line is stopped when you save it. A name you write is taken as it is,
+without those checks. The names stay on this computer, like the credentials, and
+count from the next start of an MT5 runner; the button shows how many there are
+(\voce{Symbols · 2}).
 
 \section{Starting and stopping}\label{sez:start-stop}
 
@@ -678,6 +710,33 @@ do not go out any more; those already sent reach their outcome, which goes
 into the journal. With real orders, Lyra's orders still open at the broker
 are cancelled: none of them is filled later without the runner watching.
 \end{nota}
+
+\subsection{If you close Lyra with a runner on}\label{sez:live-closing}
+
+A runner runs inside Lyra: when Lyra closes, it stops. The positions stay on the
+account, and nobody watches their stop-losses and take-profits any more, because
+it was Lyra that watched them: the broker does not have them.
+
+\begin{itemize}
+  \item \textbf{Closing the window} with a runner on, Lyra asks first, and names the
+        positions that would stay open. The same when an update wants to restart.
+  \item \textbf{The computer stays awake} while a runner with real orders is on; the
+        screen can still turn off. Closing the lid of a laptop, or suspending it by
+        hand, freezes the runner until the computer wakes up.
+  \item \textbf{If Lyra stops by itself} --- an error, a power cut --- a runner does not
+        start again on its own. When you reopen Lyra, a window says which runner with
+        real orders had been left half-way, on which account and with which positions
+        open, and its card keeps saying so until you start it again or press
+        \pulsantesec{Dismiss}. Start it again, or manage the positions in the broker.
+\end{itemize}
+
+\figuraSchermata{0.5}{figure/schermate/live-interrupted.png}
+  {What Lyra says when it opens again after a runner with real orders was left
+   half-way: when, on which account, with which positions.}
+  {live-interrupted}
+
+\noindent
+Opening Lyra twice brings to the front the window that is already open.
 
 \begin{attenzione}{One broker per runner}
 Two runners on the same account fight over the positions: the first opens,

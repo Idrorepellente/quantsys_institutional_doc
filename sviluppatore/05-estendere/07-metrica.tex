@@ -354,7 +354,7 @@ Il codice di una metrica o di un indicatore può arrivare dalla Community.
 numpy e pandas gli arrivavano così com'erano, e da un loro sottomodulo si
 raggiungeva il sistema operativo senza scrivere un import
 (\cod{pd.core.config\_init.os}); \cod{pd.read\_pickle} di un indirizzo
-eseguiva codice arrivato dalla rete. \file{dashboard/sandbox\_guard.py} li
+eseguiva codice arrivato dalla rete. \file{core/sandbox\_guard.py} li
 passa filtrati: funzioni e classi restano quelle vere, i sottomoduli solo
 quelli di calcolo (\cod{np.linalg}, \cod{np.random}, \cod{pd.offsets},
 \ldots); lettura e scrittura di file, \cod{eval}, \cod{query} e \cod{plot}

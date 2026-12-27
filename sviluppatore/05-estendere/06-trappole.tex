@@ -58,7 +58,7 @@ artefatto scritto a runtime --- dallo Studio, dall'agente, dal marketplace ---
 esiste su disco e non compare. \cod{reload\_registry()} risolve, ma deve fare
 due cose che non sono ovvie:
 
-\begin{codiceInterno}{python}{Le due accortezze}{overlays/\_\_init\_\_.py:140}
+\begin{codiceInterno}{python}{Le due accortezze}{overlays/\_\_init\_\_.py:145}
     Due accortezze necessarie perche' la ricarica sia davvero visibile:
     - COMPUTERS viene aggiornato SUL POSTO: `reporting.ensemble` ne tiene un
       riferimento preso all'import, e rilegarlo qui non lo aggiornerebbe;
@@ -70,7 +70,7 @@ due cose che non sono ovvie:
 Per le modalità di pesatura c'è un terzo punto, ed è quello che produce il
 sintomo più sconcertante:
 
-\begin{codiceInterno}{python}{Il terzo oggetto da aggiornare}{weights/\_\_init\_\_.py:187}
+\begin{codiceInterno}{python}{Il terzo oggetto da aggiornare}{weights/\_\_init\_\_.py:177}
     try:                      # l'attributo di classe e' legato alla creazione
         from reporting.ensemble import EnsembleEngine
         EnsembleEngine.WEIGHTING_MODE_REGISTRY = REGISTRY
@@ -97,50 +97,35 @@ ri-esportano \pkgPesi{} e \pkgOverlay. Sono il ricordo di dove quelle due
 famiglie stavano prima. Non vanno estesi, e il codice nuovo importa dalle
 cartelle vere.
 
-\subsection{Un modulo morto da non seguire}
+\subsection{Dove si aspetta un file, per ogni famiglia}
 
-Accanto al package \file{regime/logics/} esiste un file
-\file{regime/logics.py}, \num{237} righe, con una bella tabella della
-semantica delle etichette nel docstring. \textbf{Non è raggiungibile}: a
-parità di nome il package vince sempre, e \cod{regime.logics} risolve a
-\file{regime/logics/\_\_init\_\_.py}. Chi lo modifica non cambia niente e non
-se ne accorge.
-
-\subsection{Le mappe dell'interfaccia}
-
-Due mappe dicono quale file aspettarsi per ogni famiglia, e devono dire la
-stessa cosa. Fino a poco fa non era così: \file{dashboard/studio\_browser.py}
-elencava overlay e modalità di pesatura come file singoli mentre gli store
-scrivono la cartella, e gli elenchi «in the system» restavano vuoti;
-\file{dashboard/agent.py} aveva tre risposte alla stessa domanda, una delle
-quali era \file{approach.py}. Ora:
+Due elenchi dicono quale file aspettarsi per ogni famiglia di artefatti, e devono
+dire la stessa cosa. Quando non lo facevano, gli elenchi «in the system» dello
+Studio restavano vuoti con gli artefatti al loro posto.
 
 \begin{itemize}
-  \item \file{dashboard/studio\_browser.py} dichiara \cod{overlay} e
-        \cod{weightmode} \enquote{misti}: la cartella
-        \file{<nome>/<principale>}, che è la forma che gli store scrivono, o
-        il file singolo \file{<nome>.py} della forma storica;
-  \item \file{dashboard/agent.py} tiene il file principale delle zone a
-        cartella in \cod{\_FILE\_ZONA} e le zone a file unico in
-        \cod{\_ZONE\_FILE\_UNICO}.
+  \item \file{dashboard/studio\_browser.py}, per lo Studio: overlay e modalità di
+        pesatura sono \enquote{misti}, cioè la cartella
+        \file{<nome>/<principale>} oppure il file singolo \file{<nome>.py} della
+        forma storica;
+  \item \file{dashboard/agente/zone.py}, per l'agente: una \simbolo{Zona} per
+        ogni cosa che può scrivere, con la sua cartella e il suo file principale.
 \end{itemize}
 
 \noindent
-Chi aggiunge una famiglia aggiorna tutte e due, e \cod{\_KIND\_ZONA} accanto
-alla seconda.
+Chi aggiunge una famiglia aggiorna tutti e due.
 
-\begin{codiceInterno}{python}{Il file principale atteso per famiglia}{dashboard/agent.py:72}
-_FILE_ZONA = {"strategies": "strategy.py",
-              "overlays": "overlay.py", "weights": "weight_mode.py",
-              "data": "_source.py"}
-_ZONE_FILE_UNICO = {"metrics", "indicators", "regime/logics"}
+\begin{codiceInterno}{python}{Una zona, e due voci dell'elenco}{dashboard/agente/zone.py:14}
+@dataclass(frozen=True)
+class Zona:
+    ...
+    kind: str                       # il tipo, per gli strumenti
+    cartella: str                   # dallo spazio di lavoro
+    principale: Optional[str]       # il file che il sistema carica; None: l'artefatto E' un file solo
+...
+    Zona("strategy", "strategies", "strategy.py", "strategy", "strategies/<name>/strategy.py",
+         "strategies (strategies/<name>/strategy.py)"),
+...
+    Zona("metric", "metrics", None, "metric", "metrics/<name>.py",
+         "metrics (metrics/<name>.py, one file)"),
 \end{codiceInterno}
-
-\subsection{Un elenco obsoleto}
-
-\file{strategies/\_\_init\_\_.py} elenca nel docstring «momentum, quality\_lv,
-value, custom\_example». Oggi sono spente tutte e quattro, come il resto
-della libreria (\cod{\_momentum}, \cod{\_quality\_lv}, \cod{\_value},
-\cod{\_custom\_example}). È documentazione
-nel codice che ha smesso di essere vera, e il modo in cui ci si accorge è
-cercarvi una strategia che esiste e non trovarla.

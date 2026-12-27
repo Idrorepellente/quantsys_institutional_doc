@@ -13,19 +13,17 @@ quest'area.
 
 \subsection{Primo strato: il lucchetto}
 
-\begin{commento}{dashboard/community.py:30 $\cdot$ \cod{marketplace\_bloccato()}}
-Il marketplace e' chiuso?
-
-E' il PRIMO dei due strati che regolano la pubblicazione, e durante la
-beta e' quello che conta: chiuso significa che nessuno carica niente — ne'
-gratis ne' a pagamento — e nessuno compra. Prima al suo posto c'era un
-interruttore che, spento, lasciava pubblicare gratis: non bastava, perche'
-cio' che entra in vetrina ci resta e il filtro che decide cosa merita
-starci (l'abbonamento) non era ancora in piedi.
-
-Lo decide il sito, non l'applicazione: e' l'unico punto che chi usa il
-programma non puo' modificare. In caso di dubbio risponde CHIUSO.
+\begin{commento}{dashboard/marketplace/permessi.py}
+Chi puo' pubblicare, e con quale piano. Lo decide il SITO, che e' l'unico punto
+che chi usa il programma non puo' modificare, e lo impone anche quando si crea
+un artefatto. Qui si chiede, per non mostrare un pulsante che il server
+rifiutera'; nel dubbio si risponde no: non pubblicare si risolve riprovando,
+pubblicare per errore mette in vetrina roba di cui nessuno risponde.
 \end{commento}
+
+A marketplace chiuso nessuno carica niente, né gratis né a pagamento, e nessuno
+compra. Prima al suo posto c'era un interruttore che, spento, lasciava pubblicare
+gratis: non bastava, perché ciò che entra in vetrina ci resta.
 
 \noindent
 Tre proprietà, tutte deliberate:
@@ -34,12 +32,11 @@ Tre proprietà, tutte deliberate:
   \item \textbf{Lo decide il sito.} È l'unico permesso che chi usa il
         programma non può modificare agendo sulla propria macchina --- tutto
         il resto della dashboard è aperto (\vediSez{permessi}), questo no.
-  \item \textbf{In caso di dubbio: chiuso.} Il \cod{except} finale restituisce
-        \cod{True}.
-  \item \textbf{Gli acquisti ne derivano.} \simbolo{vendite\_attive()} non è
-        più un interruttore a sé: è \cod{not marketplace\_bloccato()}. Il
-        commento dice perché resta come funzione: «due nomi per la stessa
-        domanda sono due occasioni di rispondere diversamente».
+  \item \textbf{In caso di dubbio: chiuso.} Se il sito non risponde,
+        \simbolo{marketplace\_bloccato()} restituisce \cod{True}.
+  \item \textbf{Gli acquisti ne derivano.} Non c'è un secondo interruttore:
+        due nomi per la stessa domanda sono due occasioni di rispondere
+        diversamente.
 \end{itemize}
 
 \subsection{Secondo strato: l'abbonamento}
@@ -48,12 +45,10 @@ A marketplace aperto, per pubblicare serve un piano a pagamento, dal Pro in
 su. I piani sono quelli della pagina Prezzi del sito, che è il riferimento:
 cinque livelli contando il Gratuito.
 
-\begin{codiceInterno}{python}{I cinque livelli}{dashboard/community.py:113}
-# I CINQUE LIVELLI, con i nomi che l'interfaccia mostra: gli stessi piani
-# della pagina Prezzi del sito. Il livello 0 non e' un ripiego: e' l'app
-# intera, con cui si sfoglia, scarica, compra e usa tutto. I nomi veri (e i
-# prezzi, e le voci) arrivano dal sito con il catalogo; questi servono solo
-# quando il catalogo non c'e'.
+\begin{codiceInterno}{python}{I cinque livelli}{dashboard/marketplace/permessi.py:24}
+#: I cinque livelli con i nomi della pagina Prezzi del sito. Lo 0 non e' un
+#: ripiego: e' l'app intera. I nomi veri (e i prezzi) arrivano dal sito con il
+#: catalogo; questi servono quando il catalogo non c'e'.
 NOMI_LIVELLO = {0: "Free", 1: "Pro", 2: "Professional", 3: "Quant", 4: "Desk"}
 LIVELLO_MAX = max(NOMI_LIVELLO)
 \end{codiceInterno}
@@ -129,15 +124,10 @@ scriverebbe come funzionalità.
 
 \subsection{Gli amministratori}
 
-\begin{commento}{dashboard/community.py:115 $\cdot$ \cod{livello\_utente()}}
-La categoria dell'utente: 0 se non abbonato, 1..4 secondo il piano.
+Un amministratore passa sopra i due strati. All'interfaccia risulta al livello
+massimo: non è un livello vero --- un livello scade, lui no --- ma alla pagina
+serve un numero (\file{ui\_ext\_e.py}).
 
-Gli amministratori risultano al livello massimo, perche' possono fare
-tutto cio' che fa il livello massimo e anche di piu'. Non sono un livello
-vero — un livello scade, loro no — ma all'interfaccia serve un numero.
-\end{commento}
-
-\noindent
 Un amministratore può inoltre installare un artefatto a pagamento senza
 comprarlo (\rotta{POST}{/api/marketplace/<id>/installa-admin}) e,
 simmetricamente, può scegliere di pagarlo comunque --- il che per un

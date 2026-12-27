@@ -18,7 +18,7 @@ richiede Python sulla macchina di chi riceve l'app; il risultato viene
 copiato dove electron-builder lo cerca; electron-builder produce
 l'installatore per il sistema corrente (\file{.exe}, \file{.dmg},
 \file{AppImage}). Servono Python~3.13, dalla 3.13.7, con le dipendenze del
-progetto e \pkg{pyinstaller}, e Node.js~18 o successivo; ogni build produce
+progetto e \pkg{pyinstaller}, e Node.js~22.12 o successivo; ogni build produce
 il pacchetto del sistema su cui gira, quindi l'installatore per Windows si fa
 su Windows, l'\file{AppImage} su Linux (basta WSL2 sullo stesso PC) e il
 \file{.dmg} su un Mac. Con CPython 3.13.6 la build si ferma
@@ -26,15 +26,46 @@ prima di PyInstaller (\simbolo{check\_python\_tls}): un'app costruita con lui
 non si collegherebbe mai a dxFeed né a Finnhub (\vediSez{tempo-reale-apertura}).
 
 \noindent
-Prima di costruire, \file{build\_app.py} controlla altre due cose. Che le icone,
+Prima di costruire, \file{build\_app.py} controlla altre quattro cose. Che le icone,
 la schermata d'avvio e i segni dell'installer vengano dal logo di adesso, e se no
-le rifà (\simbolo{allinea\_logo}, \vediSez{logo}). E, su Windows, che
-\pkg{MetaTrader5} si importi (\simbolo{check\_metatrader5}): è fra i requisiti
+le rifà (\simbolo{allinea\_logo}, \vediSez{logo}). Che il guscio desktop sia quello
+che il codice si aspetta (\file{build/guscio.py}, più sotto). Che le librerie di
+\file{requirements.txt} ci siano tutte (\simbolo{check\_librerie}). E, su Windows,
+che \pkg{MetaTrader5} si importi (\simbolo{check\_metatrader5}): è fra i requisiti
 con il marcatore \cod{sys\_platform == "win32"}, ma un ambiente di prima può non
 averlo, e senza il pacchetto l'app installata si costruiva lo stesso, senza il
 conto reale. Che cosa dire quando manca lo decide
 \file{live/brokers/mt5\_modulo.py}: chi ha l'app installata non deve leggere di
 \cod{pip}.
+
+\subsection{Il guscio desktop si allinea da sé}
+
+Il \file{package.json} di \file{dashboard/electron/} non viaggia con il codice:
+porta la versione dell'app e la fonte degli aggiornamenti di chi costruisce. Ma il
+codice del guscio gli chiede qualcosa, e chi aggiornava i sorgenti senza saperlo
+costruiva un'app che si fermava all'avvio con \cod{Cannot find module}.
+\file{build/guscio.py} scrive lì, prima di ogni build e di ogni avvio in sviluppo,
+le tre cose che contano: la versione di Electron, i moduli che \file{main.js}
+carica con \cod{require('./\ldots')} (electron-builder impacchetta solo ciò che
+sta in \cod{build.files}) e le aggiunte dell'installer. Il resto del file resta
+com'è.
+
+La versione di Electron è decisa lì e non nel \file{package.json} perché una
+versione fuori supporto non riceve più le correzioni di Chromium, e la finestra di
+\Lyra{} è un Chromium. Su Linux con Wayland le finestre restano su X11
+(\file{electron/finestre\_x11.js}): Wayland non dice dove si è lasciato il cursore,
+e staccare una pagina non funzionerebbe.
+
+\subsection{Le librerie che un artefatto può importare}
+
+Chi ha l'installer non ha Python: ciò che non entra nel backend congelato non
+c'è, e lo si scopre quando serve. PyInstaller porta solo i moduli che il codice di
+\Lyra{} usa, e una strategia approvata si fermava su \cod{sklearn.impute}.
+\file{build/librerie.py} fa quindi due elenchi, che lo spec porta dentro e la
+prova riprova sull'eseguibile: tutto ciò che il controllo del codice lascia
+importare a un artefatto (\file{core/analisi\_codice/regole.py}, quasi ottocento
+moduli), e le librerie di terzi che il codice di \Lyra{} importa anche dentro una
+funzione. Allargare le regole della sandbox allarga da sé il pacchetto.
 
 \subsection{Che cosa entra nel pacchetto}
 
@@ -53,7 +84,10 @@ anche modificati, ed elenca gli altri:
 Prima entravano le cartelle intere: quello che chi fa la build aveva in
 quelle cartelle --- archivi \file{.zip} esportati, strategie di prova ---
 finiva nello spazio di lavoro di ogni utente. Un file che doveva partire va
-aggiunto al repository; senza git la build prende le cartelle intere. Lo spec
+aggiunto al repository; senza git la build prende le cartelle intere. Vale anche
+al contrario: ciò che git conosce arriva \emph{in chiaro} a chi installa, e una
+strategia che non si vuole distribuire non va aggiunta a git. Una strategia fuori
+da git non entra nemmeno compilata nell'eseguibile (\simbolo{librerie.estranei}). Lo spec
 porta anche le due guide dell'agente che stanno fuori da quelle cartelle,
 \file{indicators/INDICATOR\_TEMPLATE.md} e \file{regime/GUIDE\_REGIMI.md}:
 l'agente legge le guide dal codice installato (\vediSez{agente}), e prima,
@@ -107,7 +141,7 @@ python build/prova_app_installata.py dist/lyra-backend
 
 \noindent
 Uno spazio di lavoro nuovo, un impostore sulla \num{5000} che risponde
-\cod{403} a tutto come AirPlay, e \num{35} controlli: porta libera e
+\cod{403} a tutto come AirPlay, e i controlli: porta libera e
 identità del server, gettone e \cod{Host}, il backtest di una strategia
 scritta dall'utente fino ai risultati con l'eseguibile come interprete, gli
 script del sistema trovati nel pacchetto, gli artefatti solo dallo spazio di
@@ -138,13 +172,15 @@ cartelle; i file di stato stanno in \file{.lyra/} e le cartelle del sistema
 sono nascoste (\vediSez{cartella-visibile}). Chi aggiorna da una versione
 che teneva i file nella radice li trova spostati al primo avvio.
 
-\begin{attenzione}{Le librerie si completano, non si sovrascrivono}
-A ogni avvio il seeding aggiunge i file di libreria che mancano e lascia
-com'è quello che c'è: un artefatto nuovo di una versione nuova arriva anche
-a chi ha già installato, una modifica dell'utente a un artefatto di serie
-resta sua, e uno che l'utente ha tolto non torna (le esclusioni,
-\vediSez{cartelle}). Una \emph{correzione} a un artefatto di serie quindi
-non raggiunge chi ne ha già la copia: va data con un nome nuovo, o detta.
+\begin{attenzione}{Ciò che l'utente ha cambiato resta suo}
+A ogni avvio il seeding aggiunge i file di libreria che mancano e lascia com'è
+quello che c'è: un artefatto nuovo arriva anche a chi ha già installato, una
+modifica dell'utente resta sua, e ciò che ha tolto non torna (le esclusioni,
+\vediSez{cartelle}). Una \emph{correzione} raggiunge solo le copie che nessuno ha
+toccato: \file{core/libreria\_rinnovata.py} le riconosce dall'impronta della
+versione di prima (\file{core/libreria\_rinnovi.json}) e le rinnova, o le toglie se
+la libreria non le ha più. Chi cambia un file che si copia nello spazio di lavoro
+aggiunge quindi l'impronta della versione che c'era.
 \end{attenzione}
 
 \subsection{Rilasciare una versione nuova}\label{sez:rilascio-versione}
@@ -367,20 +403,40 @@ troncata a \num{32} cifre esadecimali. Conseguenza diretta: \textbf{cambiare
 una query cambia il suo identificativo}. Una query modificata e non
 rigenerata nel manifesto viene rifiutata, segreto o no.
 
-\subsection{La legatura all'utente}
+\subsection{Chi la può usare}
 
 Limitare le query non basta: chi è autenticato potrebbe chiedere i dati di un
-altro passando un identificativo diverso. Per ogni query il generatore
-individua il parametro che rappresenta l'utente, in due forme:
+altro passando un identificativo diverso, o chiamare a mano una query pensata per
+il team. L'app gira sul computer di chi la usa: un controllo fatto lì si aggira.
+Ogni query porta quindi la sua \emph{regola}, scritta da
+\file{build/regole\_query.py} e applicata dal sito prima di eseguirla:
 
-\begin{codiceInterno}{sql}{Le due forme riconosciute}{build/gen\_query\_manifest.py}
-    WHERE "userId" = %s              -> conta i %s che lo precedono
-    INSERT INTO t(id, "userId", ...) -> posizione nella lista delle colonne
-\end{codiceInterno}
+\begin{center}
+\begin{tabular}{@{}L{44mm}L{96mm}@{}}
+\toprule
+\textbf{Regola} & \textbf{Che cosa fa il sito} \\
+\midrule
+\rigaTenue
+\cod{userParam}, \cod{emailParam} & Sovrascrive il parametro dell'identità con
+  quella del token. Anche mentendo, il client ottiene solo i propri dati. \\
+\cod{regola} & La riga ha un padrone che la query non nomina (un messaggio è di
+  chi partecipa alla conversazione): il sito controlla che sia chi chiede. \\
+\rigaTenue
+\cod{admin} & Solo chi amministra (\cod{\# @solo-admin}). \\
+\cod{pubblica} & Mette qualcosa in vetrina: serve il permesso di pubblicare
+  (\cod{\# @richiede-pubblicazione}). \\
+\rigaTenue
+\cod{aperta} & La può usare ogni account (\cod{\# @aperta-a-tutti}). \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \noindent
-Il sito \emph{sovrascrive} quel parametro con l'identificativo ricavato dal
-token. Anche mentendo, il client ottiene solo i propri dati.
+Le prime due si ricavano dal testo della query, le altre le dichiara un commento
+sulla riga del \cod{def} o sopra la chiamata. \textbf{Una query senza regola ferma
+la generazione}, e con lei la build: dimenticarsene non apre niente. Per la stessa
+ragione il codice di un prodotto a pagamento non esce mai dal sito verso chi non
+lo ha comprato, qualunque query lo chieda.
 
 \begin{pratica}{Quando si tocca una query}
 \begin{enumerate}

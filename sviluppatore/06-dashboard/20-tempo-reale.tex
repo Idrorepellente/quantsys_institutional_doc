@@ -4,14 +4,16 @@
 \section{La View in tempo reale}\label{sez:tempo-reale}
 
 La View mostra gli asset scaricati oppure il mercato mentre scambia, dal
-secondo all'anno, con due fornitori: Finnhub (azioni americane, cambi e
-cripto) e dxFeed (futures, azioni, cambi, con l'order flow). La scelta sta
+secondo all'anno, da Finnhub (azioni americane, cambi e cripto), da dxFeed
+(futures, azioni, cambi, con l'order flow) o da un data feed dell'utente
+(\vediSez{feed-utente}). La scelta sta
 nella barra in alto, prima dello strumento, perché decide il resto: quali
 strumenti e timeframe ci sono, e se c'è la strategia (no: le sue operazioni
 sono sui dati scaricati). Tutto il resto della pagina resta quello di sempre
 --- candele e colori, volume, indicatori integrati e Python, volume profile,
 MMS, heatmap, confronto, disegni, replay --- e funziona senza sapere da dove
-vengono le candele. Il footprint c'è solo con dxFeed: gli scambi di Finnhub
+vengono le candele. Che cosa manda ogni fornitore lo dice
+\file{data/tempo\_reale/fornitori.py}. Con Finnhub il footprint non c'è: i suoi scambi
 non dicono il lato, e per i cambi arrivano solo aggiornamenti di prezzo, così
 la voce è spenta («Finnhub sends no order flow») con il motivo nella riga di
 stato.
@@ -107,8 +109,8 @@ serie è quella registrata.
 
 \begin{enumerate}
   \item \textbf{il deposito}, come la View lo mostra
-    (\simbolo{serie\_cache.carica}). Conta il file da cui viene la serie
-    (\simbolo{visual\_debug.sorgente\_di}): un timeframe fatto da uno più fine
+    (\simbolo{memoria.carica}, in \file{data/barre/}). Conta il file da cui viene la
+    serie (\simbolo{lettura.sorgente\_di}): un timeframe fatto da uno più fine
     è completo fino alla fine dell'ultima barra di quello, non della propria;
     e mai oltre il momento in cui il file è stato scritto --- un giornaliero
     scaricato a metà giornata ha l'ultima barra a metà;
@@ -190,7 +192,7 @@ hanno una misurata e riconcilia le sottoscrizioni. Le serie:
   \simbolo{serie}, così il grafico non salta quando si ricarica. \\
 \rigaTenue
 \simbolo{barra\_al} & La barra in formazione all'istante $T$ del replay,
-  come \simbolo{replay\_barre.barra\_in\_corso}: dopo la copertura con i soli
+  come \simbolo{replay.barra\_in\_corso} di \file{data/barre/}: dopo la copertura con i soli
   secondi entro $T$; prima, nel tratto del deposito come i dati scaricati,
   dopo con il minuto di Yahoo. \\
 \bottomrule
@@ -200,11 +202,11 @@ hanno una misurata e riconcilia le sottoscrizioni. Le serie:
 \subsection{Il collegamento con la View}
 
 I simboli \cod{rt:} passano dalle rotte degli asset scaricati:
-\simbolo{visual\_debug.load\_ohlc} e \simbolo{serie\_cache.carica} li mandano a
-\simbolo{tempo\_reale.serie}, \simbolo{replay\_barre.barra\_in\_corso} a
+in \file{data/barre/} \simbolo{lettura.load\_ohlc} e \simbolo{memoria.carica} li
+mandano a \simbolo{tempo\_reale.serie}, \simbolo{replay.barra\_in\_corso} a
 \simbolo{barra\_al}, \simbolo{footprint.disponibilita} e
 \simbolo{footprint.per\_la\_vista} al footprint degli scambi;
-\simbolo{\_mms\_features} calcola le feature sulla serie senza scriverle (dal
+\file{dashboard/mms\_vista/} calcola le feature sulla serie senza scriverle (dal
 M5, con almeno cento barre). La rotta delle candele aggiunge \cod{storia}, la
 versione della storia con cui è fatta la serie. Le rotte proprie sono in
 \file{dashboard/routes/tempo\_reale.py}:
@@ -323,7 +325,7 @@ mai al browser e non finisce nei registri.
     chiede \cod{AGGREGATE}.
   \item[Il silenzio] dxFeed non risponde «non è nel tuo abbonamento»: non manda
     niente. Un simbolo chiesto da 20~s, con il collegamento su, senza scambi o
-    senza libro, è segnalato dal flusso (\file{silenzio\_dx.py}) con il motivo:
+    senza libro, è segnalato dal flusso (\file{silenzio.py}) con il motivo:
     con il demo, il demo non lo copre; con un account, mercato chiuso o un
     abbonamento che non comprende quei dati; quotazioni senza scambi, mercato
     probabilmente chiuso. Il motivo prende il posto dell'attesa nel market

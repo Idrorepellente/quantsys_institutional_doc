@@ -3,9 +3,9 @@
 % ===========================================================================
 \section{I quattro modi di avviarla}\label{sez:avvio}
 
-Nella radice del progetto ci sono quattro punti d'ingresso, e fanno cose
-diverse. Si lanciano tutti \emph{dalla radice}, mai da dentro una
-sottocartella: gli import sono assoluti rispetto a quella.
+Ci sono quattro punti d'ingresso, e fanno cose diverse. Quelli Python si
+lanciano \emph{dalla radice}, mai da dentro una sottocartella: gli import sono
+assoluti rispetto a quella.
 
 \begin{center}
 \begin{tabular}{@{}L{52mm}L{18mm}L{66mm}@{}}
@@ -16,13 +16,13 @@ sottocartella: gli import sono assoluti rispetto a quella.
 \file{python scripts/run\_dashboard.py}
   & \num{5000}\textsuperscript{*} & L'interfaccia completa. È questo che si
                  usa nel \num{99}\,\% dei casi. \\
-\file{python run\_api.py}
-  & \num{8000} & Solo l'API FastAPI del motore. Nessuna pagina, solo JSON. \\
+\file{python dashboard/electron/desktop\_electron.py}
+  & \num{5000}\textsuperscript{*} & La stessa, nella finestra dell'app:
+                 pagine staccate, aggiornamenti, avvisi. Vuole Node.js. \\
 \rigaTenue
 \file{python desktop\_app.py}
-  & \num{5000}\textsuperscript{*} & La stessa dashboard, in una finestra
-                 nativa invece che in una scheda del browser. Richiede
-                 \pkg{pywebview}. \\
+  & \num{5000}\textsuperscript{*} & Una finestra sola, senza Node.js.
+                 Richiede \pkg{pywebview}. \\
 \file{npm run dev} (in \file{sito/})
   & \num{3000} & Il sito. Indipendente dai tre precedenti. \\
 \bottomrule
@@ -80,17 +80,20 @@ toccano il sito --- marketplace, profilo, abbonamento, amministrazione ---
 chiedono in più l'accesso dell'account (\vediSez{permessi}).
 \end{attenzione}
 
-\subsection{L'API del motore}
+\subsection{La finestra dell'app}
 
-\begin{codiceInterno}{console}{Con ricaricamento automatico}{}
-uvicorn api.app:app --reload
-# http://127.0.0.1:8000/docs  -> la documentazione interattiva generata
+\begin{codiceInterno}{console}{Dalla radice del progetto}{}
+python dashboard/electron/desktop_electron.py
 \end{codiceInterno}
 
 \noindent
-Gira \emph{accanto} alla dashboard, non al suo posto. Per lavorare
-sull'interfaccia non serve; serve quando si tocca un caso d'uso, perché
-l'API lo espone senza passare da Flask ed è il modo più rapido per provarlo.
+Avvia il server, apre Electron e spegne tutto alla chiusura. La prima volta, e
+quando cambia la versione di Electron, installa da sé le dipendenze di
+\file{dashboard/electron/}. Il \file{package.json} di quella cartella non viaggia
+con il codice, perché porta la versione dell'app e la fonte degli aggiornamenti
+di chi costruisce: ciò che il codice gli chiede --- la versione di Electron, i
+file che \file{main.js} carica --- lo scrive \file{build/guscio.py} a ogni avvio
+e a ogni build.
 
 \subsection{Il sito}
 

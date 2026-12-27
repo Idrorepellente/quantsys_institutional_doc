@@ -1,0 +1,126 @@
+% ===========================================================================
+%  sviluppatore/06-dashboard/24-feed-utente.tex
+% ===========================================================================
+\section{I data feed dell'utente}\label{sez:feed-utente}
+
+Yahoo, Polygon, Dukascopy, Finnhub e dxFeed li conosce l'app: sono codice. Un
+altro sito lo aggiunge l'utente, in \percorso{Settings \freccia Data \freccia Your
+data feeds}, \emph{descrivendolo} in una finestra. Da quel momento vale come gli
+altri: la pagina Data ci scarica candele, footprint e libro, la View lo segue in
+tempo reale, una strategia di order flow ci decide dal vivo.
+
+\begin{attenzione}{Due regole decise, da non cambiare di passaggio}
+\begin{enumerate}
+  \item La finestra \textbf{non nomina e non propone nessun sito}, nemmeno come
+        esempio, e chi aggiunge un feed conferma di avere il diritto di usarne i
+        dati. Un suggerimento nel codice, in un testo o in una guida sposterebbe
+        su \Lyra{} una scelta che è di chi usa il sito.
+  \item \textbf{Niente passa dai server di \Lyra}: i dati vanno dal sito al
+        computer di chi lo ha aggiunto. Ridistribuirli chiederebbe un'altra
+        licenza.
+\end{enumerate}
+\end{attenzione}
+
+\subsection{Che cos'è un feed}
+
+Un nome, una chiave se il sito la vuole, i simboli (un indirizzo che li elenca, o
+una lista, obbligatoria se l'indirizzo non c'è) e, per ogni tipo di dato ---
+candele, scambi, libro, quotazioni, livelli del footprint ---, l'indirizzo da cui
+si scarica, quello da cui arriva dal vivo, e quale colonna è quale.
+
+Gli indirizzi sono modelli, e i segnaposto dicono due cose insieme: \emph{che
+cosa} mettere e \emph{come} si chiede un periodo. Un indirizzo con \cod{\{date\}}
+è un file al giorno; uno con \cod{\{start\_ms\}} e \cod{\{end\_ms\}} è una
+finestra di tempo; con \cod{\{start\_date\}} una finestra di giorni interi; senza
+nessuno dei due dà quello che dà. Lo decide \simbolo{periodo}
+(\file{segnaposto.py}), e chi raccoglie i dati non ha altro da sapere.
+
+\begin{center}
+\begin{tabular}{@{}L{52mm}L{88mm}@{}}
+\toprule
+\textbf{In \file{data/feed\_custom/}} & \textbf{Che cosa fanno} \\
+\midrule
+\rigaTenue
+\file{definizione}, \file{archivio}, \file{simboli}, \file{errori}
+  & Che cos'è un feed; dove sta (\file{feed\_custom.json} fra i file di stato, con
+    la chiave); come si chiamano i suoi simboli nel feed, nella View
+    (\cod{cf:<id>:<simbolo>}) e nel deposito. \\
+\file{richiesta}, \file{raccolta}, \file{copertura}, \file{abitudini}
+  & Chiedere: solo \cod{https}, un ritmo solo per sito chiunque chieda, un
+    periodo intero da un sito che ne dà un pezzo per volta, e ciò che si impara
+    di lui mentre risponde. \\
+\rigaTenue
+\file{lettura}, \file{json\_righe}, \file{colonne}, \file{assaggio}, \file{detto}
+  & Capire la risposta: CSV, JSON, Parquet, anche in ZIP o GZIP; dove stanno le
+    righe; quale colonna è quale; che cosa dice un sito quando non manda dati. \\
+\file{scoperta}
+  & L'elenco dei simboli, dall'indirizzo che li dà. \\
+\rigaTenue
+\file{scarica}, \file{scarica\_libro}, \file{assets}
+  & Nel deposito, con le regole degli altri provider: solo barre chiuse, la
+    provenienza \cod{feed:<id>}, un file di un altro provider resta com'è. \\
+\file{flusso\_ws}, \file{flusso\_sondaggio}, \file{messaggi}, \file{libro\_vivo},
+\file{porta}, \file{storia}
+  & Dal vivo: un WebSocket, o una pagina richiesta ogni pochi secondi; una porta
+    per feed e per processo, condivisa da View e runner. \\
+\rigaTenue
+\file{prova}, \file{prova\_vivo}, \file{verifica}
+  & \pulsante{Try} prima di salvare, e il controllo del collegamento. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{perche}{Perché si descrive e non si programma}
+Un feed scritto in Python sarebbe codice di qualcun altro con la rete aperta: la
+sandbox degli artefatti (\vediSez{codice-marketplace}) esiste per vietarlo. Una
+descrizione è solo dati. Chi la legge è codice di \Lyra, che manda la chiave a un
+sito solo, rispetta il ritmo, e sa che cosa fare di una risposta storta.
+\end{perche}
+
+\subsection{La chiave entra e non esce}
+
+Sta nel file di stato. Al browser tornano le ultime quattro cifre. Va solo al sito
+a cui la si è data: una risposta che rimanda a un altro indirizzo la perde per
+strada. Non sta nei registri, né nei pacchetti che costruiscono la build e
+\file{make\_zips.py}.
+
+\subsection{Dal vivo: da quale feed arriva ogni asset}
+
+Un asset scaricato da un feed dell'utente riceve l'order flow da quello; gli altri
+da dxFeed. Nella scheda \voce{Order-flow data} della pagina Live si può scegliere
+diversamente, asset per asset, e la scelta resta. Lo decide
+\file{data/datafeed/smistamento.py}, e la regola del cancello
+(\vediSez{orderflow-vivo}) è una per tutti: una strategia parte solo se \emph{ogni}
+feed che le serve è stato controllato, com'è adesso, con gli asset che gli tocca
+servire.
+
+\subsection{Nella View}
+
+Il prezzo si muove dal primo secondo. Se il sito risponde a un inizio e una fine,
+gli scambi di prima riempiono il footprint all'indietro (24 ore, al più 5 minuti di
+richieste): lo fa \file{data/tempo\_reale/collegamento\_feed.py}. Tre limiti
+vengono dai dati, non dal codice:
+
+\begin{itemize}
+  \item un footprint di volumi vuole gli scambi: le sole quotazioni non bastano;
+  \item il footprint di un asset resta di un fornitore solo, perché due fonti non
+        contano gli stessi scambi;
+  \item il libro non ha passato. Quando il collegamento cade resta un vuoto:
+        allungare l'ultimo libro fino a oggi mostrerebbe ordini che nessuno ha
+        visto.
+\end{itemize}
+
+\begin{pratica}{Un sito non si legge: dove guardare}
+\pulsante{Try} mostra la risposta com'è arrivata e che cosa Lyra ne ha capito. Se
+le righe non si trovano il problema è in \file{json\_righe.py}; se una colonna è
+sbagliata in \file{colonne.py}; se un periodo resta a metà in \file{copertura.py} o
+\file{abitudini.py}. I siti finti delle prove (\file{tests/prova\_feed\_custom*.py})
+rispondono come quelli veri, difetti compresi: un caso nuovo si aggiunge lì prima
+di correggerlo.
+\end{pratica}
+
+\noindent
+Le rotte sono \percorsoHTTP{/api/data/feeds*} (\file{routes/feed\_custom.py}); la
+finestra è in \file{static/js/data\_feed*.js}, il resto in
+\file{data\_download\_feed.js}, \file{live\_feed.js} e \file{visual/fornitori.js}.
+Nel browser le prova \file{tests/e2e\_feed\_custom.js}, dal modulo alla View.

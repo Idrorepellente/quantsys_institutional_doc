@@ -9,19 +9,19 @@
 
   \foreach \i/\y/\st/\testo/\riga in {
       1/  0/motore/{configurazione: JSON senza \codT{NaN}, file statici,
-                    \codT{DataLayer}, chiavi di \codT{app.config}}/59,
+                    \codT{DataLayer}, chiavi di \codT{app.config}}/61,
       2/-17/motore/{la coda dei lavori e i suoi ascoltatori
-                    (\codT{ascolto\_lavori})}/71,
+                    (\codT{ascolto\_lavori})}/73,
       3/-34/motore/{il contesto delle rotte: progetti, metriche personali,
-                    preferenze delle pagine, dati dei template}/79,
-      4/-51/interfaccia/{\codT{register\_all}: le 19 aree di
-                    \codT{dashboard/routes/} \quad \mbox{153 rotte}}/82,
+                    preferenze delle pagine, dati dei template}/81,
+      4/-51/interfaccia/{\codT{register\_all}: le 36 aree di
+                    \codT{dashboard/routes/} \quad \mbox{188 rotte}}/84,
       5/-71/interfaccia/{i blueprint \codT{studio}, \codT{community},
                     \codT{agent}, \codT{fedelta\_manuale}, \codT{genetic}
-                    \quad \mbox{123 rotte}; poi \codT{init\_auth(app)}, \mbox{8 rotte} e
-                    la guardia globale}/84,
-      6/-91/sito/{i moduli \codT{ui\_ext\_*}, uno per volta \quad \mbox{28 rotte};
-                    poi la rassegna di \codT{autopubblica}}/97} {
+                    \quad \mbox{97 rotte}; poi \codT{init\_auth(app)}, \mbox{8 rotte} e
+                    la guardia globale}/86,
+      6/-91/sito/{i moduli \codT{ui\_ext\_*}, uno per volta \quad \mbox{31 rotte};
+                    poi partono raccolta e candidature}/100} {
     \node[\st, minimum width = 100mm, minimum height = 8.5mm, text width = 88mm,
           anchor = west, align = left] at (12,\y) (n\i) {\testo};
     \node[passo] at (6,\y) {\i};

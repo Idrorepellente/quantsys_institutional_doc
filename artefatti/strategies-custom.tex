@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/strategies-custom.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 fcf24a1d1e7f).
+%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 3f27ef864984).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -1993,10 +1993,10 @@ The agent, its objectives and the marketplace read them like the others.
 
 In backtest \cod{build} produces a return series; live the runner must know which
 positions to hold, and that part is not in \cod{build}. A strategy with bypass runs
-live only with a provider registered in \cod{live/bypass.py} (\cod{\_PROVIDER}: an object
-with \cod{.name}, \mdCodiceLungo{.\allowbreak{}target\_\allowbreak{}weights(\allowbreak{}history,\allowbreak{} now)} and \mdCodiceLungo{.\allowbreak{}signals(\allowbreak{}history,\allowbreak{} now)}).
-Without one the runner refuses to start and says which strategy is missing it,
-rather than running with fewer components than were measured.
+live only with a provider: an object with \cod{.name}, \mdCodiceLungo{.\allowbreak{}target\_\allowbreak{}weights(\allowbreak{}history,\allowbreak{} now)}
+and \mdCodiceLungo{.\allowbreak{}signals(\allowbreak{}history,\allowbreak{} now)}, built by a function listed in \cod{live/bypass.py}
+(\cod{\_COSTRUTTORI}). Without one the runner refuses to start and says which strategy
+is missing it, rather than running with fewer components than were measured.
 
 \section{The old form: approaches}\label{custom:the-old-form-approaches}
 
@@ -2621,8 +2621,11 @@ debug data.
 \item \textbf{Order flow.} An indicator may read the footprint (\cod{fp.delta}, \cod{fp.cvd},
 \cod{fp.stacked\_imbalances(3)}, \cod{fp.iceberg()}...): the strategy reads it like
 any other. In the live the bars just closed are downloaded from Dukascopy
-for the assets whose footprint comes from its ticks; a footprint loaded from
-a file has no new bars there, and the stream warns.
+for the assets whose footprint comes from its ticks. For any other footprint
+(dxFeed, a data feed added in Settings \guilsinglright{} Data, a file) and for a real order
+book they come from a data feed, dxFeed or an added one, chosen asset by
+asset on the Live page: the runner cannot be saved or started until that
+connection has been checked.
 \item \textbf{Errors stop the backtest at once}, with the reason: an indicator that is
 not in the library, an export or a param it does not have, an error in its
 code (\cod{IndicatorError}). Outside \cod{generate\_signals} the calls raise.

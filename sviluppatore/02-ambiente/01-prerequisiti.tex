@@ -3,8 +3,8 @@
 % ===========================================================================
 \section{Che cosa serve avere installato}\label{sez:prerequisiti}
 
-Per la metà locale: Python, e nient'altro di obbligatorio. Per il sito:
-Node.js e un Postgres raggiungibile. Le due metà si avviano in modo
+Per la metà locale: Python, e nient'altro di obbligatorio (la finestra desktop
+vuole anche Node.js). Per il sito: Node.js e un Postgres raggiungibile. Le due metà si avviano in modo
 indipendente, e per lavorare sul motore il sito non serve --- senza di esso si
 perde solo il marketplace.
 
@@ -24,7 +24,8 @@ pandas & \num{1}.5 o più & Le prove girano con pandas~3. Con pandas~3 gli
   \cod{.values.astype("datetime64[ns]")}, non \cod{.asi8}. \\
 \rigaTenue
 numpy & \num{1}.23 o più & Le prove girano con numpy~2. \\
-Node.js & \num{18} o più & Solo per il sito. \\
+Node.js & 22, dalla 22.12 & Per la finestra desktop e l'installer (lo chiede
+  Electron~45), e per il sito. \\
 \rigaTenue
 Postgres & \num{14} o più & Solo per il sito. In sviluppo va bene anche
   un'istanza gestita (Neon). \\

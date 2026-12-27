@@ -131,7 +131,7 @@ compare con un nome e si cerca con un altro.
 I \cod{params} dichiarati dal mercato scavalcano i \cod{defaults} dichiarati
 dalla regola, e il punto in cui accade è uno solo:
 
-\begin{codiceInterno}{python}{Dove i due artefatti si incontrano}{regime/logics/\_\_init\_\_.py:126}
+\begin{codiceInterno}{python}{Dove i due artefatti si incontrano}{regime/logics/\_\_init\_\_.py:129}
 def apply(logic_key: str, close, params: dict | None = None):
     if logic_key not in REGISTRY:
         raise KeyError(f"unknown regime rule: '{logic_key}' "
@@ -146,7 +146,7 @@ def apply(logic_key: str, close, params: dict | None = None):
 
 Una regola arriva nel registro anche senza scriverla a mano. L'agente la scrive
 come gli altri artefatti (zona \file{regime/logics/} di
-\file{dashboard/agent.py}) e chiama \simbolo{reload\_logics}: compare subito in
+\file{dashboard/agente/zone.py}) e chiama \simbolo{reload\_logics}: compare subito in
 \percorso{Settings \freccia Market rules \freccia Rules}. Sul marketplace è il
 tipo \cod{REGIME}: si vende da sola, e viaggia con un progetto insieme ai
 mercati delle classi che il progetto usa (\vediSez{pacchetti-completi}). Una

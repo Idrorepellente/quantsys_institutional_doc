@@ -36,7 +36,7 @@ serializzato in JSON è direttamente la stringa minuscola.
 
 \subsection{Il registro in diretta}
 
-\begin{codiceInterno}{python}{Lo stream SSE}{dashboard/routes/jobs.py:348}
+\begin{codiceInterno}{python}{Lo stream SSE}{dashboard/routes/jobs.py:368}
     def api_job_stream(job_id):
         """Server-Sent Events stream of log lines."""
         job = job_manager.get(job_id)
@@ -204,7 +204,7 @@ prova del codice.
 \subsection{Un lavoro per volta}
 
 Il \simbolo{JobManager} nasce con \cod{max\_workers=1}. È il default
-dichiarato del progetto, e vale sia per l'API FastAPI sia per la dashboard.
+dichiarato del progetto (\cod{MAX\_CONCURRENT\_JOBS}, in \file{config.py}).
 Due backtest in parallelo si contenderebbero la stessa cache dei dati e gli
 stessi file di uscita.
 

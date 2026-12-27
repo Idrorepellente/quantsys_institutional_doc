@@ -6,7 +6,7 @@ La pagina Documentazione del sito offre la User guide, le quattro guide
 degli artefatti in PDF e gli originali dei Markdown che l'agente legge: chi
 li ha toccati o cancellati per sbaglio li rimette com'erano. I file vengono
 da due repository (i PDF da qui, i Markdown dall'app) e l'elenco dei
-Markdown e' quello dell'agente, letto da dashboard/agent_guide.py: copiato a
+Markdown e' quello dell'agente, letto da dashboard/agente/guide.py: copiato a
 mano, resterebbe indietro alla prima guida nuova.
 
 USO (dalla radice di questo repository, dopo `make`)
@@ -80,17 +80,17 @@ USO_IT: dict[str, str] = {
 
 
 def guide_dell_agente(app: Path) -> dict[str, tuple[str, str]]:
-    """Il registro GUIDE di dashboard/agent_guide.py, letto senza importarlo.
+    """Il registro GUIDE di dashboard/agente/guide.py, letto senza importarlo.
 
     Importarlo vorrebbe dire importare l'app; il registro e' un dizionario di
     costanti, e ast lo legge così com'e'.
     """
-    sorgente = (app / "dashboard" / "agent_guide.py").read_text(encoding="utf-8")
+    sorgente = (app / "dashboard" / "agente" / "guide.py").read_text(encoding="utf-8")
     for nodo in ast.parse(sorgente).body:
         bersaglio = getattr(nodo, "target", None) or (getattr(nodo, "targets", None) or [None])[0]
         if getattr(bersaglio, "id", None) == "GUIDE":
             return ast.literal_eval(nodo.value)
-    raise SystemExit("      dashboard/agent_guide.py: il registro GUIDE non c'e' più")
+    raise SystemExit("      dashboard/agente/guide.py: il registro GUIDE non c'e' più")
 
 
 def _pagine(nome: str) -> int | None:

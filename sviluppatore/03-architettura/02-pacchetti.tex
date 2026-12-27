@@ -1,0 +1,143 @@
+% ===========================================================================
+%  sviluppatore/03-architettura/02-pacchetti.tex
+% ===========================================================================
+\section{Un pacchetto, una mappa}\label{sez:pacchetti}
+
+Le parti grandi sono pacchetti di moduli piccoli, e la mappa di ognuno sta in
+testa al suo \file{\_\_init\_\_.py}. È il file da aprire per primo: dice quali
+moduli ci sono, che cosa fa ciascuno e in che ordine si incontrano. Il
+riferimento in fondo a questa guida le riporta tutte
+(\vediSez{mappa-pacchetti}).
+
+\begin{codiceInterno}{python}{La mappa della sezione Genetics}{dashboard/genetica/\_\_init\_\_.py:5}
+La sezione Genetics: far evolvere una strategia dai dati, seguirla mentre cresce, installarla.
+Il motore e' in genetic/, che non sa della pagina.
+
+Le richieste:
+
+    rotte            /genetic e /genetic/api/*
+    richiesta        il modulo della pagina, controllato, nei settaggi di un'evoluzione
+    ultimo_avvio     i settaggi dell'ultima, per riaprire il modulo con quelli
+    anteprima        il piano dei ritraining con le date vere, prima di partire
+...
+La corsa:
+
+    evoluzione       i passi, nel loro thread
+    lavori           a che punto e' ogni corsa: il thread scrive, la pagina legge
+\end{codiceInterno}
+
+\subsection{Quattro convenzioni, e nient'altro}
+
+Il codice non segue un'architettura con un nome. Segue quattro abitudini, le
+stesse ovunque, e chi ne impara una le ritrova in ogni cartella.
+
+\begin{description}[leftmargin = 1.6em, style = nextline, itemsep = 6pt]
+  \item[Le rotte ricevono, chiamano, rispondono]
+    Chi fa il lavoro non sa di Flask: non legge \cod{request}, non restituisce
+    \cod{jsonify}. Una rotta traduce la richiesta, chiama una funzione e traduce
+    il risultato. Per questo \file{dashboard/community/} (le rotte) e
+    \file{dashboard/marketplace/} (ciò che fanno) sono due pacchetti, e il
+    secondo si prova senza un server.
+  \item[Lo stato ha un nome]
+    Ciò che cambia mentre una cosa è in corso sta in una classe, non in un
+    dizionario globale: \simbolo{Corsa} (\file{backtest/corsa.py}) è un backtest
+    in corso, \simbolo{Lavoro} (\file{dashboard/genetica/lavori.py})
+    un'evoluzione, \simbolo{Impostazioni}
+    (\file{execution/walkforward/impostazioni.py}) ciò che una corsa ha deciso
+    di sé. Chi legge vede nel tipo quali dati esistono.
+  \item[Uscire prima è un'eccezione con un nome]
+    Una funzione che può non arrivare in fondo per un motivo previsto lo dice
+    sollevando \simbolo{NonParte}, \simbolo{SenzaDati} o \simbolo{NomePreso}:
+    chi sta in cima decide una volta sola che cosa vuol dire. Senza, il codice
+    di uscita passava da dieci \cod{return} in fila, e bastava dimenticarne uno.
+  \item[I nomi si leggono con il loro modulo]
+    Si importa il modulo e si scrive \cod{periodo.comune(barre)},
+    \cod{ambito.simboli(radice)}: la chiamata dice da sola da dove viene, e i
+    nomi possono restare corti.
+\end{description}
+
+\begin{codiceInterno}{python}{Una rotta per intero}{dashboard/genetica/rotte.py:85}
+    @bp.route("/genetic/api/run", methods=["POST"])
+    def api_run():
+        try:
+            cfg = richiesta.settaggi(corpo(), radice)
+        except ValueError as e:
+            return errore(e, 400)
+        ultimo_avvio.salva(radice, cfg)
+        lavoro = lavori.nuovo(cfg)
+        evoluzione.avvia(radice, cfg, lavoro, ollama)
+        return jsonify({"ok": True, "job_id": lavoro.id})
+\end{codiceInterno}
+
+\subsection{Una funzione lunga diventa un elenco di passi}
+
+«Run backtest» era una funzione di \num{866} righe. Adesso è la lista di ciò che
+succede, nell'ordine in cui succede, e ogni passo è un modulo di
+\file{execution/walkforward/}:
+
+\begin{codiceInterno}{python}{I passi di un backtest}{execution/run\_walkforward.py:75}
+def _backtest(descriptor, nome: str, avanzamento: Avanzamento, log: logging.Logger) -> int:
+    avanzamento.piano(["dati", "indicatori", "fold", "salvataggio"])
+    strategia.controlla(descriptor, nome)
+    imp = impostazioni.leggi(nome, descriptor, log)
+
+    universo, barre, finestra = _dati(imp, avanzamento, log)
+    serie = candele.altri_timeframe(barre, universo, imp, log)
+    operativi = [s for s in barre if s != universo.benchmark]
+    ...
+    motore = motori.prepara(descriptor, imp.cfg["portfolio"], operativi, log)
+    fabbrica = strategia.fabbrica(descriptor, imp.parametri, altri, serie)
+\end{codiceInterno}
+
+\noindent
+Lo stesso vale per il motore (\vediSez{barra}), per un ciclo del live
+(\file{dashboard/runner/sessione.py}), per un turno dell'agente
+(\file{dashboard/agente/turno.py}). Chi cerca un difetto legge l'elenco, sceglie
+il passo e apre solo quello.
+
+\begin{attenzione}{Dividere non è l'obiettivo}
+Un modulo si divide quando fa due cose, non quando è lungo. Una classe base per
+un caso solo, un'interfaccia con una sola realizzazione, un passaggio in più «per
+il futuro» si pagano a ogni lettura e non rendono niente: la seconda applicazione
+tolta a dicembre (\vediSez{strati}) era fatta così. Se due pezzi di codice si
+somigliano ma cambiano per motivi diversi, restano due.
+\end{attenzione}
+
+\subsection{Dove si mette una cosa nuova}
+
+\begin{center}
+\begin{tabular}{@{}L{56mm}L{84mm}@{}}
+\toprule
+\textbf{Che cosa} & \textbf{Dove} \\
+\midrule
+\rigaTenue
+Un calcolo che serve al backtest e al live
+  & Nel motore o sotto: \pkgCore, \pkgDati, \pkgBacktest. Mai nella pagina che
+    lo mostra: sarebbe un secondo calcolo, con numeri suoi. \\
+Una pagina o una rotta
+  & \file{dashboard/routes/}, nell'area giusta, o il pacchetto della sezione
+    (\vediSez{pagina-nuova}). \\
+\rigaTenue
+Un broker
+  & \file{live/brokers/}, con i metodi di \simbolo{LiveBroker}
+    (\file{live/broker.py}): il motore live conosce solo quelli. \\
+Un provider di candele
+  & \file{data/barre/fonti/}, più una voce nell'elenco dei provider. Se è un sito
+    che si può descrivere, non serve codice: lo aggiunge l'utente
+    (\vediSez{feed-utente}). \\
+\rigaTenue
+Una categoria di dati
+  & Una cartella in \pkgDati{} con la sua fonte (\vediSez{nuova-fonte}). \\
+Una strategia, un overlay, una metrica\ldots
+  & Un file nella sua cartella, senza toccare nient'altro
+    (\vediCap{estendere}). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Le lingue}
+
+Nomi, commenti e registri interni sono in italiano. In inglese è tutto ciò che
+attraversa un confine: quello che un artefatto importa, riceve o si vede
+scrivere, i messaggi di un backtest, i testi delle pagine, ciò che legge
+l'agente (\vediSez{confine-inglese}).

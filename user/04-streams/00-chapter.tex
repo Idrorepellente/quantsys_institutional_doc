@@ -42,7 +42,8 @@ hover on it for the explanation:
 \voce{Genetic} & Born in Genetics: in the live it evolves again on its own
   schedule (\vediSez{studio-genetics-retrainings}). \\
 \voce{Order flow} & It reads the footprint or the real order book. In the live
-  these data come from a data feed, dxFeed (\vediSez{orderflow-feed}). \\
+  these data come from a data feed, dxFeed or one of yours
+  (\vediSez{orderflow-feed}). \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -82,6 +83,12 @@ When the data of that timeframe are missing the backtest does not fail:
   \item without the benchmark at that timeframe the backtest goes on, with no
         alpha and no beta.
 \end{itemize}
+
+\noindent
+Such a run says \voce{no data} in the table of the jobs, next to
+\pulsante{Open Data}, which takes you where the bars are downloaded: it is what
+happens to the first backtest of a Lyra just installed, before any download. If
+it is the strategy that names no instrument, it says \voce{no symbols}.
 
 \begin{attenzione}{Bars under one minute}
 The card of a strategy that decides every few seconds carries a warning. In
@@ -415,6 +422,17 @@ seen on the home screen (\vediCap{overview}):
   \item[\voce{N obs}] How many observations. Few observations make
     everything else less reliable.
 \end{description}
+
+\noindent
+Under them, for a strategy tested with the walk-forward, seven more about its
+\emph{cycles}. A cycle goes from the moment an instrument is opened to the moment
+it is closed again, with every order in between: \voce{Trade cycles} counts them,
+\voce{Win rate} says how many closed in profit (for a strategy that holds a long and
+a short leg together, in how many the long one reached its take-profit), and the
+others give the average gain before the costs, the costs, what is left, and the
+best and the worst. The
+cycles add up to the gain of the curve, the costs counted once. A result computed
+by an older version of Lyra does not have them: run the backtest again.
 
 \subsection{The charts}\label{sez:stream-charts}
 
@@ -875,8 +893,8 @@ replay they count only the bars finished by that moment.
 \subsection{Markets in real time}\label{sez:view-realtime}
 
 The View also follows the markets while they trade: US stocks, forex,
-crypto and, with dxFeed, futures, from one-second candles up. At the start of
-the bar at the top you choose what to look at: \voce{Downloaded}, the data you have downloaded, as
+crypto, with dxFeed futures, and whatever your own data feeds give, from
+one-second candles up. At the start of the bar at the top you choose what to look at: \voce{Downloaded}, the data you have downloaded, as
 always, or \voce{Real-time}. The dot on \voce{Real-time} says how the
 stream is doing: amber while it connects, green and pulsing while prices
 arrive, red if something is wrong --- hovering on it says what.
@@ -890,35 +908,46 @@ arrive, red if something is wrong --- hovering on it says what.
 
 \noindent
 The prices come from the provider you connect: \textbf{Finnhub}, with your
-own key --- US stocks, forex and crypto ---, or \textbf{dxFeed}, with your
+own key --- US stocks, forex and crypto ---; \textbf{dxFeed}, with your
 account or your broker's --- futures, stocks and forex, with their order flow
-(\vediSez{view-orderflow}). Both are set up in Settings~$\rightarrow$~Data
-(\vediSez{data-realtime}). Without either, \voce{Real-time} opens a window
-that says what each one gives and takes you there; dxFeed can be connected
-from the window itself, with the address and the token, or with the demo.
+(\vediSez{view-orderflow}) ---; or a \textbf{data feed of yours} with a live
+address (\vediSez{data-feeds}). They are set up in
+Settings~$\rightarrow$~Data (\vediSez{data-realtime}). Without any of them,
+\voce{Real-time} opens a window that says what each one gives and takes you
+there; dxFeed can be connected from the window itself, with the address and the
+token, or with the demo.
 
 \figuraSchermata{0.72}{figure/schermate/view-realtime-providers.png}
-  {The first time you press \voce{Real-time}: the two providers, what each
-   one gives and how to connect it.}
+  {The first time you press \voce{Real-time}: the three ways to get live prices,
+   what each one gives and how to connect it.}
   {view-realtime-providers}
 
-\paragraph{The instruments.} In real time \voce{Change instrument} has a tab
-for each provider. \voce{dxFeed} lists the instruments of its order flow and
-those you used last, and takes a symbol written in full as dxFeed names it, a
-futures contract such as \texttt{/ESZ26:XCME}. \voce{Finnhub} lists the
-instruments of Finnhub: with the search empty, the ones you used last and a
-few suggestions; while you type, the matches by family --- stocks, forex,
-crypto --- found by symbol, by name (EUR/USD) or by description (Apple), with
-the exchange on the right. \texttt{Enter} opens the first. An instrument of
-another exchange can be written in full, as Finnhub names it
-(\texttt{KRAKEN:XBTUSD}). Below the list, how many instruments are streaming:
-the free plan follows up to 50 at once.
+\paragraph{The instruments.} In real time \voce{Change instrument} shows them in
+two ways, and remembers the one you choose. \voce{By data feed}: a tab for
+Finnhub, one for dxFeed and one for each data feed of yours. \voce{One list}: the
+instruments of every connected provider together, each with the name of its
+provider next to it --- the same instrument can be there twice, once for each.
+\voce{dxFeed} lists the instruments of its order flow and those you used last,
+and takes a symbol written in full as dxFeed names it, a futures contract such as
+\texttt{/ESZ26:XCME}. \voce{Finnhub} lists the instruments of Finnhub: with the
+search empty, the ones you used last and a few suggestions; while you type, the
+matches by family --- stocks, forex, crypto --- found by symbol, by name
+(EUR/USD) or by description (Apple), with the exchange on the right.
+\texttt{Enter} opens the first. An instrument of another exchange can be written
+in full, as Finnhub names it (\texttt{KRAKEN:XBTUSD}). Below the list, how many
+instruments are streaming: the free plan follows up to 50 at once. The tab of a
+data feed of yours has the symbols of its list, those you wrote yourself first.
 
 \figuraSchermata{0.72}{figure/schermate/view-realtime-symbols.png}
-  {\voce{Change instrument} in real time: a tab for each provider; on
-   Finnhub the last ones used and the suggestions, each with its exchange,
-   and below how many instruments are streaming.}
+  {\voce{Change instrument} in real time, by data feed: on Finnhub the last ones
+   used and the suggestions, each with its exchange, and below how many
+   instruments are streaming.}
   {view-realtime-symbols}
+
+\figuraSchermata{0.72}{figure/schermate/view-realtime-feeds.png}
+  {The same window with \voce{One list}: a data feed of yours and Finnhub together,
+   each instrument with where it comes from. Below, the provider not connected yet.}
+  {view-realtime-feeds}
 
 \paragraph{The chart.} It starts with the history --- the data you have
 downloaded, then the provider's own --- and goes on with the trades as they
@@ -937,15 +966,22 @@ Everything else in the View works as it does with the downloaded data: the
 type and colours of the candles, the drawings, the built-in indicators and
 your Python ones --- recomputed while the candle forms, at most every two
 seconds --- the Volume Profile, the liquidity levels and the heatmap,
-recomputed at each new candle, and, from dxFeed, the footprint, as soon as
-the first trades have arrived. Finnhub sends no order flow: with it the
-footprint is off, and the line at the bottom says why. The
+recomputed at each new candle, and, from dxFeed or from a data feed of yours
+that sends the trades, the footprint, as soon as the first ones have arrived.
+Finnhub sends no order flow: with it the footprint is off, and the line at the
+bottom says why. The
 \pulsantesec{+} adds another instrument in real time to the chart. The
 replay works on what was streamed and on the history: while it runs the
 chart stays at its moment, and when you leave it the candles move again. The
 strategy is not there: its trades are on the downloaded data. For the same
 reason \pulsantesec{Code it with the agent} is off: the agent works on
 downloaded instruments.
+
+\figuraSchermata{1.0}{figure/schermate/view-realtime-feed.png}
+  {The footprint of an instrument in real time from a data feed of yours, at one
+   minute. The bars before the connection come from the trades the site gave for
+   the hours before.}
+  {view-realtime-feed}
 
 \paragraph{Downloading what you follow.} \pulsante{Download}, the arrow in
 the bar at the top, saves what the stream has given you. At the top of the
@@ -957,11 +993,11 @@ window you choose where.
     bars added to the one you have. A gap between the two is filled from the
     providers of the system, and the whole is checked on the bars they have in
     common; the window says how it went, timeframe by timeframe, or why not.
-    From dxFeed it can bring the order flow too --- the footprint and the book
-    recorded while you watched --- into files of their own. Finnhub and dxFeed
-    record into separate folders; their candles end up in one file per
-    timeframe, the second provider appended after the last bar of the first,
-    checked on the returns they have in common. The timeframes in seconds are
+    From dxFeed and from a data feed of yours it can bring the order flow too ---
+    the footprint and the book recorded while you watched --- into files of their
+    own. The providers record into separate folders; their candles end up in one
+    file per timeframe, the second provider appended after the last bar of the
+    first, checked on the returns they have in common. The timeframes in seconds are
     the bars recorded while you watched: it is how a strategy that decides
     every few seconds gets its data (\vediSez{run-timeframe}).
   \item[\voce{A file on this computer}] A \file{.zip} for other uses, to open
@@ -998,8 +1034,9 @@ that the volume of the candles does not drop where the stream begins.
 
 Besides \voce{Candles} and \voce{Footprint}, the type of chart offers three
 ways to look at the orders that are waiting. They work on an instrument
-streaming from dxFeed, and on the downloaded data that have a book --- a file
-you uploaded or a download from dxFeed (\vediSez{data-orderbook}). Where there
+streaming from dxFeed or from a data feed of yours that sends the book, and on
+the downloaded data that have one --- a file you uploaded, a download from
+dxFeed or from your feed (\vediSez{data-orderbook}). Where there
 is no book they are greyed out, and say why.
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
@@ -1045,8 +1082,8 @@ is no book they are greyed out, and say why.
 \voce{Market book} and \voce{Liquidity map} have no indicators or drawings;
 all three work in the replay. On downloaded data, outside the replay, they
 show the book at the end of the data. A book exists only while the instrument
-is followed: Lyra records it while you watch, and a period it did not see is
-shown as a gap. None of them sends orders: they are there to be read.
+is followed: Lyra records it while you watch, and a period it did not see --- the
+View closed, the connection lost --- is shown as a gap. None of them sends orders: they are there to be read.
 
 \begin{nota}{When the order flow does not come}
 dxFeed does not say \enquote{this is not in your subscription}: it stays
@@ -1057,7 +1094,9 @@ of those and of currencies; futures need an account of your own. With an
 account: the market may be closed, or the subscription may not include those
 data. With quotes arriving but no trades: the market is probably closed, and
 the footprint starts with the first trade. If the data arrive later, the
-View draws them.
+View draws them. The same holds for a data feed of yours, with the words the site
+itself wrote when it wrote any: a symbol it does not know, a key that has
+expired.
 \end{nota}
 
 \subsection{Events on the time axis}\label{sez:view-events}

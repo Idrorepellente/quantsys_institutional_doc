@@ -54,6 +54,19 @@ ancora di \cod{'core'} e \cod{'full'}: sono nomi che non si possono più
 ottenere. Chi cerca di capire perché la pagina \percorsoHTTP{/ensemble/core} dà
 \cod{404} lo trova qui.
 
+\subsection{I cicli di una strategia}\label{sez:cicli}
+
+Un ciclo va da quando la strategia apre un simbolo a quando lo richiude, con tutti
+gli ordini che stanno in mezzo. Il netto è il denaro che gli ordini hanno mosso,
+meno le commissioni: spread e slippage sono già nel prezzo eseguito. I cicli
+seguono la stessa cucitura della curva fuori campione, un fold dopo l'altro, e
+quindi la proprietà da controllare è una sola: \textbf{la loro somma, compresi
+quelli ancora aperti, è il guadagno della curva}. Prima si appaiavano ordini di
+fold diversi e i costi si contavano due volte. Il conto sta in
+\file{reporting/cicli.py}; il walk-forward li scrive accanto all'equity
+(\file{wf\_<nome>\_oos\_cycles.parquet}), e un risultato che non li ha mostra la
+sezione dal backtest successivo.
+
 \subsection{SPY accanto a uno stream}\label{sez:spy-stream}
 
 Il grafico dell'equity di uno stream e quello di un ensemble hanno la stessa

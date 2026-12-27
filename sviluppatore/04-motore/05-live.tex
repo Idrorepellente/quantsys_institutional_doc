@@ -87,8 +87,8 @@ cambierebbe dimensione per il solo fatto di essere stato riavviato.
 
 \subsection{I broker}
 
-L'interfaccia è \simbolo{live.broker.LiveBroker}, la stessa classe che
-\pkgPorte{} ri-esporta come porta \simbolo{Broker}. Le implementazioni
+L'interfaccia è \simbolo{live.broker.LiveBroker}, una classe astratta: il motore
+live conosce solo quella. Le implementazioni
 attuali coprono MetaTrader~5 (\file{live/brokers/mt5.py}), l'esecuzione su
 carta e un broker di prova con il tempo accelerato --- quest'ultimo serve alla
 pagina di simulazione, che fa passare una giornata di mercato in pochi
@@ -100,7 +100,7 @@ Brokers e la sua pagina sono stati tolti: \simbolo{make\_broker} rifiuta
 \cod{ibkr} con un messaggio che indica MT5 o il broker su carta, e un runner
 salvato con IBKR resta nell'elenco ma non si avvia né si salva finché non gli
 si sceglie un broker disponibile (\cod{BROKER\_NON\_DISPONIBILI} e
-\simbolo{broker\_non\_disponibile} in \file{dashboard/live\_runners.py}).
+\simbolo{broker\_non\_disponibile} in \file{dashboard/runner/broker.py}).
 \end{nota}
 
 Oltre ai metodi obbligatori, cinque \emph{ganci} con un default innocuo:
@@ -150,7 +150,7 @@ Il broker di prova non ha più un percorso suo. Prima
 \cod{demo=(broker == "test")} portava a un motore con un solo allocatore e i
 default di libreria, non agli stream come nel backtest: TEST provava una
 macchina che nessun runner vero usava. Ora \cod{SimulazioneTest}
-(\file{dashboard/live\_test.py}) costruisce il motore con
+(\file{dashboard/runner/simulazione.py}) costruisce il motore con
 \cod{live.runner.build\_engine\_from\_config}, come ogni runner: stessi
 stream, parametri, dati extra e semina dal backtest
 (\file{tests/prova\_broker\_test.py}).
@@ -276,9 +276,57 @@ stesso file tiene i nomi dei simboli che
 l'abbinamento automatico non trova (\voce{MetaTrader 5 · Symbols} sulla
 pagina Live; \simbolo{leggi\_nomi\_simboli} controlla le righe al
 salvataggio, \simbolo{cfg\_mt5()} li passa come \cod{simboli}); all'avvio
-\simbolo{\_annota\_nomi\_broker} scrive nel registro quanti simboli del
+\simbolo{diario.nomi\_sul\_broker} scrive nel registro quanti simboli del
 runner il broker ha, con che nome, e quali no.
 \end{attenzione}
+
+\subsection{Quale simbolo del broker è l'asset}\label{sez:live-nomi}
+
+Ogni broker scrive i nomi a modo suo (\cod{EURUSD.r}, \cod{AAPL.US},
+\cod{\#AAPL}), e la stessa sigla su un'altra borsa è un'altra società: MRK a New
+York è Merck~\&~Co., MRK.ETR a Francoforte è Merck~KGaA. Prima si prendeva la sigla
+con il suffisso più corto, e un ordine poteva partire su un'altra azienda.
+\file{live/brokers/mt5\_nomi.py} accetta un simbolo solo se passa tre controlli:
+
+\begin{enumerate}
+  \item il \emph{nome}: la sigla di \Lyra{} con un prefisso o un suffisso;
+  \item la \emph{valuta} dei dati di \Lyra, che scarta le altre borse;
+  \item i \emph{movimenti}: per azioni ed ETF le chiusure giornaliere del broker
+        devono muoversi come quelle di \Lyra. Due società diverse non lo fanno.
+\end{enumerate}
+
+\noindent
+Se nessuno passa, l'asset non si negozia su quel broker e il registro dice
+perché. Un nome scritto a mano in \voce{Symbols} vale così com'è. Finché mancano i
+dati per il terzo controllo la scelta è provvisoria, e si riprova. La dimensione di
+un ordine usa la valuta in cui il simbolo è quotato.
+
+\subsection{Un runner per conto, e che cosa succede quando \Lyra{} si chiude}\label{sez:live-una-sola}
+
+Due copie di \Lyra{} aperte sullo stesso computer --- una installata e una dal
+codice --- non vedono l'una i runner dell'altra, e lo stesso runner acceso in tutte e
+due comprerebbe due volte. \file{live/blocco\_conto.py} tiene un blocco del
+sistema operativo su un file con il nome del conto, in
+\file{\textasciitilde/.lira/accounts}, uguale per ogni copia: un secondo runner con
+ordini veri sullo stesso conto non parte. Se \Lyra{} si chiude male il blocco lo
+toglie il sistema: non restano mai conti bloccati da un programma che non c'è più.
+L'app installata, avviata due volte, porta davanti la finestra già aperta
+(\file{electron/istanza\_unica.js}).
+
+Un runner gira dentro \Lyra{}, e finisce con lei. Le posizioni no: restano sul
+conto, e gli stop e i take profit li guardava \Lyra, al broker non ci sono. Quindi:
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[Prima di chiudere] Con un runner acceso la finestra chiede conferma e dice
+    quali posizioni resterebbero senza nessuno che le guardi; con ordini veri il
+    computer non va in sospensione; se il server cade un avviso lo dice subito
+    (\file{electron/runner\_accesi.js}).
+  \item[Dopo] Finché un runner su un conto è acceso, nella sua cartella c'è
+    \file{acceso.json}: chi si ferma da sé lo toglie, chi muore con \Lyra{} lo
+    lascia. Alla riapertura è un runner \emph{interrotto}
+    (\file{dashboard/runner/interrotti.py}): lo dicono la pagina Live, la
+    campanella e, per gli ordini veri, una finestra. Non riparte da solo.
+\end{description}
 
 \subsection{Simulazione o ordini reali}\label{sez:live-ordini-reali}
 
@@ -286,7 +334,7 @@ Un runner su un broker vero parte in simulazione: \cod{dry\_run} vero, il
 motore calcola gli ordini e non li invia. Gli ordini reali richiedono tre
 cose insieme, e nessuna basta da sola:
 
-\begin{codiceInterno}{python}{Quando un runner invia davvero}{dashboard/live\_runners.py:224}
+\begin{codiceInterno}{python}{Quando un runner invia davvero}{dashboard/runner/broker.py:123}
 def ordini_reali(runner: dict) -> bool:
     r = runner or {}
     return (str(r.get("broker") or "") in BROKER_REALI
@@ -299,20 +347,18 @@ def ordini_reali(runner: dict) -> bool:
 manchi --- e la conferma la scrive solo una richiesta che la porta:
 \cod{confirm\_real\_orders} quando si salva il runner, \cod{confirm} quando
 si cambia modalità. L'avvio di un runner con ordini reali chiede a sua volta
-\cod{confirm\_real}. Le rotte \percorsoHTTP{/api/live/*}, rimaste per le
-prove da script, su un broker vero girano sempre in simulazione: gli ordini
-reali passano solo dai runner, dove ci sono conferma, registro e kill-switch
-salvato.
+\cod{confirm\_real}. Gli ordini reali passano solo dai runner, dove ci sono
+conferma, registro e kill-switch salvato.
 
 \subsubsection{La conferma è legata a un conto}
 
-Al primo avvio dopo una conferma, \simbolo{\_prepara\_conto} scrive in
+Al primo avvio dopo una conferma \file{dashboard/runner/verifica\_conto.py} scrive in
 \file{data/runners/<id>/account.json} la chiave del conto
 (\simbolo{chiave\_conto()}: broker, server per MT5, numero) insieme a
 \cod{real\_orders\_confirmed\_at}. Agli avvii successivi con la stessa
-conferma un conto diverso ferma l'avvio (\simbolo{\_NonParte}); a ogni ciclo
-\simbolo{\_controlla\_conto} confronta di nuovo l'identità e, se è cambiata,
-ferma il runner prima del ciclo (\simbolo{\_Fermo}) senza toccare gli
+conferma un conto diverso ferma l'avvio (\simbolo{Fermo}); a ogni ciclo
+\simbolo{controlla} confronta di nuovo l'identità e, se è cambiata,
+ferma il runner prima del ciclo senza toccare gli
 ordini del conto nuovo. Una conferma nuova lega il runner al conto del
 prossimo avvio (\simbolo{legame\_valido()}). Senza identità
 (\cod{account\_identity()} a \cod{None}), o con \file{account.json}
@@ -416,8 +462,8 @@ categorie che i componenti dichiarano (\vediSez{nuova-fonte}). Su MT5
 il runner le tiene aggiornate con \simbolo{live.dati.ManutenzioneDati}.
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
-  \item[All'avvio, il piano] \simbolo{fonti.piano} legge la manutenzione dei
-    componenti (\file{core/maintenance.py}) e ne ricava, per ogni categoria,
+  \item[All'avvio, il piano] \simbolo{piano\_dati.piano} legge la manutenzione dei
+    componenti (\file{live/manutenzione.py}) e ne ricava, per ogni categoria,
     chi la legge, la cadenza più stretta fra le loro (un solo dato scaduto
     basta a sbagliare il calcolo), i simboli, la fonte e la chiave che le
     manca. Il registro riceve una riga per categoria, di tipo
@@ -437,12 +483,13 @@ il runner le tiene aggiornate con \simbolo{live.dati.ManutenzioneDati}.
 \end{description}
 
 \noindent
-Le scadenze non sono più quelle di \simbolo{\_Scadenze} (giorni dall'avvio,
-azzerati a ogni riavvio, il download nel ciclo): stanno in
+Le scadenze non sono più giorni dall'avvio, azzerati a ogni riavvio, con il
+download nel ciclo: stanno in
 \file{data/.aggiornamenti.json}, comuni a tutti i runner --- dal vivo in
 \file{data/live/.aggiornamenti.json}, perché le righe nuove vanno in
 \file{data/live} e non nei file dei backtest (\vediSez{live-dati-vivo}). La
-simulazione TEST conserva le sue, sul tempo simulato.
+simulazione TEST conserva le sue, sul tempo simulato (\simbolo{Scadenze} in
+\file{dashboard/runner/cadenza.py}).
 
 \subsubsection{I dati extra delle strategie}
 
@@ -541,8 +588,9 @@ serie datata vi si allinea.
 
 Su MT5 il runner non legge più i file del deposito com'erano: si
 procura le barre che i suoi componenti dichiarano. Il codice sta in
-\file{live/contesto/}; il punto d'ingresso è la classe \simbolo{ContestoLive}
-di \file{contesto.py}.
+\file{live/contesto/}, con la classe \simbolo{ContestoLive} di
+\file{contesto.py} come ingresso; il deposito e i provider in
+\file{data/barre/fonti/}, le regole sulle sedute in \file{data/barre/tempo.py}.
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
   \item[Chi chiede che cosa] Una \simbolo{Richiesta} è simbolo, timeframe,
@@ -595,9 +643,8 @@ di \file{contesto.py}.
 \end{description}
 
 \noindent
-Il runner prepara il contesto prima del primo ciclo
-(\simbolo{\_prepara\_contesto}, con l'avanzamento sulla scheda e lo Stop
-ascoltato) e lo aggiorna a ogni ciclo. \simbolo{riassunto} dà al registro
+Il runner prepara il contesto prima del primo ciclo (con l'avanzamento sulla
+scheda e lo Stop ascoltato) e lo aggiorna a ogni ciclo. \simbolo{riassunto} dà al registro
 una riga per timeframe --- serie complete, fonti, serie corte con il
 perché --- di tipo \cod{data}.
 
@@ -621,9 +668,10 @@ finisce.
         salvata in \file{stream\_<nome>.json}: circa un anno di barre
         giornaliere prima del primo avvio (\cod{REPLAY\_GIORNI} per
         timeframe). Quando il tratto da rigiocare supera quattro volte quella
-        lunghezza, l'ancora avanza: un nuovo fold. Il motore lascia
-        \cod{stato\_finale} (uscite, metadati dei segnali, covarianze,
-        ultima barra) e lo stream riparte da lì.
+        lunghezza, l'ancora avanza: un nuovo fold. Il motore lascia il suo
+        stato finale, la \simbolo{Corsa} (portafoglio, uscite, rischio, metadati
+        dei segnali, covarianze), e lo stream la continua: dalla barra dopo
+        chiama gli stessi passi (\vediSez{barra}).
   \item \textbf{Il passo.} A ogni barra chiusa nuova: uscite sui massimi e
         minimi della barra (non quelle aperte nella barra stessa),
         valutazione, il PnL per asset class passato a
@@ -711,7 +759,7 @@ Le barre del broker restano nella cache del contesto e non nella copia di
 rettifiche per i dividendi, e il file di un asset ha una sola provenienza.
 
 \paragraph{L'ambito.} È del thread, non del processo: lo apre il runner
-(\simbolo{vivo.ambito}, in \simbolo{live\_runners.start} e in
+(\simbolo{vivo.ambito}, in \file{dashboard/runner/avvio.py} e in
 \file{scripts/run\_live.py}) e lo passa ai thread che lancia --- gli
 aggiornamenti delle categorie e delle porte, lo stress --- con
 \simbolo{vivo.con\_ambito}. Fuori, un backtest, una pagina, uno script vedono
@@ -943,7 +991,7 @@ simulazione non cancella le strategie sospese della modalità reale.
         (prelievo). Con l'equity non leggibile all'avvio non parte.
   \item Un conto chiuso non impedisce l'avvio: il runner parte in sola
         chiusura (il \simbolo{RiskManager} riparte chiuso, ogni peso è
-        zero), chiude e a conto piatto (\simbolo{\_posizioni\_aperte}) si
+        zero), chiude e a conto piatto (\simbolo{posizioni\_aperte}) si
         ferma; in sola chiusura nessun errore lo ferma. L'elenco dei runner
         segnala la sola chiusura (\cod{close\_only}) solo se il conto chiuso
         è quello della conferma attuale; altrimenti \cod{killed\_unbound}.
@@ -989,9 +1037,7 @@ Ogni runner gira in un thread suo, con un proprio event loop
 (\vediSez{orderflow-vivo}) --- ne vogliono uno, e un thread che non è il
 principale non ne ha. Fermato il runner, gli ordini di Lyra ancora aperti si
 cancellano (con ordini reali, sul conto verificato), il collegamento al
-broker si chiude e il loop con lui. Il ciclo singolo di
-\cod{/api/live/run\_cycle} fa lo stesso: apre il proprio loop e alla fine lo
-chiude, con il collegamento.
+broker si chiude e il loop con lui.
 
 \begin{itemize}
   \item \textbf{Un avvio solo.} \simbolo{start} tiene un lucchetto dai

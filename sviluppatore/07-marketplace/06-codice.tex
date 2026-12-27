@@ -154,7 +154,7 @@ nome deve scegliere l'elenco giusto, o l'analisi rifiuterà mezza libreria.
 \file{core/sandbox.py} decide quale codice è degli artefatti e lo controlla
 prima che giri: un file cambiato si ricontrolla, e l'esito è ricordato su
 disco per impronta e versione delle regole. Per il codice comprato c'è anche
-il registro della provenienza. L'installatore (\file{dashboard/marketplace\_install.py}) è l'unico punto
+il registro della provenienza. L'installatore (\file{dashboard/marketplace/installazione.py}) è l'unico punto
 d'ingresso: pagina dell'artefatto, client del marketplace
 (\rotta{POST}{/api/market/install/<id>}, che prima scriveva i file in una
 cartella il cui nome veniva dalla richiesta), installazione per

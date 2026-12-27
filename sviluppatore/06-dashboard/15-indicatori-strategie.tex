@@ -40,7 +40,7 @@ decisione, e si calcola sempre, nel backtest come nel live.
 \rigaTenue
 \file{data/footprint.py} & \simbolo{leggi} con i mesi in memoria
   (\simbolo{\_leggi\_mese}) e la cache del live (\simbolo{radici\_vive}). \\
-\file{dashboard/indicator\_runtime.py} & \simbolo{esegui} ed \simbolo{Esito},
+\file{core/indicator\_runtime.py} & \simbolo{esegui} ed \simbolo{Esito},
   \cod{export}/\cod{param}, \simbolo{prova\_causalita},
   \simbolo{exports\_dichiarati}, \simbolo{params\_dichiarati},
   \simbolo{usa\_order\_flow}. \\
@@ -51,10 +51,10 @@ decisione, e si calcola sempre, nel backtest come nel live.
 \file{data/vivo\_debug.py} & \simbolo{Registrazione}, la lettura per View e
   pagina Data, la cancellazione. \\
 \rigaTenue
-\file{backtest/engine.py}, \file{live/stream\_live.py} & Il contesto intorno
+\file{backtest/barra/decisione.py}, \file{live/stream\_live.py} & Il contesto intorno
   a ogni \simbolo{generate\_signals}; nello stream anche il registro di
   debug. \\
-\file{dashboard/genetic.py}, \file{genetic/export.py} & Una primitiva per
+\file{dashboard/genetica/primitive.py}, \file{genetic/export.py} & Una primitiva per
   ogni valore esportato; \file{gp\_primitives.py} sul runtime vero. \\
 \bottomrule
 \end{tabular}
@@ -143,8 +143,7 @@ barre, non secondi: è la natura del codice vettoriale.
 \subsection{Il runtime: export, param, la prova di causalità}
 
 \simbolo{esegui} è l'unico punto che esegue il codice di un indicatore: la
-View (\simbolo{run\_indicator}), la genetica (\simbolo{extract\_primitive}),
-le strategie. Restituisce un \simbolo{Esito}: disegni, stampe, note del
+View (\simbolo{run\_indicator}), la genetica, le strategie. Restituisce un \simbolo{Esito}: disegni, stampe, note del
 sistema (l'order flow che manca), \cod{exports}, \cod{tipi}, \cod{params}.
 \cod{export(v, nome)} allinea il valore alle candele e lo classifica: booleano
 se la serie è \cod{bool}, numero altrimenti (testo convertibile compreso);
@@ -218,7 +217,7 @@ errore nel suo codice, un timeframe che la strategia non dichiara. Il motore
 ferma il backtest al primo, con il messaggio (non aspetta tre barre come per
 gli altri errori: non cambierebbe). Lo stream lo scrive fra gli avvisi della
 barra. \file{core/analisi\_codice/regole.py} mette il modulo nell'SDK del
-codice degli artefatti; la verifica dell'agente (\simbolo{\_indicatori\_letti}) controlla
+codice degli artefatti; la verifica dell'agente (\simbolo{indicatori\_letti}) controlla
 che gli indicatori letti esistano con gli export chiesti.
 
 \subsection{L'order flow nel live}
@@ -283,7 +282,7 @@ Nello stream:
     uscite della barra) e il salvataggio, al più il 3\% del tempo (un
     registro grande costa a riscriverlo);
   \item \simbolo{GestoreStream.chiudi}, chiamata alla fermata del runner
-    (\file{live\_runners.py}) e di \file{scripts/run\_live.py}: l'ultima
+    (\file{runner/sessione.py}) e di \file{scripts/run\_live.py}: l'ultima
     parte su disco.
 \end{itemize}
 
@@ -328,7 +327,7 @@ richieste; il resto (frecce, disegni, replay) non cambia.
 
 \subsection{La genetica}
 
-\simbolo{\_indicator\_list} dà un mattone per ogni valore esportato,
+\simbolo{primitive.elenco} dà un mattone per ogni valore esportato,
 \cod{ind\_<nome>} per il principale e \cod{ind\_<nome>:<export>} per gli
 altri (\simbolo{chiave\_indicatore} li separa); un vero/falso vale 1/0.
 \simbolo{\_features\_for} esegue ogni indicatore una volta con l'asset e il
@@ -339,8 +338,8 @@ vero attraverso la cache del contesto (un calcolo per asset, causalità
 compresa). Le strategie generate prima continuano con il loro file.
 
 \noindent
-\simbolo{extract\_primitive} dà un vero/falso dell'order flow come 0/1 senza
-NaN anche su S1, dove \cod{hm} e \cod{fp} non ci sono.
+Un vero/falso dell'order flow vale 0/1, senza NaN, anche su S1, dove \cod{hm} e
+\cod{fp} non ci sono.
 
 \subsection{Le prove}
 

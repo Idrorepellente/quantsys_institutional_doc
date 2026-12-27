@@ -37,19 +37,12 @@ FUORI = {"electron", "static", "templates", "__pycache__"}
 # di AREE (dashboard/routes/__init__.py); le estensioni ui_ext_* dopo i
 # blueprint, in ordine alfabetico come le carica create_app(); in fondo le
 # due rotte che scripts/run_dashboard.py aggiunge per l'accesso locale.
-BLUEPRINT = ["studio.py", "community.py", "marketplace_routes.py",
-             "agent.py", "obiettivo/rotte.py", "fedelta_manuale.py",
-             "genetic.py", "auth.py"]
-IN_FONDO = ["accesso_locale.py"]
+SEZIONI = [("studio/", "studio"), ("community/", "community"), ("agente/", "agent"),
+           ("obiettivo/", "agent"), ("fedelta_manuale.py", "fedelta_manuale"),
+           ("genetica/", "genetic")]
+IN_FONDO = ["auth.py", "accesso_locale.py"]
 
 TITOLI = {
-    "studio.py": "studio.py --- blueprint \\cod{studio}",
-    "community.py": "community.py --- blueprint \\cod{community}",
-    "marketplace_routes.py": "marketplace\\_routes.py --- sul blueprint \\cod{community}",
-    "agent.py": "agent.py --- blueprint \\cod{agent}",
-    "obiettivo/rotte.py": "obiettivo/rotte.py --- sul blueprint \\cod{agent}",
-    "fedelta_manuale.py": "fedelta\\_manuale.py --- blueprint \\cod{fedelta\\_manuale}",
-    "genetic.py": "genetic.py --- blueprint \\cod{genetic}",
     "auth.py": "auth.py --- dentro \\cod{init\\_auth(app)}",
     "accesso_locale.py": "accesso\\_locale.py --- dentro \\cod{proteggi(app)}, all'avvio locale",
 }
@@ -57,7 +50,7 @@ ESTENSIONI = {
     "barre_live": "barre del live", "cartella": "la cartella di Lyra",
     "datafeed": "il feed dell'order flow", "esporta": "esportazione",
     "import": "Import di Studio", "obsolete": "strategie obsolete",
-    "stream_vuoti": "stream vuoti",
+    "stream_vuoti": "stream vuoti", "studio_fonti": "le fonti dei dati in Studio",
 }
 
 
@@ -76,6 +69,9 @@ def titolo(nome: str) -> str:
     if nome.startswith("routes/"):
         area = nome[len("routes/"):-3]
         return f"{esc(nome)} --- area \\cod{{{esc(area)}}}"
+    for sezione, blueprint in SEZIONI:
+        if nome.startswith(sezione):
+            return f"{esc(nome)} --- blueprint \\cod{{{esc(blueprint)}}}"
     if nome.startswith("ui_ext_"):
         chi = nome[len("ui_ext_"):-3]
         coda = f", {ESTENSIONI[chi]}" if chi in ESTENSIONI else ""
@@ -164,7 +160,8 @@ def main() -> int:
     ]
     totale = 0
     estensioni = sorted(n for n in per_file if n.startswith("ui_ext_"))
-    ordine = aree(radice) + BLUEPRINT + estensioni + IN_FONDO
+    blueprint = [n for sezione, _bp in SEZIONI for n in sorted(per_file) if n.startswith(sezione)]
+    ordine = aree(radice) + blueprint + IN_FONDO[:1] + estensioni + IN_FONDO[1:]
     ordinati = ordine + sorted(set(per_file) - set(ordine))
     for nome in ordinati:
         voci = per_file.get(nome)

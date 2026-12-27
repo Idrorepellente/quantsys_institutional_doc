@@ -34,12 +34,11 @@ computer.
 
 \begin{attenzione}{Un ambiente di prima va aggiornato}
 \file{requirements.txt} cambia con le versioni, e una libreria che manca
-dall'ambiente manca dall'app. L'esempio vero: \pkg{MetaTrader5} era fra le
-righe facoltative, la build riusciva lo stesso e le copie installate non
-potevano usare un conto vero. Ora è un requisito (solo su Windows, dove il
-pacchetto esiste) e senza la build si ferma. Dopo ogni \cod{git pull}, prima
-di costruire, si rilancia \cod{python -m pip install -r requirements.txt}: se
-non è cambiato niente dura pochi secondi.
+dall'ambiente manca dall'app: è successo con \pkg{MetaTrader5} e con quella dei
+dati di Dukascopy, e la build riusciva lo stesso. Ora la build controlla che ci
+siano tutte e, se ne manca una, si ferma e la nomina. Dopo ogni \cod{git pull},
+prima di costruire, si rilancia \cod{python -m pip install -r requirements.txt}:
+se non è cambiato niente dura pochi secondi.
 \end{attenzione}
 
 \begin{nota}{«L'esecuzione di script è disabilitata nel sistema»}
@@ -64,10 +63,20 @@ cd ..\..
 
 \noindent
 \cod{npm ci} installa esattamente le versioni scritte in
-\file{dashboard/electron/package-lock.json}: Electron~31, electron-builder
+\file{dashboard/electron/package-lock.json}: Electron~45, electron-builder
 24.13.3 ed electron-updater 6.8.11. Le stesse su ogni computer, a differenza
 di \cod{npm install}, che può prendere versioni più nuove e riscrivere il
 file.
+
+\begin{nota}{Il \file{package.json} si allinea da sé}
+Quel file porta la versione dell'app e la fonte degli aggiornamenti, che sono tue:
+per questo non arriva con gli aggiornamenti del codice. Ma il codice gli chiede
+una versione di Electron e l'elenco dei file da impacchettare. Prima di ogni build
+\file{build/guscio.py} li scrive lui, installa ciò che manca e lo dice in una
+riga, per esempio \cod{package.json: Electron \textasciicircum{}31.0.0}
+\cod{-> \textasciicircum{}45.8.2}. Ricordati di mettere nel commit
+\file{package.json} e \file{package-lock.json}.
+\end{nota}
 
 \begin{attenzione}{\cod{NODE\_ENV=production} toglie lo strumento di build}
 Con quella variabile impostata npm salta le dipendenze di sviluppo, ed

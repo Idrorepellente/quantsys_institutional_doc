@@ -17,6 +17,8 @@
 #                         Documentazione: User guide, guide degli artefatti,
 #                         Markdown dell'agente e il loro elenco
 #    make guarda          ricompila a ogni salvataggio
+#    make tabelle APP=…   rigenera dal codice dell'app la mappa dei pacchetti e
+#                         le rotte del riferimento (serve Python 3)
 #    make citazioni APP=… confronta con il codice dell'app le citazioni, le
 #                         righe delle guide del progetto e le guide degli
 #                         artefatti con i loro Markdown (serve Python 3)
@@ -49,7 +51,7 @@ PDF_GUIDE := $(addsuffix .pdf, $(GUIDE))
 SORGENTI := $(shell find comune sviluppatore user rilascio figure -name '*.tex' 2>/dev/null)
 SORGENTI_GUIDE := $(shell find comune artefatti -name '*.tex' 2>/dev/null)
 
-.PHONY: all sviluppatore user utente rilascio guide guide-md sito figure guarda pulisci pulisci-tutto controlla ascii citazioni
+.PHONY: all sviluppatore user utente rilascio guide guide-md tabelle sito figure guarda pulisci pulisci-tutto controlla ascii citazioni
 
 # Il repository dell'app, per `make citazioni', `make guide-md' e `make sito';
 # la cartella del sito, per `make sito'.
@@ -86,8 +88,15 @@ guide-md:
 	@echo "  ==> guide degli artefatti dai Markdown di $(APP)"
 	@python3 strumenti/genera-guide.py $(APP)
 
+# Le due parti generate del riferimento: la mappa dei pacchetti, dai docstring
+# dei loro __init__.py, e le rotte, dai decoratori.
+tabelle:
+	@echo "  ==> mappa dei pacchetti e rotte da $(APP)"
+	@python3 strumenti/genera-mappa.py $(APP)
+	@python3 strumenti/genera-rotte.py $(APP)
+
 # La pagina Documentazione del sito: i PDF di qui, i Markdown dell'agente
-# dall'app (l'elenco e' quello di dashboard/agent_guide.py), src/content/
+# dall'app (l'elenco e' quello di dashboard/agente/guide.py), src/content/
 # documenti.json per la pagina. Riscrive solo i file cambiati.
 sito: all
 	@echo "  ==> documenti per il sito in $(SITO)"
@@ -151,8 +160,8 @@ ascii:
 
 # Il codice citato nelle guide (l'ambiente codiceInterno, «file:riga») e le
 # righe dei file elencati nelle tabelle delle guide e delle prove,
-# confrontati con l'app. La
-# tabella delle rotte si rigenera a parte: python3 strumenti/genera-rotte.py APP.
+# confrontati con l'app. La mappa dei pacchetti e le rotte si rigenerano con
+# `make tabelle'.
 citazioni:
 	@echo "  ==> codice citato"
 	@python3 strumenti/controlla-citazioni.py $(APP)

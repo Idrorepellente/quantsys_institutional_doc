@@ -1,0 +1,5 @@
+figure/tikz/esagonale.tex
+figure/tikz/strangler.tex
+sviluppatore/03-architettura/01-esagonale.tex
+sviluppatore/03-architettura/02-strangler.tex
+sviluppatore/09-riferimento/01-porte.tex

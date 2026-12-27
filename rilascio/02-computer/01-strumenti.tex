@@ -14,8 +14,8 @@ vogliono quattro programmi.
 \rigaTenue
 Python & 3.13, dalla 3.13.7 (non la 3.13.6) &
   Il backend, PyInstaller e gli script di \file{build/}. \\
-Node.js & una LTS, dalla 18 & electron-builder ed Electron. Le prove di questa
-  guida usano la 22. \\
+Node.js & 22, dalla 22.12 & electron-builder ed Electron: Electron~45 non parte
+  con una più vecchia. \\
 \rigaTenue
 Git & una recente & La build prende le librerie iniziali dal repository
   (\vediSez{cosa-si-costruisce}); i commit e i tag delle versioni. \\
@@ -31,7 +31,7 @@ PowerShell & quella di Windows & I comandi di questa guida. \\
         \voce{Windows installer (64-bit)}. Nella
         prima schermata spunta \voce{Add python.exe to PATH}, poi
         \voce{Install Now}.
-  \item \textbf{Node.js}: l'installer della versione LTS da
+  \item \textbf{Node.js}: l'installer della 22 LTS da
         \url{https://nodejs.org}, con le opzioni proposte.
   \item \textbf{Git}: l'installer da \url{https://git-scm.com/download/win},
         con le opzioni proposte.
@@ -42,7 +42,7 @@ PowerShell & quella di Windows & I comandi di questa guida. \\
 
 \begin{codiceInterno}{console}{Ognuno risponde con la sua versione}{}
 python --version      # Python 3.13.x
-node --version        # v22.x.x (o un'altra LTS)
+node --version        # v22.12.0 o successiva
 npm --version
 git --version
 \end{codiceInterno}

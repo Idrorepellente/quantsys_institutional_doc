@@ -21,6 +21,7 @@ make guide-md APP=/percorso/dell/app   # le loro sorgenti, dai Markdown dell'app
 make sito APP=/percorso/dell/app SITO=/percorso/del/sito   # i file della pagina Documentazione
 make figure          # ogni figura TikZ in un PDF ritagliato, per vederla sola
 make controlla       # ASCII nei listati, riferimenti rotti, righe troppo lunghe
+make tabelle APP=/percorso/dell/app     # la mappa dei pacchetti e le rotte del riferimento, dal codice
 make citazioni APP=/percorso/dell/app   # codice citato, righe delle tabelle, guide degli artefatti: contro l'app
 make guarda          # ricompila a ogni salvataggio
 make pulisci         # toglie gli intermedi, tiene i PDF
@@ -123,21 +124,22 @@ nel PDF non lo trova.
 |---|---|
 | `strumenti/controlla-ascii.py` | Trova i caratteri non ASCII nei blocchi di codice, che fermano la compilazione con un messaggio che non dice dove |
 | `strumenti/analizza-log.py` | Dice **quale file** ha prodotto ogni riga troppo lunga: il log di LaTeX non lo dice |
+| `strumenti/genera-mappa.py` | Rigenera la mappa dei pacchetti (quali moduli ha ognuno, e che cosa fanno) dai docstring dei loro `__init__.py` |
 | `strumenti/genera-rotte.py` | Rigenera la tabella delle rotte HTTP leggendo il sorgente del progetto (`dashboard/`, sottocartelle comprese: le aree di `dashboard/routes/`) |
 | `strumenti/controlla-citazioni.py` | Cerca ogni blocco `codiceInterno` nel file dell'app che cita, alla riga detta: OK, SPOSTATO (`--correggi` aggiorna il numero), CAMBIATO, ASSENTE, SENZA FILE |
 | `strumenti/conta-righe.py` | Riconta le righe dei file dell'app elencati nelle tabelle delle guide e delle prove (`--correggi` le riscrive) |
 | `strumenti/genera-guide.py` | Genera le guide degli artefatti dai Markdown dell'app (`--controlla` dice se un PDF è indietro); il convertitore è in `strumenti/md_latex/` |
 | `strumenti/documenti-sito.py` | Mette nel sito la User guide, le guide degli artefatti, i Markdown dell'agente e l'elenco che la pagina Documentazione legge |
 
-La tabella delle rotte nel capitolo di riferimento è **generata**, non
-trascritta. Si aggiorna con:
+Nel capitolo di riferimento la mappa dei pacchetti e la tabella delle rotte sono
+**generate**, non trascritte. Si aggiornano con:
 
 ```
-python3 strumenti/genera-rotte.py /percorso/del/progetto
+make tabelle APP=/percorso/dell/app
 ```
 
-Se i numeri in fondo alla tabella non coincidono con quelli del progetto che
-si ha davanti, la tabella è vecchia.
+Se i numeri in fondo alla tabella delle rotte non coincidono con quelli del
+progetto che si ha davanti, è vecchia.
 
 Il codice citato si controlla con `make citazioni APP=/percorso/del/progetto`.
 Un blocco può accorciare il codice con una riga `...` (o `# [...]`), con i
@@ -197,7 +199,7 @@ make sito APP=/percorso/dell/app SITO=/percorso/del/sito
 scrive i PDF in `public/docs/` (linearizzati con qpdf, se c'è), i Markdown in
 `public/docs/agent/` con le loro cartelle e in uno zip, e l'elenco in
 `src/content/documenti.json`. L'elenco dei Markdown è quello dell'agente,
-letto da `dashboard/agent_guide.py`: una guida nuova entra nella pagina alla
+letto da `dashboard/agente/guide.py`: una guida nuova entra nella pagina alla
 prossima esportazione. Un file uguale a quello che c'è non si riscrive.
 
 ## Tre regole per chi scrive

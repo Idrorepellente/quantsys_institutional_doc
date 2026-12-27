@@ -26,16 +26,16 @@ sulle stesse barre del live.
     (\simbolo{script\_config\_helper.\_resolve\_end\_date}): i caricatori
     tagliano a quell'istante, e con «oggi» le barre intraday di oggi
     restavano fuori. La fine effettiva la decide l'ultima barra comune ai
-    simboli (\simbolo{run\_walkforward.\_compute\_effective\_range}). Prima
+    simboli (\simbolo{periodo.comune} in \file{execution/walkforward/}). Prima
     era oggi meno sette giorni, «per il ritardo di yfinance»: la settimana
     tolta escludeva sempre i dati più recenti, cioè i giorni del live.
   \item[L'ora] Per un timeframe intraday una fine senza ora diventa
     \cod{23:59:59} di quel giorno, e la fine di ogni fold conserva l'ora
-    (\simbolo{\_istante\_str}: la data sola se è mezzanotte, come sempre per
+    (\simbolo{istante\_str}: la data sola se è mezzanotte, come sempre per
     il giornaliero). Prima un fold intraday si fermava alla mezzanotte del
     suo ultimo giorno.
   \item[Il benchmark] accorcia la fine solo se finisce più di tre giorni
-    prima dei simboli operativi (\cod{BENCHMARK\_RITARDO\_MAX}): è un
+    prima dei simboli operativi (\cod{RITARDO\_DEL\_BENCHMARK}): è un
     download vecchio. SPY intraday chiude alle 21 UTC e i cambi alle 22, e
     ogni sera il backtest di una strategia sui cambi perdeva l'ultimo tratto.
   \item[Il fold di coda] Con le frazioni di default l'ultimo \perc{5} del

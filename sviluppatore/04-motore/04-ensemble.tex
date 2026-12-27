@@ -21,7 +21,7 @@ una volatilità obiettivo comune prima di essere pesato.
 
 Il mattone è uno solo, e serve sia al backtest sia all'operatività dal vivo:
 
-\begin{codiceInterno}{python}{Il mattone comune}{reporting/ensemble.py:357}
+\begin{codiceInterno}{python}{Il mattone comune}{reporting/ensemble.py:355}
     def _vol_trailing(self, returns: pd.Series) -> pd.Series:
         """Vol annualizzata TRAILING e NON shiftata: il valore a t usa le
         osservazioni fino a t INCLUSO.
@@ -183,7 +183,7 @@ Ogni overlay attivo produce un moltiplicatore in $(0,1]$ calcolato dal
 PnL \emph{base}, cioè da quello prima di qualunque overlay. I moltiplicatori
 si moltiplicano fra loro.
 
-\begin{codiceInterno}{python}{L'applicazione degli overlay}{reporting/ensemble.py:607}
+\begin{codiceInterno}{python}{L'applicazione degli overlay}{reporting/ensemble.py:605}
         # Overlay di esposizione CAUSALI (ortogonali al weighting_mode e componibili
         # fra loro). Ogni overlay attivo produce un moltiplicatore in (0,1] calcolato
         # dal PnL/stream BASE (=> ordine-indipendente); l'esposizione finale e' il

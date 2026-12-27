@@ -45,13 +45,15 @@ codice degli indicatori che una strategia genetica si porta dietro. La
 \freccia{} \cod{default}: prima come gira, poi da dove viene, poi che dati
 chiede. In \voce{Run backtest} la scheda la scrive in alto a sinistra, al
 posto di \enquote{Strategy}, con un colore per categoria e un alone leggero;
-gli altri ruoli restano in basso. La pagina Live e gli elenchi la leggono da
-\rotta{GET}{/api/roles}.
+gli altri ruoli restano in basso. Le rotte degli elenchi (strategie, progetti,
+runner) li danno con ogni voce.
 
 \subsection{Il data feed}
 
 \file{data/datafeed/} è la porta che riceve l'order flow dal vivo e lo
-scrive dove il backtest lo legge. Il fornitore, nella beta, è dxFeed:
+scrive dove il backtest lo legge. Il fornitore che l'app conosce è dxFeed; altri
+li descrive l'utente (\vediSez{feed-utente}), e le barre le scrivono le stesse
+funzioni:
 
 \begin{longtable}{@{}L{42mm}L{96mm}@{}}
 \toprule
@@ -77,8 +79,11 @@ scrive dove il backtest lo legge. Il fornitore, nella beta, è dxFeed:
 \file{vivo.py} & Dentro un runner: \simbolo{piano} traduce i bisogni dei
   componenti nelle sottoscrizioni (simbolo dxFeed, passo e barra di base,
   da dove riprendere la storia), \simbolo{avvia} e \simbolo{ferma} il
-  collegamento condiviso, \simbolo{aggiorna\_footprint} e
-  \simbolo{aggiorna\_libro} scrivono le barre chiuse. \\
+  collegamento condiviso. \\
+\file{barre\_vive.py} & Le barre chiuse del footprint e i minuti del libro, scritti
+  come li ha il deposito: per dxFeed e per i feed dell'utente. \\
+\file{smistamento.py} & Da quale feed arriva l'order flow di ogni asset
+  (\vediSez{feed-utente}). \\
 \file{abbonamenti.py} & La porta condivisa del processo: un collegamento
   solo, usato dai runner e dalla View del tempo reale
   (\vediSez{tempo-reale-dx}), che non si tolgono le sottoscrizioni a

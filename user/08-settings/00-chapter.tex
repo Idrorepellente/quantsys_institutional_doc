@@ -18,8 +18,9 @@ Without data, every page of the application is empty. It is the first thing
 to do after installing.
 
 The page is one long column of sections, with their index on the left ---
-\voce{Market data}, \voce{Your files}, \voce{Data categories},
-\voce{Real-time feeds}, \voce{Live data}, \voce{Storage and jobs} --- which
+\voce{Market data}, \voce{Your files}, \voce{Your data feeds},
+\voce{Data categories}, \voce{Real-time feeds}, \voce{Live data},
+\voce{Storage and jobs} --- which
 marks the section you are reading and takes you to another with a click; on a
 narrow window the index becomes a strip at the top. Each section says in one
 line what it is for, and \voce{How it works}, under the title, opens the rest
@@ -36,7 +37,8 @@ You choose three things and press \pulsante{Download}:
 
 \begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
   \item[\campo{Provider}] Where to get them from: Yahoo Finance, Polygon,
-    Dukascopy (currencies only) or dxFeed (futures and order flow). Polygon
+    Dukascopy (currencies only), dxFeed (futures and order flow), or a data
+    feed you added yourself (\vediSez{data-feeds}). Polygon
     needs a key of your own (\vediSez{data-keys}); dxFeed needs the connection
     of the \voce{Real-time feeds} section (\vediSez{data-realtime}).
   \item[\campo{Timeframe}] The time step. The same instrument can exist at
@@ -249,9 +251,191 @@ A book needs the candles of its instrument: the heatmap is drawn on them, and
 the strategies read it there. When the name of the file is not an instrument
 you have candles for --- Databento names its files after the exchange and the
 contract, such as \texttt{GLBX\_MDP3, ESH4} --- the page asks which instrument
-the book belongs to. In the live the book of the instrument comes from the
-dxFeed connection (\vediSez{orderflow-feed}), and the View records it while
-it follows the instrument in real time (\vediSez{view-orderflow}).
+the book belongs to. In the live the book of the instrument comes from dxFeed
+or from a data feed of yours (\vediSez{orderflow-feed}), and the View records
+it while it follows the instrument in real time (\vediSez{view-orderflow}).
+
+\subsection{Your own data feeds}\label{sez:data-feeds}
+
+The providers of \voce{Market data} are built into Lyra. Any other site that
+gives market data at an address of its own --- an exchange, a data vendor, a
+server of yours --- becomes one of them once you have described it: no code to
+write, only its addresses. From then on you download candles, footprint and
+order book from it, the View follows it in real time (\vediSez{view-realtime})
+and a live runner can take its order flow from it (\vediSez{orderflow-feed}).
+
+\begin{attenzione}{The data are the site's, and so are the rules}
+Lyra supplies none of these data and suggests no site. It asks the one you
+chose, from this computer, on your behalf, and shares nothing with anyone.
+Read its terms first: some sites allow personal use only, some no use at all.
+The window does not save a feed until you confirm that you may use its data.
+\end{attenzione}
+
+\noindent
+\pulsantesec{Add a data feed\ldots}, in \voce{Your data feeds}, opens a window
+with its parts on the left.
+
+\begin{pratica}{Adding a feed}
+\begin{enumerate}
+  \item \voce{Feed and key}: a name of your choice. If the site wants an API
+        key, say where --- in a header of the request, or in the address --- and
+        paste it. It stays on this computer, goes only to the site you wrote it
+        for and is never shown again, only its last characters.
+  \item \voce{Symbols}: the address with which the site lists its symbols, or
+        the list written by you. Without that address the list is required.
+  \item The data, one page for each kind. Fill in only those the site has, and
+        for each one the address of the past data (\voce{Download}), the one of
+        the data arriving now (\voce{Live}), or both.
+  \item \pulsantesec{Try}, on every page: it asks the site and shows the
+        answer, and how Lyra reads it.
+  \item Tick the box at the bottom and press \pulsante{Add the feed}. An address
+        you have not tried is tried now; if something is missing the window says
+        what, and opens the page where it goes.
+\end{enumerate}
+\end{pratica}
+
+\paragraph{Which data.} What a feed can do in Lyra depends on what you give it:
+
+\begin{center}
+\begin{tabular}{@{}L{32mm}L{106mm}@{}}
+\toprule
+\textbf{Kind} & \textbf{What it becomes} \\
+\midrule
+\rigaTenue
+\voce{Candles} & The bars of charts and backtests. For each timeframe write what
+  the site calls it: \cod{1m}, \cod{60}, \cod{1day}\ldots \\
+\voce{Trades} & The footprint, with the real volume and the side, and the
+  one-minute candles. Live, also the price that moves. \\
+\rigaTenue
+\voce{Order book} & The liquidity heatmap; live, the market book and the
+  liquidity map. \\
+\voce{Quotes} & The footprint counted in ticks, for markets without a record of
+  the trades, such as currencies. \\
+\rigaTenue
+\voce{Footprint levels} & A footprint the site has already computed. Only to
+  download: live, it is built from the trades. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\figuraSchermata{0.92}{figure/schermate/data-feed-trades.png}
+  {The trades of a feed, after \pulsantesec{Try}: the address with its
+   placeholders, the first rows as Lyra reads them and, below, as the site sent
+   them. The dot on the left marks the kinds of data that have an address.}
+  {data-feed-trades}
+
+\paragraph{Writing an address.} Copy it from the documentation of the site, and
+put a \emph{placeholder} where a value changes. The buttons under the field
+insert the usual ones, and \voce{All} lists them with what they become.
+
+\begin{center}
+\begin{tabular}{@{}L{46mm}L{92mm}@{}}
+\toprule
+\textbf{Placeholder} & \textbf{What takes its place} \\
+\midrule
+\rigaTenue
+\cod{\{symbol\}} & The symbol as the site writes it. \cod{\{symbol\_lower\}}
+  in lower case. \\
+\cod{\{date\}} & A day, \cod{2026-12-25}: the site has a file for each day. Also
+  \cod{\{yyyymmdd\}}, \cod{\{yyyy\}}, \cod{\{mm\}}, \cod{\{dd\}}. \\
+\rigaTenue
+\cod{\{start\_ms\}}, \cod{\{end\_ms\}} & The start and the end of a period, in
+  milliseconds. \cod{\{start\_s\}} in seconds, \cod{\{start\_date\}} for a
+  site that takes only days. \\
+\cod{\{interval\}} & The timeframe of the candles, with the name the site
+  gives it. \\
+\rigaTenue
+\cod{\{key\}} & Your API key, when the site wants it in the address. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Under the field a line says how Lyra understood the address: \enquote{One file
+for each day}, or \enquote{Lyra asks for the days you choose, a stretch at a
+time}. The answer can be CSV, JSON or Parquet, also inside a ZIP or a GZIP.
+
+\paragraph{Reading the answer.} \pulsantesec{Try} writes the columns it has
+recognised in \voce{Which column is which}, lower on the page: check them against
+the first rows, and correct there what is wrong. Two things deserve a look. The
+\emph{time}: the rows are shown in UTC, and a site that writes local times has
+its time zone in \voce{How the answer is made}. The \emph{side} of the trades:
+who took the initiative, a buyer or a seller; some sites write who was waiting
+instead, and Lyra has a column for each case under \voce{More columns}.
+
+\paragraph{Live.} An address that starts with \texttt{wss://} stays connected and
+sends each datum as it happens; if the site wants a message to know which symbol
+you want, it goes in \voce{Message that asks for a symbol}. An \texttt{https://}
+page is asked again every few seconds instead. A feed without a live address
+works for downloading only.
+
+\figuraSchermata{0.92}{figure/schermate/data-feed-live.png}
+  {The live half of the same page. \voce{What arrives} shows the messages of the
+   site as they are: the names to write in the columns are in there.}
+  {data-feed-live}
+
+\noindent
+Saved, the feed has a row in \voce{Your data feeds} that says what it gives, to
+download and live. \pulsantesec{Check live} connects for a few seconds and says
+whether the data arrive; \pulsantesec{Edit} opens the window again;
+\pulsantesec{Delete} removes the feed and its key, and leaves the data you
+downloaded.
+
+\figuraSchermata{0.94}{figure/schermate/data-feed-list.png}
+  {A feed in the list, with its live connection just checked.}
+  {data-feed-list}
+
+\paragraph{Downloading from it.} The feed is now in the menu of the providers of
+\voce{Market data}, under \voce{Your data feeds}, with the timeframes it has, the
+footprint (\voce{Trades --- footprint}) and the order book (\voce{Order book ---
+heatmap}). You choose the symbols and the first and last day; days already
+downloaded are not asked again. A file that came from another provider is left as
+it is: the prices of two providers are not mixed.
+
+\figuraSchermata{0.94}{figure/schermate/data-feed-download.png}
+  {Two days of trades from the feed: they become the footprint of the two
+   symbols, and the one-minute candles that are missing.}
+  {data-feed-download}
+
+\paragraph{When something does not add up.} The window says what is wrong in a
+line. The most common ones, and what to do:
+
+
+\begin{longtable}{@{}L{54mm}L{84mm}@{}}
+\toprule
+\textbf{What you read, or see} & \textbf{What it means, and what to do} \\
+\midrule\endfirsthead
+\toprule
+\textbf{What you read, or see} & \textbf{What it means, and what to do} \\
+\midrule\endhead
+\enquote{This is a live address: write it under Live}
+  & The upper field is for the past data. An address that starts with
+    \texttt{wss://} goes in \voce{Live address}, further down the same page. \\
+\rigaTenue
+\enquote{Trades, live: columns still to be chosen: Price}
+  & Something arrived, but no column looks like a price; often it is only the
+    site's answer to the request. Press \pulsantesec{Try} under \voce{Live} and
+    look at \voce{What arrives}: if there are no trades, the address or the
+    message is not the right one. \\
+\enquote{check the time zone and the column with the time}
+  & The rows are of other hours than those asked for: the site writes local
+    times, or the column with the time is another one --- in a candle, often the
+    end of the bar instead of its start. \\
+\rigaTenue
+\enquote{the address answers with a web page, not with data}
+  & It is the address of a page to look at, or the site wants a key. The one for
+    programs is in its documentation, usually under \enquote{API}. \\
+Candles in the View, but no footprint
+  & The footprint needs the trades live. With one file a day it starts when you
+    connect; with an address that takes a start and an end, Lyra also fills the
+    last \num{24} hours, for up to five minutes. On a market that trades
+    rarely, it waits for the first trade. \\
+\rigaTenue
+No order book before you connected
+  & A book has no past unless the site keeps one. \pulsante{Download} in the View
+    brings what was recorded into your data (\vediSez{view-realtime}). \\
+\bottomrule
+\end{longtable}
 
 \subsection{The categories}
 
@@ -396,8 +580,9 @@ put it.
 
 \subsection{Real-time feeds: Finnhub and dxFeed}\label{sez:data-realtime}
 
-The View follows the markets in real time (\vediSez{view-realtime}) with one
-of two providers, each with its row in the \voce{Real-time feeds} section.
+The View follows the markets in real time (\vediSez{view-realtime}) with a data
+feed of yours that has a live address (\vediSez{data-feeds}), or with one of the
+two providers of the \voce{Real-time feeds} section, each with its row.
 \textbf{Finnhub} gives the prices of US stocks, forex and crypto, with a key
 of your own: it is free on \texttt{finnhub.io}, and it stays on this
 computer. \textbf{dxFeed} also gives the order flow --- the side of every

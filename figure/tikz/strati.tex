@@ -1,0 +1,27 @@
+% ===========================================================================
+%  figure/tikz/strati.tex
+%  I sette strati del codice locale: ogni riga importa solo da se' e da sotto.
+%  Le stesse cartelle, nello stesso ordine, di STRATO in tests/prova_strati.py.
+% ===========================================================================
+\begin{tikzpicture}[x = 1mm, y = 1mm]
+
+  \foreach \n/\y/\st/\cartelle/\testo in {
+      6/ 0/interfaccia/{\pkgDashboard}/{le pagine, le rotte, l'agente},
+      5/-13/motore/{\pkgLive\quad\pkg{genetic/}\quad\pkgAdattatori}/{il vivo, la genetica, i blocchi},
+      4/-26/motore/{\pkgEsecuzione\quad\pkgReport\quad\pkg{validation/}}/{le corse e i loro risultati},
+      3/-39/motore/{\pkgStrategie\quad\pkgPesi\quad\pkgOverlay\quad\pkgBacktest}/{gli artefatti e il motore},
+      2/-52/motore/{\pkgRegime\quad\pkg{mms/}\quad\pkg{volume\_profile/}\quad\pkg{metrics/}}/{i calcoli sui dati},
+      1/-65/persistenza/{\pkgDati}/{leggere e scaricare},
+      0/-78/astratto/{\pkgCore}/{la base}} {
+    \node[\st, minimum width = 92mm, minimum height = 9mm] (s\n) at (50,\y) {\cartelle};
+    \node[nota, anchor = west] at (100,\y) {\testo};
+  }
+  \foreach \a/\b in {6/5, 5/4, 4/3, 3/2, 2/1, 1/0}
+    \draw[dipendenza] (s\a.south) -- (s\b.north);
+
+  % ---------- la freccia che la prova rifiuta ------------------------------
+  \draw[bloccato] (s1.west) .. controls (-6,-55) and (-6,-10) .. (s6.west);
+  \node[font = \sffamily\scriptsize\bfseries, text = lyraNegativo, rotate = 90, anchor = south]
+    at (-5,-33) {no};
+
+\end{tikzpicture}
