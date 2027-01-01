@@ -83,7 +83,7 @@ comune/        preambolo, caratteri, colori, stili, macro: condivisi da tutti i 
 comune/caratteri/  i file dei caratteri, con le licenze (SIL Open Font License)
 artefatti/     le sorgenti GENERATE delle guide degli artefatti (non si toccano)
 sviluppatore/  un capitolo per cartella, un file per sezione
-user/          la User guide: un capitolo per cartella, in 00-chapter.tex
+user/          la User guide: un capitolo per cartella, in 00-chapter.tex; l'ordine è in user-guide.tex
 rilascio/      «Dalla build al rilascio»: come sviluppatore/
 figure/tikz/   i disegni, uno per file
 figure/schermate/  le immagini dell'applicazione
@@ -105,11 +105,11 @@ Tutto l'aspetto sta in `comune/`, un file per cosa:
 | `colori.tex` | la tavolozza dell'app (`nitido-token.css`, tema chiaro): l'inchiostro e un solo accento, il ciano, profondo per il testo e luminoso per i pulsanti |
 | `impaginazione.tex` | gabbia (152 mm di giustezza, margine esterno più largo), interlinea, microtype, testate e piè di pagina (`\lyraTestate{nome}`), elenchi, didascalie; dove finisce una pagina (dove finisce il testo, senza spazi allargati) e quanto posto possono prendere le figure |
 | `titoli.tex` | parti, capitoli (il numero nell'accento, il titolo in Geist leggero), sezioni con il numero appeso nel margine, indice |
-| `riquadri.tex` | i quattro riquadri, con l'etichetta scritta |
+| `riquadri.tex` | i quattro riquadri, con l'etichetta scritta, e quante righe restano almeno sotto il titolo di uno che si spezza (`\lyraRighePrimaDelSalto`) |
 | `copertina.tex` | la copertina di tutte le guide (`\lyraCopertina`), con il logo dell'app (`logo.png`), e la pagina che la segue |
 | `stile-codice.tex` | blocchi di codice, `\cod{}`, `\file{}`, i commenti citati |
 | `stile-tikz.tex` | il vocabolario delle figure |
-| `macro.tex` | le abbreviazioni del progetto |
+| `macro.tex` | le abbreviazioni del progetto e le figure: `\figuraSchermata` si sposta dove c'è posto, `\figuraQui` resta dov'è scritta |
 | `stile-md.tex` | ciò che serve in più alle guide degli artefatti |
 
 Per cambiare l'aspetto di tutte e sette le guide si cambia uno di questi file

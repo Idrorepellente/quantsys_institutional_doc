@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/strategies-blueprint.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: strategies/GUIDE_STRATEGIE_BLUEPRINT.md dell'app (sha256 b4e21fe6a107).
+%  Fonte: strategies/GUIDE_STRATEGIE_BLUEPRINT.md dell'app (sha256 bda6c75df0fa).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -39,10 +39,9 @@ comes from the graph: editing it by hand is lost at the next save.
 One of the things a blueprint does not do is \textbf{sizing}. The terminal blocks
 emit buy/sell pulses, not weights: the compiled strategy always issues
 \cod{strength=1.0} (or \cod{0.0} to close) and leaves the capital allocation to the
-allocator. There is no \cod{target\_weight} here and there is no reason to look
-for one --- a graph of boolean conditions has no weight vector. If you need to
-decide the weights yourself (a cross-sectional optimiser), that is written in
-code: see \mdCodiceLungo{strategies/\allowbreak{}GUIDE\_\allowbreak{}STRATEGIE\_\allowbreak{}CUSTOM.\allowbreak{}md}.
+allocator. There is no \cod{target\_weight} here. If you need to decide the weights
+yourself (a cross-sectional optimiser), that is written in code: see
+\mdCodiceLungo{strategies/\allowbreak{}GUIDE\_\allowbreak{}STRATEGIE\_\allowbreak{}CUSTOM.\allowbreak{}md}.
 
 \chapter{The format}\label{blueprint:the-format}
 
@@ -81,7 +80,7 @@ runs on daily bars (D1) of single stocks (\cod{equity\_stock}).
 \section{\cod{settings}}\label{blueprint:settings}
 
 \begingroup\small
-\begin{longtable}{@{}L{\dimexpr 0.170\linewidth-2\tabcolsep\relax}L{\dimexpr 0.272\linewidth-2\tabcolsep\relax}L{\dimexpr 0.558\linewidth-2\tabcolsep\relax}@{}}
+\begin{longtable}{@{}L{\dimexpr 0.272\linewidth-2\tabcolsep\relax}L{\dimexpr 0.272\linewidth-2\tabcolsep\relax}L{\dimexpr 0.456\linewidth-2\tabcolsep\relax}@{}}
 \toprule
 \textbf{field} & \textbf{default} & \textbf{meaning} \\
 \midrule\endfirsthead
@@ -91,6 +90,7 @@ runs on daily bars (D1) of single stocks (\cod{equity\_stock}).
 \bottomrule\endlastfoot
 \cod{timeframe} & \cod{\textquotedbl{}D1\textquotedbl{}} & the bars the strategy decides on: \cod{D1}, \cod{H4}, \cod{H1}, \cod{M30}, \cod{M15}, \cod{M5}, \cod{M1}, and below one minute \cod{S30}, \cod{S15}, \cod{S5}, \cod{S1}. Periods count bars of this timeframe: \cod{sma(period=20)} on H1 is 20 hours, on S5 it is 100 seconds. Below one minute only the symbols with second bars in the data (recorded in real time) trade, and the decision and the order must fit inside the bar; \cod{data\_mms} needs 5 minutes or more. \\
 \rigaTenue \cod{markets} & \cod{[\textquotedbl{}equity\_stock\textquotedbl{}]} & the markets it trades: ids of the tradable categories (\cod{equity\_stock}, \cod{equity\_etf}, \cod{fx\_spot}, \cod{crypto}, ... and those the user created on the Data page). The catalogue in your prompt lists them. \\
+\cod{history\_left\_out} & the general value & optional, \cod{0}-\cod{0.9}: the share of the history left out of the results. A low one (\cod{0.10}) only for a rule from outside the data, never to improve the results: remove it if a backtest makes you change the graph. \\
 \end{longtable}
 \endgroup
 
@@ -99,7 +99,8 @@ runs on daily bars (D1) of single stocks (\cod{equity\_stock}).
 \end{mdCodice}
 
 The strategy trades only the symbols of its markets, and the backtest loads
-their bars at its timeframe (from the Data page). The settings are kept with
+their bars at its timeframe (from the Data page). The bars to wait before the
+first trade come from the indicators of the graph. The settings are kept with
 the graph and reopen with it.
 
 \section{\cod{nodes}}\label{blueprint:nodes}
@@ -203,10 +204,6 @@ During a backtest the engine gives the strategy the whole bar, not just the
 close. A graph that compares the \cod{close} with the highest of the last 20 bars
 is legitimate, and reads real highs.
 
-A note for those writing code instead of blocks: the same data lives on
-\cod{ind.open}, \cod{ind.high}, \cod{ind.low}, \cod{ind.volume}, or all together with
-\cod{ind.ohlcv()}.
-
 \chapter{Alternative format: one line per element}\label{blueprint:alternative-format-one-line-per-element}
 
 Nested JSON is precise but brittle: one quote mark inside a description, one
@@ -240,7 +237,8 @@ Three rules:
 are no parameters;
 \item \mdCodiceLungo{edge \textless{}from\textgreater{} -\textgreater{} \textless{}to\textgreater{}.\allowbreak{}\textless{}port\textgreater{}} --- with \cod{\ not} at the end to take the negative
 branch of a comparison;
-\item \cod{set\ timeframe\ =\ H1} and \mdCodiceLungo{set markets =\allowbreak{} fx\_\allowbreak{}spot,\allowbreak{} crypto} --- the settings.
+\item \cod{set\ timeframe\ =\ H1}, \mdCodiceLungo{set markets =\allowbreak{} fx\_\allowbreak{}spot,\allowbreak{} crypto} and, if needed,
+\mdCodiceLungo{set history\_\allowbreak{}left\_\allowbreak{}out =\allowbreak{} 0.\allowbreak{}10} --- the settings.
 \end{itemize}
 
 Empty lines and lines starting with \cod{\#} are ignored. If a line is wrong,

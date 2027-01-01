@@ -80,7 +80,7 @@ queue is cancelled before it starts. \pulsantesec{Remove} and
 the instruments one by one --- futures are not in the universe of the other
 providers --- with \pulsantesec{Select all} and \pulsantesec{Clear}; one that
 is not listed is added with its dxFeed name, a contract such as
-\texttt{/ESZ26:XCME}. A dot marks the instruments you already have at that
+\texttt{/ESH27:XCME}. A dot marks the instruments you already have at that
 timeframe. dxFeed keeps one-minute candles for 43 days, 5 to 30 minutes for
 90, one to four hours for 285 and daily ones for its whole history. A file you
 already have from dxFeed gets the new bars; one from another provider is left
@@ -275,7 +275,7 @@ The window does not save a feed until you confirm that you may use its data.
 \pulsantesec{Add a data feed\ldots}, in \voce{Your data feeds}, opens a window
 with its parts on the left.
 
-\begin{pratica}{Adding a feed}
+\begin{pratica}[unbreakable]{Adding a feed}
 \begin{enumerate}
   \item \voce{Feed and key}: a name of your choice. If the site wants an API
         key, say where --- in a header of the request, or in the address --- and
@@ -491,8 +491,9 @@ how many instruments it covers, its source and how it went, and its buttons.
     source needs a key you have not given --- the button says which, and where
     it goes (\vediSez{data-keys}). While another job updates it, the row says
     so: \enquote{A live runner is updating it now\ldots}.
-  \item[\voce{Read by}] The strategies, overlays and weight modes that
-    declare the category: they are the reason it is updated.
+  \item[\voce{Read by}] The strategies, overlays and weight modes that read the
+    category, a strategy also through its indicators: they are the reason it is
+    updated.
 \end{description}
 
 \noindent
@@ -551,8 +552,9 @@ download of the history follows the same rule.
 You rarely need the buttons once the history is there. A backtest extends the
 categories its strategy reads up to the end of its period, before starting;
 a live runner updates them in the background at the cadence the strategies
-declare (\vediSez{journal}) --- into a folder of its own, as the next section
-explains.
+declare (\vediSez{journal}) --- into a folder of its own, explained in
+\vediSez{data-live}. On a chart in real time, an indicator refreshes the files it reads
+at a pace of its own (\vediSez{view-indicator-data}).
 
 \paragraph{News and news volume.} The \voce{news} category keeps headlines
 for each instrument: from Polygon, with its key, otherwise from GDELT, which
@@ -582,7 +584,9 @@ put it.
 
 The View follows the markets in real time (\vediSez{view-realtime}) with a data
 feed of yours that has a live address (\vediSez{data-feeds}), or with one of the
-two providers of the \voce{Real-time feeds} section, each with its row.
+two providers of the \voce{Real-time feeds} section, each with its row. Price alerts
+and the paper account (\vediSez{view-alerts}, \vediSez{view-paper}) work on the same
+prices.
 \textbf{Finnhub} gives the prices of US stocks, forex and crypto, with a key
 of your own: it is free on \texttt{finnhub.io}, and it stays on this
 computer. \textbf{dxFeed} also gives the order flow --- the side of every
@@ -778,26 +782,32 @@ provider has the period, may fill it.
 
 \section{Config: the pages and the limits}\label{sez:config}
 
-Which pages the application has, and the parameters that apply to every
-calculation. The page has the same layout as Data: the index on the left ---
-\voce{Pages}, \voce{Portfolio and ensemble}, \voce{Asset categories} --- and
-the sections one under the other.
+Which pages the application has, the parameters that apply to every calculation, the
+account you trade on by hand and how alerts reach you. The page has the same layout as
+Data: the index on the left --- \voce{Pages}, \voce{Portfolio and ensemble},
+\voce{Backtest}, \voce{Trading from the View}, \voce{Alerts}, \voce{Asset categories}
+--- and the sections one under the other. The fields of a section are saved with its own
+\pulsante{Save}; the others stay as they are.
 
 \figuraSchermata{1.0}{figure/schermate/config.png}
   {The top of Config: the switch of the Overview, then the parameters, in
    rows --- on the left the name, what it does and its unit, because the
    difference between \num{0.12} and \num{12} is a factor of a hundred; on
    the right the field. \pulsante{Save} and \pulsantesec{Reload} come after
-   the two boxes, at the end of the section.}
+   the two boxes, at the end of the section. On the left, the index of all the
+   sections.}
   {config}
 
-\paragraph{Pages.}\label{sez:config-pages} \voce{Overview} on or off. Off, it
+\subsection{Pages}\label{sez:config-pages}
+
+\voce{Overview} on or off. Off, it
 leaves the menu, and Lyra opens on the \voce{View}: useful when you live on
 the charts and look at the portfolio only now and then. The choice counts at
 once, and nothing is lost: switched on again, the Overview is as you left it.
 
-\paragraph{Portfolio and ensemble.} The limits every strategy works within,
-in the backtests and in the live.
+\subsection{Portfolio and ensemble}\label{sez:config-portfolio}
+
+The limits every strategy works within, in the backtests and in the live.
 
 \begin{longtable}{@{}L{44mm}L{94mm}@{}}
 \toprule
@@ -821,7 +831,8 @@ in the backtests and in the live.
   shares, bonds, currencies. It guards against diversification that is only
   apparent: four bonds all going the same way are a single position. \\
 \rigaTenue
-\voce{Max gross leverage} & The total exposure. \num{1.0} means no
+\voce{Max gross leverage} & The most the positions of \emph{one} strategy can be
+  worth together, in times its capital, in the backtest and in the live. 1.0 means no
   leverage. \\
 \voce{Position sizing} & How a strategy's positions are sized.
   \voce{Correlation-aware}, the default: the measured correlations between
@@ -836,9 +847,13 @@ in the backtests and in the live.
 \rigaTenue
 \voce{Target volatility} & The volatility every stream is brought to
   \emph{before} being weighted. \\
+\voce{Max leverage, live} & The most the positions of a \emph{project} can be worth
+  together on a real account, in times the account: any value above zero, 1.5 until
+  you change it. Above it the whole project trades smaller (\vediSez{live-leverage}). A
+  runner reads it when it starts. \\
+\rigaTenue
 \voce{Regime window}, \voce{thresholds} & How the state of the market is
   assessed for the modulation. \\
-\rigaTenue
 \voce{Overlap correction} & In a project, scales down the strategies whose
   positions overlap more, at that moment, than their weights assume. Never
   scales up (\vediSez{project-overlap}). On by default. \\
@@ -847,9 +862,9 @@ in the backtests and in the live.
 
 \begin{attenzione}{\voce{Target volatility} also acts on the real account}
 It is not a display setting. The same factor that normalises the streams in
-the backtest multiplies the positions the runner opens on a real account.
-Changing it changes how much you really risk, not just what you see on the
-chart.
+the backtest multiplies the positions the runner opens on a real account, up to
+\voce{Max leverage, live}. Changing it changes how much you really risk, not just what
+you see on the chart.
 \end{attenzione}
 
 \begin{attenzione}{Changing \voce{Position sizing} changes every backtest}
@@ -858,7 +873,71 @@ comparable with those made with another. After changing it, run the
 backtests again: until you do, the pages show the results of the old way.
 \end{attenzione}
 
-\paragraph{Asset categories.}\label{sez:config-categories} The categories of
+\subsection{Backtest}\label{sez:config-backtest}
+
+\voce{History left out of the results}
+is the part of the history a strategy is not judged on: a fraction, and 0.50 means that
+the results start halfway through (\vediSez{run-history}). It holds for the strategies
+without a value of their own. After changing it, run their backtests again.
+
+\subsection{Trading from the View}\label{sez:config-trading}
+
+Which account the \voce{Trade} panel of the View works on (\vediSez{view-trading}), and
+the rules of the paper one.
+
+\figuraSchermata{1.0}{figure/schermate/config-trading.png}
+  {\voce{Trading from the View}, with the paper account chosen. The choice of the
+   account is saved at once; the rules of the paper account with \pulsante{Save}.}
+  {config-trading}
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Trade on}] \voce{Paper account} or \voce{Live account}. The second sends
+    real orders to the broker you choose, on a demo or a real account of yours.
+  \item[\voce{Account at the broker}] Open MetaTrader 5, log in to the account, then
+    press \pulsantesec{Check the account}: Lyra says which one it found and whether it
+    is a demo or real money. \pulsante{Trade on it} confirms it. From then on the panel
+    sends orders to that account only: if the terminal moves to another one, it stops
+    until you confirm again.
+  \item[\voce{Ask before each order}] On at the start: a confirmation before an order, a
+    change or a closing goes to the broker.
+  \item[\voce{Paper account}] The \voce{Starting balance}, \num{100000} dollars; the
+    \voce{Leverage}, 10; the \voce{Spread and slippage}, how much worse than the last
+    price an order trades, 1 basis point (0.01\%); the \voce{Commission} on every trade,
+    none. \pulsantesec{Reset the account} closes everything, forgets the trades and
+    starts again from that balance.
+\end{description}
+
+\subsection{Alerts}\label{sez:config-alerts}
+
+How you are told that a price alert of the View has fired (\vediSez{view-alerts}). The
+bell keeps a copy in any case.
+
+\figuraSchermata{1.0}{figure/schermate/config-alerts.png}
+  {\voce{Alerts}, with a webhook. Once saved, the address is not shown again: only its
+   server is.}
+  {config-alerts}
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Desktop notification}] The notification of your system. It appears even
+    when Lyra is minimised.
+  \item[\voce{Webhook}] Lyra also calls an address of yours: a server you run, an
+    automation service, a chat. With \voce{POST} it sends the details of the alert as
+    JSON --- the instrument, the condition, the level, the price, the time, your note,
+    and a sentence ready to show; with \voce{GET} it only opens the address. In both,
+    \cod{\{symbol\}}, \cod{\{price\}}, \cod{\{level\}}, \cod{\{time\}}, \cod{\{note\}},
+    \cod{\{title\}} and \cod{\{message\}} in the address are replaced with their values.
+    \pulsantesec{Send a test} tries it at once.
+\end{description}
+
+\begin{nota}{The address is a secret}
+Whoever has it can write to your chat, or start your automation. It stays on this
+computer, no page shows it again, and it is not written in the logs. If the server does
+not answer Lyra tries again, three times in about a minute.
+\end{nota}
+
+\subsection{Asset categories}\label{sez:config-categories}
+
+The categories of
 instruments, one per row: the name and its key, what it is for, its
 instruments and how many. \pulsantesec{Delete} removes a category you added;
 those of the system say \voce{system}. A new category is available at once,

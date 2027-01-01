@@ -158,6 +158,19 @@
     \caption{#3}\label{fig:#4}
   \end{figure}}
 
+%  \figuraQui{larghezza}{file}{didascalia}{etichetta}
+%
+%  La stessa figura, ferma dov'è scritta. Per la figura breve che chiude un
+%  capitolo: libera di spostarsi, finirebbe da sola su una pagina vuota. Dentro
+%  un ambiente samepage resta insieme al testo che la racconta.
+\newcommand{\figuraQui}[4]{%
+  \begin{figure}[H]
+    \centering
+    \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+    {\color{lyraBordo}\fbox{\includegraphics[width = \dimexpr #1\linewidth - 2\fboxrule\relax]{#2}}}
+    \caption{#3}\label{fig:#4}
+  \end{figure}}
+
 % --- riferimenti incrociati con la parola davanti ---------------------------
 %  In inglese la parola vuole la maiuscola («see Chapter 4»), in italiano no.
 \newcommand{\vediFig}[1]{\iflyraInglese Figure\else figura\fi~\ref{fig:#1}}

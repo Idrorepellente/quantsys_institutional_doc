@@ -222,8 +222,9 @@ author's results.
 \end{itemize}
 
 \noindent
-The categories are read from the artifact's own code, not declared by the
-author: for a project they are those of all its strategies.
+The categories are read from the code, not declared by the author: the
+artifact's own code and that of the indicators it reads. For a project they are
+those of all its strategies.
 
 \paragraph{Everything it needs comes with it.}\label{sez:complete-package} An
 artifact travels complete. A strategy brings the categories of the author's
@@ -368,23 +369,31 @@ or remove it from the marketplace; under \voce{Published by you}, in
 A strategy with an empty stream (\vediSez{run-empty}) has no backtest results
 to show whoever buys it, and a project that contains one would show the
 numbers of only part of what it sells. Neither can be published: the list
-marks them, the checks show the reason before you try, and
-\pulsante{Publish} answers with the names of the streams --- \enquote{A project
-cannot be made of empty streams: in «Live test», «live\_test\_rules» and
-«live\_test\_model» are empty streams\ldots}. Run their backtests, then publish.
+marks them, and the checks name the empty streams before you try
+(\vediFig{sell-empty}). Run their backtests, then publish.
 \end{attenzione}
 
-\figuraSchermata{0.62}{figure/schermate/marketplace-empty.png}
-  {A project made of streams without backtest results: the checks name them
-   before you try to publish, and the attempt is refused with the same
-   reason.}
-  {sell-empty}
+\begin{figure}[htbp]
+  \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+  \begin{minipage}[t]{0.5\linewidth}
+    {\color{lyraBordo}\fbox{\includegraphics[width = \dimexpr\linewidth - 2\fboxrule\relax]
+      {figure/schermate/marketplace-empty.png}}}
+    \caption{A project made of streams without backtest results: the checks
+             name them before you try to publish.}\label{fig:sell-empty}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.455\linewidth}
+    {\color{lyraBordo}\fbox{\includegraphics[width = \dimexpr\linewidth - 2\fboxrule\relax]
+      {figure/schermate/sell-code-check.png}}}
+    \caption{A strategy that reads a file of its own: the code check names the
+             line.}\label{fig:sell-code-check}
+  \end{minipage}
+\end{figure}
 
 \begin{attenzione}{The code must only compute}
 Buyers check the code before installing it (\vediSez{bought-code}), and the
 page that publishes runs the same check first: the \voce{Code check} line
 reads \enquote{Computation only: buyers can install it}, or lists the lines
-to fix, with file and line. For a data category it says which servers its
+to fix, with file and line (\vediFig{sell-code-check}). For a data category it says which servers its
 source reaches. Until it passes,
 \pulsante{Publish} is refused --- an artifact nobody could install is not
 worth putting in the storefront. What marketplace code may use: the standard
@@ -393,11 +402,6 @@ lightgbm, and the parts of Lyra meant for artifacts (types, indicators,
 universe, market data, auxiliary data by category, metrics). The
 developer's guide has the full list.
 \end{attenzione}
-
-\figuraSchermata{0.5}{figure/schermate/sell-code-check.png}
-  {A strategy that reads a file of its own: the code check names the line,
-   before you try to publish.}
-  {sell-code-check}
 
 \section{If an artifact does not perform as declared}\label{sez:dispute}
 

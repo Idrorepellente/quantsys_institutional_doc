@@ -1,0 +1,40 @@
+% ===========================================================================
+%  figure/tikz/run-history.tex
+%  Which part of the history a backtest is judged on: the first bars, without
+%  trades; the part left out of the results; the test windows, one after the
+%  other. For the user guide.
+% ===========================================================================
+\begin{tikzpicture}[x = 1.4mm, y = 1mm]
+
+  % the part left out, with the first bars inside it
+  \fill[lyraPannello, draw = lyraGrigioChiaro] (0,0) rectangle (50,9);
+  \fill[lyraCrema, draw = lyraCremaBordo] (0,0) rectangle (9,9);
+  \node[font = \sffamily\scriptsize, text = lyraInchiostro!75] at (29.5,4.5)
+    {left out of the results};
+
+  % the test windows
+  \foreach \k in {0,...,4} {
+    \fill[lyraCielo, draw = lyraCieloBordo]
+      ({50 + 10*\k},0) rectangle ({60 + 10*\k},9);
+    \pgfmathtruncatemacro{\n}{\k + 1}
+    \node[font = \sffamily\scriptsize, text = lyraAccentoScuro]
+      at ({55 + 10*\k},4.5) {test \n};
+  }
+
+  % what makes the curve
+  \draw[lyraAccento, line width = 1.2pt] (50,-3) -- (100,-3);
+  \node[notaAccento, anchor = north] at (75,-3.6) {the results: the curve and every number};
+  \node[nota, anchor = north] at (4.5,-0.8) {no trades yet};
+
+  % the share, and who decides it
+  \draw[decorate, decoration = {brace, amplitude = 4pt}, draw = lyraInchiostro!55]
+    (0,11) -- (50,11);
+  \node[nota, anchor = south] at (25,13)
+    {\upshape 50\%, or the value you choose};
+
+  % the time
+  \draw[flusso] (0,-11.5) -- (104,-11.5);
+  \node[nota, anchor = north west] at (0,-12) {the first bar of the data};
+  \node[nota, anchor = north east] at (104,-12) {the last bar};
+
+\end{tikzpicture}

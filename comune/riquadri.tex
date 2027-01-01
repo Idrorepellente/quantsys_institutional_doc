@@ -21,6 +21,11 @@
 %  in cima alla pagina dopo si legge come un errore di impaginazione.
 % ===========================================================================
 
+%  Quante righe di un riquadro spezzato restano almeno sulla prima pagina,
+%  etichetta e titolo compresi. 2 è il valore di tcolorbox; un documento lo può
+%  alzare, dopo il preambolo, per non lasciare un titolo solo in fondo al foglio.
+\newcommand{\lyraRighePrimaDelSalto}{2}
+
 %  L'etichetta e il titolo, nella testa del riquadro.
 %  #1 colore  #2 etichetta  #3 titolo (anche vuoto)
 \newcommand{\lyraTestaRiquadro}[3]{%
@@ -31,6 +36,7 @@
 \tcbset{
   lyra riquadro/.style n args = {3}{%
     enhanced, breakable, enlargepage flexible = 20pt,
+    lines before break = \lyraRighePrimaDelSalto,
     colback = #1!4!white, colframe = #1,
     boxrule = 0pt, leftrule = 1.6pt, arc = 0pt, outer arc = 0pt,
     left = 11pt, right = 11pt, top = 7pt, bottom = 7pt,

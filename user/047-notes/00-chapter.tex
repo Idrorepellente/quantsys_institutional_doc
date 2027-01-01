@@ -1,0 +1,111 @@
+% ===========================================================================
+%  user/047-notes/00-chapter.tex
+% ===========================================================================
+\chapter{Notes}\label{cap:notes}
+
+Before a strategy there is an idea: a pattern seen on a chart, a level, a rule
+that might work. \voce{Notes} is where to put it down. Each note is a sheet, to
+write on, to draw on with the pen, and to fill with candles, patterns, levels and
+arrows that are ready to place. When the idea is clear the sheet can go to the AI
+agent, which reads it and turns it into code.
+
+\figuraSchermata{0.9}{figure/schermate/notes.png}
+  {The notes, each with its sheet in small. Under them, the images and the PDFs of
+   the same folder, with the sheets already sent to the agent.}
+  {notes}
+
+\noindent
+\pulsante{New note} asks for a name and opens a new sheet; a click on a note opens it
+again, and \voce{Rename} and \voce{Delete} appear on its card under the pointer. A note
+is a file in the \file{notes} folder of your Lyra folder (\vediSez{lyra-folder}): you can
+copy it and back it up like any other. No strategy, yours or bought, can read that
+folder.
+
+\section{The sheet}\label{sez:notes-sheet}
+
+The sheet takes the whole window under one row of tools, and grows to the right and
+downwards as you fill it. The wheel scrolls it; \texttt{Ctrl} with the wheel, or the
+buttons at the bottom right, make it larger or smaller.
+
+\figuraSchermata{1.0}{figure/schermate/note-sheet.png}
+  {An idea on a squared sheet: elements for the candles, the levels and the tags, the
+   pen for the circle and the underline, and the rules in words.}
+  {note-sheet}
+
+\begin{description}[leftmargin = 1.4em, style = nextline, itemsep = 4pt]
+  \item[\voce{Layout}, \voce{Color}] Lines, squares or a blank sheet; light, dark or
+    sepia paper, or a colour of yours. The ink follows the paper, so what you wrote
+    stays readable.
+  \item[\voce{Pen}] Draws freehand; with \texttt{Shift}, a straight line. The menu
+    under it has the colour, with its opacity, and the thickness.
+  \item[\voce{Cursor}] Selects, moves and resizes: one element with a click, several
+    by dragging a rectangle around them. A double click opens the colours of what is
+    selected, or, on a text, goes back to writing it.
+  \item[\voce{Text}] Click where you want to write. On a lined sheet the words sit on
+    the lines. The menu has the size and the colour.
+  \item[\voce{Elements}] Some \num{140} symbols, in the next section.
+\end{description}
+
+\noindent
+There is nothing to save: every change is written straight away, and the row says
+\voce{Saved}. If the same note is open in two windows and both change it, Lyra asks
+which one to keep.
+
+\begin{center}
+\begin{tabular}{@{}L{42mm}L{96mm}@{}}
+\toprule
+\textbf{Keys} & \textbf{What they do} \\
+\midrule
+\rigaTenue
+\texttt{V}, \texttt{P}, \texttt{T} & The cursor, the pen, the text. \\
+\texttt{Ctrl+Z}, \texttt{Ctrl+Y} & Undo, redo. \\
+\rigaTenue
+\texttt{Ctrl+C}, \texttt{X}, \texttt{V}, \texttt{D} & Copy, cut, paste, duplicate ---
+  also from one note to another. A text copied elsewhere becomes a text of the
+  sheet. \\
+\texttt{Delete}, the arrows & Delete, or move, what is selected. \\
+\rigaTenue
+\texttt{Esc} & Back to the cursor, then nothing selected. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The elements}\label{sez:notes-elements}
+
+\voce{Elements} has seven groups: single candles, bullish and bearish patterns, the
+structure of a market with its levels and its charts, arrows, signs and shapes. Pick
+one, then click on the sheet to place it, or drag to give it its size. It stays in
+hand, to place more of the same; \texttt{Esc} puts it down.
+
+\figuraSchermata{0.54}{figure/schermate/note-elements.png}
+  {The bullish patterns. At the bottom, the colours of the one in hand.}
+  {note-elements}
+
+\noindent
+Colours work at two levels. In the menu they belong to the kind: change the colour of
+the bull flags, and every bull flag on the sheet takes it. A double click on the sheet
+changes only what is selected.
+
+\section{Exporting}\label{sez:notes-export}
+
+\voce{Export} saves the sheet with its paper. \textbf{PDF} makes A4 pages, ready to
+print: a long sheet is cut where there is nothing drawn, and the texts can be selected
+and searched. \textbf{PNG} and \textbf{JPEG} make one image, just as large as the
+drawing.
+
+\section{Sending a sheet to the agent}\label{sez:notes-agent}
+
+\pulsante{Send to agent} exports the sheet in the format you choose, keeps the file in
+your notes folder and opens a chat with it attached (\vediSez{studio-agent}): write what
+you want and send.
+
+\figuraQui{0.72}{figure/schermate/note-agent.png}
+  {The sheet above the message. This model cannot read images: the line says what it gets.}
+  {note-agent}
+
+\noindent
+A model that can see images gets the drawing. Any other gets the sheet in words: the
+texts you wrote, and each element with its name and its place on the sheet. So write the
+rules in words, as well as drawing them: they reach every model. From the first page,
+\pulsantesec{Send to agent} sends again a file that is already there, or an image you
+put in the folder yourself.

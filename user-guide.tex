@@ -32,6 +32,17 @@
   pdflang = {en-GB},
 }
 
+% --- boxes ------------------------------------------------------------------
+%  A box that breaks between two pages keeps at least two lines of its text
+%  under the title: a title alone at the foot of a page introduces nothing.
+\renewcommand{\lyraRighePrimaDelSalto}{4}
+
+% --- lines at the foot and at the top of a page -----------------------------
+%  Never a single line of a paragraph on its own. The foot of the page is free
+%  (\raggedbottom), so keeping two lines together costs nothing.
+\widowpenalty = 10000
+\clubpenalty  = 10000
+
 % --- running heads ----------------------------------------------------------
 \lyraTestate{User guide}
 
@@ -48,7 +59,9 @@
 \input{user/02-overview/00-chapter}
 \input{user/03-studio/00-chapter}
 \input{user/04-streams/00-chapter}
+\input{user/042-view/00-chapter}
 \input{user/045-asset-universe/00-chapter}
+\input{user/047-notes/00-chapter}
 \input{user/05-projects/00-chapter}
 \input{user/06-live/00-chapter}
 \input{user/07-community/00-chapter}

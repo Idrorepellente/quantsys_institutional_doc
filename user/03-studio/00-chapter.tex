@@ -113,11 +113,20 @@ external data such as earnings and fundamentals. The colour of a block says
 its category: sources in blue, market data in teal, indicators in violet,
 calculations in slate, conditions in amber, orders in green and red.
 
-Next to the name, two settings belong to the board and are saved with it:
-the \voce{Timeframe} the strategy decides on, from one second to one day ---
-the periods of its blocks count bars of that timeframe --- and the
-\voce{Markets} it trades. A link
-carries a number or a yes/no, and an input accepts only the kind it expects;
+Next to the name, three settings belong to the board and are saved with it:
+
+\begin{itemize}
+  \item the \voce{Timeframe} the strategy decides on, from one second to one
+    day: the periods of its blocks count bars of that timeframe;
+  \item the \voce{Markets} it trades;
+  \item \voce{History}: how much of the history its results leave out.
+    \voce{General value} is the one set in Config; a share of its own goes from
+    0\% to 90\%, and the button then says it, \voce{History: 10\% out}
+    (\vediSez{run-history}).
+\end{itemize}
+
+\noindent
+A link carries a number or a yes/no, and an input accepts only the kind it expects;
 a block left unconnected is dropped. An exit based on the ATR can have a
 take-profit, a stop-loss or both; a block can also give a price level. An
 external data block whose data are missing stops the backtest with a clear
@@ -214,7 +223,10 @@ if it looks ahead (it uses bars after the one it is computed on) it is
 computed bar by bar instead, slower but as in the live, and the log says so.
 These values are part of the decision: they are computed in the backtest and
 in the live alike. An indicator that is not in the library, or a value it
-does not export, stops the backtest with the reason.
+does not export, stops the backtest with the reason. An indicator that reads a
+category of data (\vediSez{view-indicator-data}) brings it along: the backtest
+prepares the category before it starts, and a runner keeps it fresh at the pace
+the indicator asks for.
 
 \paragraph{Boxes around what you draw and what you read.}\label{sez:studio-boxes}
 While you write, the editor reads the code and puts two kinds of lines in a
@@ -330,6 +342,12 @@ write stays at the bottom.
   \item \textbf{Writing} --- \texttt{Enter} sends, \texttt{Shift+Enter} goes
         to a new line. The model is chosen in the field itself, from the
         ones installed in Ollama.
+  \item \textbf{A sheet from Notes} --- \pulsante{Send to agent}, on a sheet of
+        \voce{Notes} (\vediSez{notes-agent}), opens the chat with the sheet
+        above the field: write what you want from it, then send. The
+        \texttt{×} takes it off. If the model you chose cannot read images, a
+        line says what it will get instead: the texts you wrote and the list of
+        the elements you drew.
 \end{itemize}
 
 \figuraSchermata{0.72}{figure/schermate/agent-new.png}
@@ -594,7 +612,11 @@ source with errors. The bin removes only the source: the category and its
 files stay.
 
 A saved source is used at once: the Data page, the backtests and the runners
-that are on read the new code without restarting the application. The
+that are on read the new code without restarting the application. A source also
+says how often it can be asked: once a day for most, and for a real-time chart
+\cod{FASTEST}, the shortest interval that makes sense (\cod{"1m"}, one minute).
+An indicator that wants its data fresher than that waits
+(\vediSez{view-indicator-data}). The
 \voce{Write source}, \voce{View source}, \voce{Edit source} and \voce{Fix
 source} buttons of the Data page open the category here. The template
 explains in its comments what each function and each setting is for; the

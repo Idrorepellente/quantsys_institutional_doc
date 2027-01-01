@@ -1,7 +1,7 @@
 % ===========================================================================
 %  artefatti/strategies-custom.tex --- GENERATO: non modificarlo a mano
 % ===========================================================================
-%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 3f27ef864984).
+%  Fonte: strategies/GUIDE_STRATEGIE_CUSTOM.md dell'app (sha256 4e2abf50592d).
 %  Si rigenera con   make guide-md APP=/percorso/dell/app
 %  e si controlla con make citazioni APP=/percorso/dell/app
 % ===========================================================================
@@ -52,10 +52,9 @@ __all__ = ["MyStrategyImpl", "DESCRIPTOR"]
 \textbf{WARNING --- mandatory engine contract}: the signature of
 \cod{generate\_signals} is EXACTLY
 \mdCodiceLungo{generate\_\allowbreak{}signals(\allowbreak{}self,\allowbreak{} t\_\allowbreak{}decision,\allowbreak{} t\_\allowbreak{}execution,\allowbreak{} indicators\_\allowbreak{}by\_\allowbreak{}symbol,\allowbreak{} portfolio) -\textgreater{} list[Signal]}
-(the engine calls it by keyword: other parameter names blow up with
-\mdCodiceLungo{TypeError: missing arguments \textquotesingle{}date\textquotesingle{} and \textquotesingle{}data\textquotesingle{}}). The \cod{style} and
-\cod{allowed\_asset\_classes} properties and the \cod{reset()} method remain mandatory.
-ALWAYS copy the skeleton below, imports included.
+(the engine calls it by keyword: other parameter names are a \cod{TypeError}).
+The \cod{style} and \cod{allowed\_asset\_classes} properties and the \cod{reset()} method
+are mandatory too. ALWAYS copy the skeleton below, imports included.
 \end{mdAttenzione}
 
 \begin{mdCodice}{python}{Python}
@@ -134,6 +133,7 @@ DESCRIPTOR = StrategyDescriptor(
     factory=lambda params: MyStrategyImpl(**params),
     default_params={"lookback": 20, "threshold": 0.05},
     required_indicators=[],   # no indicator from the shared pool
+    warmup_bars=21,           # the bars the rules read before the first trade; 0 if none
     author="Your Name",
     tags=["trend", "lookback"],
     # Exit policy: signal_only (the default) means "it closes at the next
@@ -291,15 +291,29 @@ the dashboard they are mandatory.
 \rigaTenue \mdCodiceLungo{included\_\allowbreak{}instruments} & list[str] & \cod{[]} & If not empty, a WHITELIST (overrides the universe) \\
 \mdCodiceLungo{required\_\allowbreak{}indicators} & list[str] & \cod{[]} & Names from the indicator pool; informative: see \hyperref[custom:shared-indicators]{Shared indicators} \\
 \rigaTenue \cod{extra\_timeframes} & list[str] & \cod{[]} & Other timeframes whose OHLCV the runner attaches as \mdCodiceLungo{self.\allowbreak{}timeframes[tf][symbol]} \\
-\mdCodiceLungo{min\_\allowbreak{}lookback\_\allowbreak{}days} & int & 252 & Minimum warm-up days \\
-\rigaTenue \cod{author} & str & \cod{\textquotedbl{}\textquotedbl{}} & For ownership/credits \\
-\cod{tags} & list[str] & \cod{[]} & Free tags (shown in the UI) \\
-\rigaTenue \cod{enabled} & bool & True & Disable without removing \\
-\cod{exit\_policy\_type} & str & \cod{\textquotedbl{}signal\_only\textquotedbl{}} & The exit policy type. See the \hyperref[custom:exit-policy-tpsl]{Exit Policy} section. \\
-\rigaTenue \mdCodiceLungo{allocator\_\allowbreak{}overrides} & dict & \cod{\{\}} & Allocator overrides for THIS strategy only. See the \hyperref[custom:allocator-and-sizing]{Allocator and sizing} section. Essential for CONCENTRATED strategies (few assets). \\
-\cod{signal\_overlap} & float \textbar{} None & \cod{None} & How much the signals on different assets are THE SAME IDEA (1.0) or INDEPENDENT information (close to 0). The \cod{correlation} sizing uses it; \cod{None} = the walk-forward estimates it. See \hyperref[custom:correlations-between-the-strategys-assets]{Correlations between the strategy's assets}. \\
+\mdCodiceLungo{min\_\allowbreak{}lookback\_\allowbreak{}days} & int & 252 & Live history, in DAYS at any timeframe \\
+\rigaTenue \cod{warmup\_bars} & int \textbar{} None & \cod{None} & Bars the rules read before the first trade of a backtest, \cod{0} if none; \cod{None} = 300. See \hyperref[custom:how-many-bars-before-the-first-trade-warmupbars]{How many bars before the first trade} \\
+\cod{author} & str & \cod{\textquotedbl{}\textquotedbl{}} & For ownership/credits \\
+\rigaTenue \cod{tags} & list[str] & \cod{[]} & Free tags. \mdCodiceLungo{\textquotedbl{}machine-learning\textquotedbl{}} and \cod{\textquotedbl{}orderflow\textquotedbl{}} also set the \hyperref[custom:the-labels-of-the-card]{label of the card} \\
+\cod{enabled} & bool & True & Disable without removing \\
+\rigaTenue \cod{exit\_policy\_type} & str & \cod{\textquotedbl{}signal\_only\textquotedbl{}} & The exit policy type. See the \hyperref[custom:exit-policy-tpsl]{Exit Policy} section. \\
+\mdCodiceLungo{allocator\_\allowbreak{}overrides} & dict & \cod{\{\}} & Allocator overrides for THIS strategy only. See the \hyperref[custom:allocator-and-sizing]{Allocator and sizing} section. Essential for CONCENTRATED strategies (few assets). \\
+\rigaTenue \cod{signal\_overlap} & float \textbar{} None & \cod{None} & How much the signals on different assets are the same idea (\cod{1.0}) or independent (close to \cod{0}), for the \cod{correlation} sizing; \cod{None} = the walk-forward estimates it. See \hyperref[custom:correlations-between-the-strategys-assets]{Correlations between the strategy's assets}. \\
+\cod{history\_left\_out} & float \textbar{} None & \cod{None} & The share of the history left out of the results: \cod{0.10} is 10\%, \cod{None} the general value. A low one ONLY when nothing was chosen by looking at the data. See \hyperref[custom:which-part-of-the-history-counts-historyleftout]{Which part of the history counts}. \\
 \end{longtable}
 \endgroup
+
+\subsection{The labels of the card}\label{custom:the-labels-of-the-card}
+
+\guillemotleft{}Run backtest\guillemotright{} and the Live page show what kind of
+strategy it is, and show every kind that applies: \emph{Approach} (\cod{bypass=True}),
+\emph{Genetic} (born in Genetics), \emph{Machine learning} (it imports LightGBM or a model
+of scikit-learn), \emph{Order flow} (it reads the footprint or the real order book),
+\emph{Default} when it is none of these. They are read from the code: declare
+\cod{tags=[\textquotedbl{}machine-learning\textquotedbl{}]} only when the code cannot show it, for example a
+model written by hand with numpy. \emph{Machine learning} is only a label: it changes
+neither the backtest nor the live. \emph{Order flow} is more than a label: live, the
+strategy needs a data feed.
 
 \section{Enum StrategyCategory}\label{custom:enum-strategycategory}
 
@@ -403,9 +417,11 @@ class MyStrategyImpl(BaseAtomicStrategy):
 \endgroup
 
 \textbf{\cod{strength} is not a weight.} Passing \cod{strength=0.45} thinking ``45\% of the
-capital'' squashes the sizing by about 2x on top of the cap. If you want to
-express a relative tilt between the legs, use values normalised to the maximum
-(SPY 1.0, IEF 0.7, GLD 0.45), not portfolio fractions.
+capital'' squashes the sizing by about 2x on top of the cap (see Caveat 1).
+
+\textbf{An open trade can be resized} by the default mode when another symbol enters
+or leaves. For one order in and one out, set \cod{target\_weight} on every signal and
+\mdCodiceLungo{allocator\_\allowbreak{}overrides=\allowbreak{}\{\textquotedbl{}strategy\_\allowbreak{}mix\_\allowbreak{}mode\textquotedbl{}: \textquotedbl{}explicit\textquotedbl{}\}} in the DESCRIPTOR.
 
 \subsection{If your logic produces a WEIGHT VECTOR}\label{custom:if-your-logic-produces-a-weight-vector}
 
@@ -441,6 +457,13 @@ In that mode the allocator \textbf{takes the vector as given}: no vol-targeting,
 because whoever declares the weights has already decided how much to risk.
 Only the three caps (\cod{max\_position\_weight}, \cod{max\_asset\_class\_gross},
 \cod{max\_gross\_leverage}) and the risk manager stay in force.
+
+A position without a new signal keeps the size it has, whatever enters or
+leaves around it. So the mode also suits \textbf{separate trades}, each with its own
+stop and target: an intraday breakout on many symbols, for example, gives every
+trade the same share (\mdCodiceLungo{target\_\allowbreak{}weight=\allowbreak{}1 /\allowbreak{} len(\allowbreak{}symbols)}) and sends one order in
+and one order out. In the default mode the open trades would be realigned every
+time another symbol enters, with more orders and more costs.
 
 Three things to know before using it:
 
@@ -1053,18 +1076,9 @@ DESCRIPTOR = StrategyDescriptor(
 )
 \end{mdCodice}
 
-\mdCodiceLungo{list\_\allowbreak{}available\_\allowbreak{}strategies(\allowbreak{})} lists only the strategies whose descriptor
-declares the script: it is how the system tells a runnable strategy from a
-support library. Without that field the strategy is still discovered by the
-registry --- it appears in the startup logs with \cod{[OK]} --- but it is not in the
-list of backtests, and that is easy to misread.
-
-Quick check:
-
-\begin{mdCodiceSemplice}{testo}
-python -c "from execution.backtest_runner import list_available_strategies; \
-           print('my_strategy' in list_available_strategies())"
-\end{mdCodiceSemplice}
+The list holds only the strategies whose descriptor declares the script: it is
+how the system tells a runnable strategy from a support library. The registry
+discovers the others too, and the startup logs say \cod{[OK]}: easy to misread.
 
 \chapter{The backtest runs but the stream does not appear in \guillemotleft{}Streams\guillemotright{}}\label{custom:the-backtest-runs-but-the-stream-does-not-appear-in-streams}
 
@@ -1478,7 +1492,8 @@ DESCRIPTOR = StrategyDescriptor(
     factory=lambda params: LondonBreakout(**{
         k: v for k, v in params.items() if not k.startswith("exit_")}),
     default_params={"open_hour": 7, "close_hour": 16, "atr_mult": 1.0},
-    min_lookback_days=300,                                  # bars of the timeframe
+    min_lookback_days=2,                                    # DAYS, at any timeframe
+    warmup_bars=14,                                         # the ATR; the night is of the same day
     backtest_script="strategies/london_breakout/run_backtest.py",
     output_path_pattern="output/strategies/wf_london_breakout_oos_equity*.parquet",
     stream_category="intraday",
@@ -1490,8 +1505,12 @@ What changes from a daily strategy:
 \begin{itemize}
 \item \textbf{Windows are bars of your timeframe.} \cod{ind.atr} is the ATR of 14 M5 bars and
 an EMA(200) covers 200 \texttimes{} 5 minutes. A day is 288 M5 bars on currencies (24
-hours) and 78 on US stocks (regular hours only). \cod{min\_lookback\_days} counts
-bars too: it is the history the live runner asks for.
+hours) and 78 on US stocks (regular hours only).
+\item \textbf{\cod{min\_lookback\_days} counts days, not bars}, at every timeframe. It is the
+history the live runner asks for, 30 days at least; the backtest does not read
+it. The default of 252 days means 19,656 M5 bars for every US stock and 72,576
+for every currency, recomputed at each new bar: declare the days your
+indicators need (one is enough for an EMA(200) on M5 currencies).
 \item \textbf{Times are UTC, without a time zone}, and a bar carries the time it starts.
 New York opens at 14:30 UTC in winter and at 13:30 in summer: for a window in
 local time convert the instant instead of writing the hour in the code.
@@ -1799,7 +1818,9 @@ ends at zero} (some strategies would read a vanished position as an exit);
 opened by earlier signals. Silence on a symbol means ``I hold'', as always;
 when the composition changes a held position is realigned only if the new
 weight differs from the current one by more than 25\% relative
-(\cod{held\_rebalance\_band} in the YAML);
+(\cod{held\_rebalance\_band} in the YAML). Each realignment is an order: separate
+trades that must keep their size declare it (\mdCodiceLungo{strategy\_\allowbreak{}mix\_\allowbreak{}mode: explicit},
+above);
 \item \textbf{the sizes you declare stay yours}: with \cod{target\_vol} the position does not
 exceed \cod{target\_vol\ /\ vol}, and if you ask for a fixed weight you get it
 exactly.
@@ -2379,6 +2400,7 @@ DESCRIPTOR = StrategyDescriptor(
     },
     exit_policy_type="atr",
     min_lookback_days=50,
+    warmup_bars=14,             # the ATR of the exits, longer than the RSI(2)
     tags=["mean-reversion", "rsi", "atr-exit"],
 )
 \end{mdCodice}
@@ -2461,6 +2483,114 @@ dashboard shows it as a stream.
 
 The legacy strategies keep their own scripts in \mdCodiceLungo{tests/\allowbreak{}walk\_\allowbreak{}forward\_\allowbreak{}\textless{}name\textgreater{}.\allowbreak{}py}
 (see \hyperref[custom:self-contained-pattern-for-dashboard-integration]{Self-contained pattern}).
+
+\section{Which part of the history counts: \cod{history\_left\_out}}\label{custom:which-part-of-the-history-counts-historyleftout}
+
+The backtest does not judge a strategy on its whole history: the first part
+stays out of the results, and out of the trades and drawings of the View.
+\textbf{Nothing is trained on it.} It is the margin for rules and parameters chosen
+by looking at the data, which would look better there than they are.
+
+A strategy that says nothing gets the general share, in Settings \guilsinglright{} Config \guilsinglright{}
+Backtest (50\% unless the user changed it). A strategy can declare its own, from
+\cod{0} to \cod{0.9}, and it wins over the general one:
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    # ... standard fields ...
+    history_left_out=0.10,     # the results start after the first 10% of the history
+)
+\end{mdCodice}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.500\linewidth-2\tabcolsep\relax}L{\dimexpr 0.500\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Where the rules and the parameters come from} & \textbf{What to declare} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Where the rules and the parameters come from} & \textbf{What to declare} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+From outside these data: the user's own rule, a book, a paper. Fixed before the first backtest and not changed since & a low value, \cod{0} to \cod{0.10} \\
+\rigaTenue Chosen on a stretch of the data that you know & at least that stretch: tuned on 2010-2020 of a history that ends in 2025 \textrightarrow{} \cod{0.70} \\
+Chosen by running backtests and keeping what worked, or you do not know & nothing: the general share \\
+\end{longtable}
+\endgroup
+
+What it is \textbf{not}:
+
+\begin{itemize}
+\item \textbf{Not a way to improve the results.} Never lower it to get more trades or a
+better Sharpe. As soon as a rule or a parameter changes \emph{because of a
+backtest}, the first row no longer applies: remove the value.
+\item \textbf{Not to be changed between two versions you compare}: they would be judged
+on different periods, and their metrics do not compare.
+\item \textbf{Not the training of a model.} A machine learning strategy trains on the
+windows its own code decides, and must read only the past, whatever this value
+is. It has nothing to do with the retraining in live either.
+\end{itemize}
+
+Good to know:
+
+\begin{itemize}
+\item the bars before the first trade stay out in any case, even with \cod{0}: how many
+they are is in the next section;
+\item with \cod{bypass=True} it is not used: there are no folds. A genetic strategy does
+not need it: it stays out of the market before the first date of its schedule;
+\item the log of the backtest says how much was left out, who decided it (the
+strategy or the general value) and from when the results start. The JSON of the
+results keeps it in \cod{config.history\_left\_out};
+\item a strategy built with blocks declares it in the \cod{settings} of its graph.
+\end{itemize}
+
+\section{How many bars before the first trade: \cod{warmup\_bars}}\label{custom:how-many-bars-before-the-first-trade-warmupbars}
+
+An average over 100 bars does not exist before the hundredth. Until its rules
+have the history they read, a strategy cannot decide, and the backtest does not
+trade. How long that takes depends on the rules: declare it.
+
+\begin{mdCodice}{python}{Python}
+DESCRIPTOR = StrategyDescriptor(
+    # ... standard fields ...
+    warmup_bars=100,     # the longest window the rules read: an SMA(100)
+)
+\end{mdCodice}
+
+\begingroup\small
+\begin{longtable}{@{}L{\dimexpr 0.500\linewidth-2\tabcolsep\relax}L{\dimexpr 0.500\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{What the rules read} & \textbf{What to declare} \\
+\midrule\endfirsthead
+\toprule
+\textbf{What the rules read} & \textbf{What to declare} \\
+\midrule\endhead
+\bottomrule\endlastfoot
+Nothing before the day they trade: a time range, the high of the first hour & \cod{0}: the backtest starts from the first bar \\
+\rigaTenue Averages and indicators of the last bars & the longest: SMA(20) and SMA(100) \textrightarrow{} \cod{100}. Two in a chain add up: an SMA(20) of an RSI(14) \textrightarrow{} \cod{34}. An EMA settles in about three times its span \\
+The ATR of a stop, a volume profile & their window too, when it is the longest \\
+\rigaTenue Days, or a slower timeframe, in an intraday strategy & the same stretch in its own bars: the high of the last 5 days on M5 is 5 \texttimes{} 288 bars on currencies, 5 \texttimes{} 78 on US stocks \\
+You do not know & nothing: the general value, 300 bars (\cod{data.warmup\_days}) \\
+\end{longtable}
+\endgroup
+
+Good to know:
+
+\begin{itemize}
+\item \textbf{the sizing can need more than the rules.} Every mode except \cod{explicit}
+measures the volatility of the last 60 bars, so the backtest waits 61 bars at
+least, whatever you declare;
+\item a number that is too low gives no error: the first values are \cod{NaN}, or
+computed on a few bars. Skip a symbol while its window is not full, as in
+\mdCodiceLungo{if len(\allowbreak{}close) \textless{} 100: continue};
+\item like \cod{history\_left\_out}, it moves the start of the results: keep it the same
+between two versions you compare;
+\item the live does not read it: it loads \cod{min\_lookback\_days} of history before the
+first decision;
+\item the log of the backtest says how many bars had no trades and why. The JSON of
+the results keeps them in \cod{config.warmup\_bars};
+\item with \cod{bypass=True} it is not used, and for a strategy built with blocks it is
+computed from the graph.
+\end{itemize}
 
 \chapter{Drawing on the chart: \cod{core.chart}}\label{custom:drawing-on-the-chart-corechart}
 
@@ -2670,7 +2800,7 @@ carry a copy of their indicators instead (\cod{gp\_primitives.py}).
 \begin{itemize}
 \item Lookback windows: use multiples of 21 (1 trading month) or 252 (1 year)
 \item Thresholds: choose ``natural'' numbers (0.05, 0.10, not 0.073)
-\item If you must tune, \textbf{run a walk-forward cross-validation inside the train fold}
+\item If you must tune, do it \textbf{only on the part of the history left out of the results}, with a cross-validation inside it, and declare how much that is: \hyperref[custom:which-part-of-the-history-counts-historyleftout]{\cod{history\_left\_out}}
 \item Always document the STRUCTURAL rationale of the parameters
 \end{itemize}
 
@@ -3107,7 +3237,7 @@ walk-forward measured (details in \cod{ARCHITETTURA.md}, section 7.2).
 
 \textbf{The bars it gets.} The runner asks the broker for the bars of the
 strategy's universe at its \cod{timeframe} (and at each of its
-\cod{extra\_timeframes}): as many as \cod{min\_lookback\_days} at that timeframe, plus the
+\cod{extra\_timeframes}): the last \cod{min\_lookback\_days} days (30 at least), plus the
 stretch it replays to rebuild the state, plus a margin. Whatever the broker
 lacks --- a symbol it does not quote, history it does not go back to --- comes
 from the backtest repository and from the providers (Yahoo Finance,
@@ -3115,8 +3245,9 @@ Dukascopy, Polygon), checked against the broker's bars where they overlap.
 Only closed bars reach the strategy. So:
 
 \begin{itemize}
-\item declare in \cod{min\_lookback\_days} the history your indicators really need: it
-is what the runner asks for, at your timeframe;
+\item declare in \cod{min\_lookback\_days} the DAYS of history your indicators really
+need: the runner asks for all the bars of those days, and on M5 a year is tens
+of thousands of them;
 \item a strategy that needs another market's series (a driver, an index) should
 have it in its universe or read it through \cod{prepare\_extra\_data}: the runner
 only fetches what is declared.
