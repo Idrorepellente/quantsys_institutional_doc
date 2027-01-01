@@ -21,9 +21,10 @@ Scrive nella cartella del sito:
     src/content/documenti.json               l'elenco, che la pagina legge
 
 Un file uguale a quello che c'e' gia' non si riscrive: una nuova esportazione
-cambia nel sito solo cio' che e' cambiato davvero. I PDF passano da qpdf, se
-c'e' (--linearize: la prima pagina si vede prima che il file sia scaricato
-tutto; --deterministic-id: lo stesso PDF da' sempre lo stesso file).
+cambia nel sito solo cio' che e' cambiato davvero. Serve qpdf: prepara i PDF
+(--linearize: la prima pagina si vede prima che il file sia scaricato tutto;
+--deterministic-id: lo stesso PDF da' sempre lo stesso file) e ne legge i
+segnalibri, da cui l'elenco prende la pagina di ogni capitolo.
 """
 from __future__ import annotations
 
@@ -110,10 +111,30 @@ def _scrivi_se_diverso(dest: Path, dati: bytes) -> bool:
     return True
 
 
+def _capitoli(pdf: Path) -> dict[str, int]:
+    """«4.1.4 Running on the live bars» -> 48: i segnalibri di un PDF, con la pagina a cui portano.
+
+    Gli articoli del sito rimandano a una guida con il titolo del capitolo. Il
+    numero e la pagina si spostano quando la guida cresce, e vengono da qui.
+    """
+    uscita = subprocess.run(["qpdf", "--json=2", "--json-key=pages", "--json-key=outlines",
+                             str(pdf)], check=True, capture_output=True).stdout
+    dati = json.loads(uscita)
+    pagina = {p["object"]: p["pageposfrom1"] for p in dati["pages"]}
+    capitoli: dict[str, int] = {}
+
+    def aggiungi(voci: list[dict]) -> None:
+        for voce in voci:
+            dest = voce["dest"]["/D"] if isinstance(voce["dest"], dict) else voce["dest"]
+            capitoli[voce["title"]] = pagina[dest[0]]
+            aggiungi(voce["kids"])
+
+    aggiungi(dati["outlines"])
+    return capitoli
+
+
 def _pdf_per_il_web(sorgente: Path) -> bytes:
-    """Il PDF linearizzato da qpdf, o così com'e' se qpdf non c'e'."""
-    if not shutil.which("qpdf"):
-        return sorgente.read_bytes()
+    """Il PDF linearizzato da qpdf."""
     with tempfile.TemporaryDirectory() as tmp:
         uscita = Path(tmp) / "web.pdf"
         subprocess.run(["qpdf", "--linearize", "--deterministic-id",
@@ -144,6 +165,8 @@ def _zip_guide(app: Path, percorsi: list[str], precedente: Path) -> bytes:
 def main() -> int:
     if len(sys.argv) != 3:
         sys.exit(__doc__)
+    if not shutil.which("qpdf"):
+        sys.exit("      serve qpdf (apt install qpdf)")
     app, sito = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     if not (sito / "public").is_dir() or not (sito / "src" / "content").is_dir():
         sys.exit(f"      {sito}: non e' la cartella del sito (manca public/ o src/content/)")
@@ -162,7 +185,7 @@ def main() -> int:
     elenco: dict = {
         "guidaUtente": {
             "file": "/docs/lyra-user-guide.pdf", "titolo": "User guide",
-            "pagine": _pagine("user-guide"),
+            "pagine": _pagine("user-guide"), "capitoli": _capitoli(manuale),
             "byte": metti(CARTELLA_PUBBLICA / "lyra-user-guide.pdf", _pdf_per_il_web(manuale)),
         },
         "guide": [],
@@ -180,7 +203,7 @@ def main() -> int:
         elenco["guide"].append({
             "file": f"/docs/{nome_web}", "titolo": guida.nome_breve,
             "etichetta": etichetta, "descrizione": descrizione,
-            "pagine": _pagine(guida.nome),
+            "pagine": _pagine(guida.nome), "capitoli": _capitoli(pdf),
             "fonti": [f.percorso for f in guida.fonti],
             "byte": metti(CARTELLA_PUBBLICA / nome_web, _pdf_per_il_web(pdf)),
         })

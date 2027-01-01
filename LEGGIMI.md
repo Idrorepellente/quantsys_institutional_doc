@@ -196,11 +196,14 @@ ha toccati o cancellati per sbaglio e li vuole rimettere com'erano). Dopo
 make sito APP=/percorso/dell/app SITO=/percorso/del/sito
 ```
 
-scrive i PDF in `public/docs/` (linearizzati con qpdf, se c'è), i Markdown in
-`public/docs/agent/` con le loro cartelle e in uno zip, e l'elenco in
-`src/content/documenti.json`. L'elenco dei Markdown è quello dell'agente,
-letto da `dashboard/agente/guide.py`: una guida nuova entra nella pagina alla
-prossima esportazione. Un file uguale a quello che c'è non si riscrive.
+scrive i PDF in `public/docs/` (linearizzati con qpdf, che serve installato),
+i Markdown in `public/docs/agent/` con le loro cartelle e in uno zip, e
+l'elenco in `src/content/documenti.json`. L'elenco dei Markdown è quello
+dell'agente, letto da `dashboard/agente/guide.py`: una guida nuova entra nella
+pagina alla prossima esportazione. Di ogni PDF l'elenco dice anche a che
+pagina comincia ogni capitolo: le guide e i confronti del sito rimandano a un
+capitolo con il suo titolo, e se il titolo cambia la build del sito si ferma e
+dice quale. Un file uguale a quello che c'è non si riscrive.
 
 ## Tre regole per chi scrive
 
